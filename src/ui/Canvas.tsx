@@ -10,6 +10,7 @@ import { compositor, CompositorDiagnostics } from '../layers/compositor';
 import { useLayerStore, layerStore } from '../layers/store';
 import { LineSegment } from '../layers/types';
 import { imageToScreenCoords, screenToImageCoords } from '../layers/coordinates';
+import { LineHandleDragController } from './lineHandleDrag';
 import {
   Image as ImageIcon,
   UploadCloud,
@@ -62,7 +63,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const [gpuCaps, setGpuCaps] = useState<GpuCaps | null>(null);
   const [downscaleNotice, setDownscaleNotice] = useState<string | null>(null);
 
-  const draggingHandleRef = useRef<'p1' | 'p2' | null>(null);
+  const dragControllerRef = useRef<LineHandleDragController>(new LineHandleDragController());
   const stack = useLayerStore();
 
   // Expose WebGL context via ref for dev tools (self-test & context-loss simulation)
@@ -502,14 +503,15 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
   const handlePointerDown = (e: React.PointerEvent, handle: 'p1' | 'p2') => {
     e.stopPropagation();
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
-    draggingHandleRef.current = handle;
-    layerStore.beginTransaction();
+    try {
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    } catch {}
+    dragControllerRef.current.start(handle);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (
-      !draggingHandleRef.current ||
+      !dragControllerRef.current.isDragging ||
       !activeLayer ||
       !lineParam ||
       !imageDimensions ||
@@ -526,24 +528,43 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       imageHeight: imageDimensions.height,
     };
     const normalized = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
-    const updatedLine: LineSegment =
-      draggingHandleRef.current === 'p1'
-        ? { ...lineParam, x1: normalized.u, y1: normalized.v }
-        : { ...lineParam, x2: normalized.u, y2: normalized.v };
-
-    layerStore.updateParams(activeLayer.id, {
-      ...activeLayer.params,
-      line: updatedLine,
-    });
+    dragControllerRef.current.move(
+      normalized.u,
+      normalized.v,
+      activeLayer.id,
+      activeLayer.params,
+      lineParam
+    );
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
-    if (draggingHandleRef.current) {
+    try {
       (e.currentTarget as Element).releasePointerCapture(e.pointerId);
-      draggingHandleRef.current = null;
-      layerStore.commit();
-    }
+    } catch {}
+    dragControllerRef.current.onPointerUp();
   };
+
+  const handlePointerCancel = (e: React.PointerEvent) => {
+    try {
+      (e.currentTarget as Element).releasePointerCapture(e.pointerId);
+    } catch {}
+    dragControllerRef.current.onPointerCancel();
+  };
+
+  const handleLostPointerCapture = () => {
+    dragControllerRef.current.onLostPointerCapture();
+  };
+
+  useEffect(() => {
+    const handleBlur = () => {
+      dragControllerRef.current.onWindowBlur();
+    };
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('blur', handleBlur);
+      dragControllerRef.current.onComponentUnmount();
+    };
+  }, []);
 
   return (
     <div
@@ -597,6 +618,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             onPointerDown={(e) => handlePointerDown(e, 'p1')}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            onLostPointerCapture={handleLostPointerCapture}
           />
           <circle
             cx={p2Screen.x}
@@ -609,6 +632,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             onPointerDown={(e) => handlePointerDown(e, 'p2')}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            onLostPointerCapture={handleLostPointerCapture}
           />
         </svg>
       )}
