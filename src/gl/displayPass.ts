@@ -100,12 +100,13 @@ export class DisplayRenderer {
     canvasWidth: number,
     canvasHeight: number,
     imageWidth: number,
-    imageHeight: number
+    imageHeight: number,
+    targetFramebuffer: WebGLFramebuffer | null = null
   ): { x: number; y: number; width: number; height: number } {
     const gl = this.gl;
 
-    // Default framebuffer
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // Target framebuffer (null = default screen/canvas)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targetFramebuffer);
 
     // Compute aspect-fit destination rect
     let destX = 0;

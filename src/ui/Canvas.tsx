@@ -3,6 +3,7 @@ import {
   TextureInfo,
   createTextureFromSource,
   probeGpuCapabilities,
+  drawFullscreenQuad,
   GpuCaps,
 } from '../gl';
 import { runGpuSelfTest } from '../gl/selfTest';
@@ -11,6 +12,7 @@ import { useLayerStore, layerStore } from '../layers/store';
 import { LineSegment } from '../layers/types';
 import { imageToScreenCoords, screenToImageCoords } from '../layers/coordinates';
 import { LineHandleDragController } from './lineHandleDrag';
+import { HALATION_PRESETS } from '../presets';
 import {
   Image as ImageIcon,
   UploadCloud,
@@ -372,6 +374,10 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         probeGpuCapabilities: () => probeGpuCapabilities(gl),
         runGpuSelfTest: () => runGpuSelfTest(gl),
         loadSample: handleLoadSample,
+        presets: HALATION_PRESETS,
+        decodeAndUploadBlob,
+        createTextureFromSource,
+        drawFullscreenQuad,
       };
     }
 
@@ -393,22 +399,23 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       setRenderStatus('idle');
 
       textureRef.current = null;
-      compositor.dispose();
+      compositor.handleContextLost();
 
       console.warn('WebGL context lost! Rendering suspended until recovery.');
     };
 
-    const handleContextRestored = () => {
+    const handleContextRestored = async () => {
       console.info('WebGL context restored! Rebuilding GPU pipelines and textures...');
       setIsContextLost(false);
 
       if (gl) {
         compositor.initialize(gl);
+        await compositor.restoreImageLayerTextures(gl);
       }
 
       const blob = currentBlobRef.current;
       if (blob) {
-        decodeAndUploadBlob(blob);
+        await decodeAndUploadBlob(blob);
       } else {
         markDirty();
       }

@@ -324,3 +324,9 @@ export function getEffectsByCategory(category: EffectCategory): EffectDefinition
 export function getAllEffects(): EffectDefinition<any>[] {
   return Object.values(effectRegistry);
 }
+
+export function disposeAllEffects(): void {
+  for (const effect of Object.values(effectRegistry)) {
+    effect.dispose();
+  }
+}

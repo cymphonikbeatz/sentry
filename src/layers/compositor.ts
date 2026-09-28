@@ -21,10 +21,11 @@ import { BlendRenderer } from '../gl/blend';
 import { DisplayRenderer } from '../gl/displayPass';
 import { BlurRenderer } from '../gl/blur';
 import { createProgram } from '../gl/shader';
-import { getEffect } from '../effects/registry';
+import { getEffect, disposeAllEffects } from '../effects/registry';
+import { createTextureFromSource } from '../gl/texture';
 
 export interface ImageLayerTextureEntry {
-  texture: WebGLTexture;
+  texture: WebGLTexture | null;
   width: number;
   height: number;
   blob?: Blob;
@@ -125,9 +126,11 @@ export class LayerCompositor {
    * Initializes or re-initializes all WebGL2 resources.
    */
   initialize(gl: WebGL2RenderingContext): void {
-    this.dispose();
+    this.dispose(false);
 
     this.gl = gl;
+    gl.getExtension('EXT_color_buffer_float');
+    gl.getExtension('OES_texture_float_linear');
     this.pool = new RenderTargetPool(gl);
     this.blendRenderer = new BlendRenderer(gl);
     this.displayRenderer = new DisplayRenderer(gl);
@@ -179,10 +182,68 @@ export class LayerCompositor {
   disposeAllImageLayerTextures(): void {
     if (this.gl) {
       for (const entry of this.imageLayerTextures.values()) {
-        this.gl.deleteTexture(entry.texture);
+        if (entry.texture) {
+          try { this.gl.deleteTexture(entry.texture); } catch {}
+        }
       }
     }
     this.imageLayerTextures.clear();
+  }
+
+  handleContextLost(): void {
+    this.invalidatePrefixCache();
+    if (this.pool) {
+      this.pool.dispose();
+      this.pool = null;
+    }
+    if (this.blendRenderer) {
+      this.blendRenderer.dispose();
+      this.blendRenderer = null;
+    }
+    if (this.displayRenderer) {
+      this.displayRenderer.dispose();
+      this.displayRenderer = null;
+    }
+    this.blurRenderer.dispose();
+    disposeAllEffects();
+    if (this.passthroughProgram && this.gl) {
+      try { this.gl.deleteProgram(this.passthroughProgram); } catch {}
+      this.passthroughProgram = null;
+    }
+    if (this.baseImageQuad) {
+      this.baseImageQuad.destroy();
+      this.baseImageQuad = null;
+    }
+    if (this.fboQuad) {
+      this.fboQuad.destroy();
+      this.fboQuad = null;
+    }
+    for (const entry of this.imageLayerTextures.values()) {
+      entry.texture = null;
+    }
+    this.baseTexture = null;
+    this.gl = null;
+  }
+
+  async restoreImageLayerTextures(gl: WebGL2RenderingContext): Promise<void> {
+    for (const entry of this.imageLayerTextures.values()) {
+      if (entry.blob) {
+        const bitmap = await createImageBitmap(entry.blob, {
+          imageOrientation: 'from-image',
+          colorSpaceConversion: 'none',
+          premultiplyAlpha: 'none',
+        });
+        const tex = createTextureFromSource(gl, bitmap, {
+          internalFormat: gl.SRGB8_ALPHA8,
+          generateMipmaps: true,
+          filter: 'linear',
+        });
+        entry.texture = tex.texture;
+        entry.width = bitmap.width;
+        entry.height = bitmap.height;
+        bitmap.close();
+      }
+    }
   }
 
   /**
@@ -372,7 +433,10 @@ export class LayerCompositor {
               seed: layer.seed,
               pool,
               blurRenderer: this.blurRenderer,
-              layerTexture: this.imageLayerTextures.get(layer.id) || null,
+              layerTexture: (() => {
+                const entry = this.imageLayerTextures.get(layer.id);
+                return entry && entry.texture ? { texture: entry.texture, width: entry.width, height: entry.height } : null;
+              })(),
             },
             layer.params
           );
@@ -494,7 +558,7 @@ export class LayerCompositor {
   /**
    * Explicitly cleans up all GPU resources.
    */
-  dispose(): void {
+  dispose(clearTextures: boolean = true): void {
     this.invalidatePrefixCache();
     if (this.pool) {
       this.pool.dispose();
@@ -509,7 +573,14 @@ export class LayerCompositor {
       this.displayRenderer = null;
     }
     this.blurRenderer.dispose();
-    this.disposeAllImageLayerTextures();
+    disposeAllEffects();
+    if (clearTextures) {
+      this.disposeAllImageLayerTextures();
+    } else {
+      for (const entry of this.imageLayerTextures.values()) {
+        entry.texture = null;
+      }
+    }
     if (this.passthroughProgram && this.gl) {
       this.gl.deleteProgram(this.passthroughProgram);
       this.passthroughProgram = null;
