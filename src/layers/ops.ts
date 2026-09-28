@@ -1,0 +1,319 @@
+/**
+ * Pure Functional Operations on LayerStackState
+ *
+ * All operations return a new state with structural sharing.
+ * Enforces standing constraints:
+ * - Background layer (index 0, type 'image') cannot be deleted or moved.
+ * - Background layer may be hidden/shown.
+ * - Effects can be reordered, duplicated, removed, or have params updated.
+ */
+
+import { Layer, LayerStackState, LayerParams, BlendMode, BlendSpace } from './types';
+
+/**
+ * Generate a stable UUID
+ */
+export function generateId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'layer-' + Math.random().toString(36).substring(2, 11) + '-' + Date.now().toString(36);
+}
+
+/**
+ * Adds a new layer to the stack.
+ * If index is omitted, appends to the top.
+ * Cannot be inserted at index 0 (which is reserved for Background).
+ */
+export function addLayer(
+  state: LayerStackState,
+  layer: Layer,
+  index?: number
+): LayerStackState {
+  const layers = state.layers;
+  const targetIndex =
+    index === undefined
+      ? layers.length
+      : Math.max(1, Math.min(index, layers.length));
+
+  const nextLayers = [
+    ...layers.slice(0, targetIndex),
+    layer,
+    ...layers.slice(targetIndex),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+    activeLayerId: layer.id,
+  };
+}
+
+/**
+ * Removes a layer by ID.
+ * The Background layer (index 0, type 'image') CANNOT be removed.
+ */
+export function removeLayer(
+  state: LayerStackState,
+  id: string
+): LayerStackState {
+  if (state.layers.length > 0 && state.layers[0].id === id) {
+    // Cannot delete background layer
+    return state;
+  }
+
+  const layerIndex = state.layers.findIndex((l) => l.id === id);
+  if (layerIndex === -1) {
+    return state;
+  }
+
+  const nextLayers = state.layers.filter((l) => l.id !== id);
+  let nextActiveId = state.activeLayerId;
+
+  if (state.activeLayerId === id) {
+    // Select the layer below, or the nearest remaining layer
+    const fallbackIndex = Math.max(0, layerIndex - 1);
+    nextActiveId = nextLayers[fallbackIndex]?.id ?? null;
+  }
+
+  return {
+    ...state,
+    layers: nextLayers,
+    activeLayerId: nextActiveId,
+  };
+}
+
+/**
+ * Duplicates a layer by ID.
+ * Inserts the copy immediately above the original layer.
+ * The Background layer cannot be duplicated.
+ */
+export function duplicateLayer(
+  state: LayerStackState,
+  id: string
+): LayerStackState {
+  if (state.layers.length > 0 && state.layers[0].id === id) {
+    // Cannot duplicate background layer
+    return state;
+  }
+
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1) {
+    return state;
+  }
+
+  const original = state.layers[index];
+  const duplicate: Layer = {
+    ...original,
+    id: generateId(),
+    name: `${original.name} Copy`,
+    seed: (original.seed + 1) | 0,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index + 1),
+    duplicate,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+    activeLayerId: duplicate.id,
+  };
+}
+
+/**
+ * Moves a layer from its current position to targetIndex.
+ * Background layer (index 0) cannot be moved.
+ * No layer can be moved to or before index 0.
+ */
+export function moveLayer(
+  state: LayerStackState,
+  id: string,
+  targetIndex: number
+): LayerStackState {
+  if (state.layers.length > 0 && state.layers[0].id === id) {
+    return state;
+  }
+
+  const currentIndex = state.layers.findIndex((l) => l.id === id);
+  if (currentIndex <= 0) {
+    return state;
+  }
+
+  // Clamped target index: minimum 1 (above Background)
+  const maxIndex = state.layers.length - 1;
+  const clampedTarget = Math.max(1, Math.min(targetIndex, maxIndex));
+
+  if (currentIndex === clampedTarget) {
+    return state;
+  }
+
+  const layer = state.layers[currentIndex];
+  const remaining = state.layers.filter((_, i) => i !== currentIndex);
+  const nextLayers = [
+    ...remaining.slice(0, clampedTarget),
+    layer,
+    ...remaining.slice(clampedTarget),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Sets visibility of a layer.
+ */
+export function setVisible(
+  state: LayerStackState,
+  id: string,
+  visible: boolean
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || state.layers[index].visible === visible) {
+    return state;
+  }
+
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    visible,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Sets opacity of a layer (clamped 0.0 to 1.0).
+ */
+export function setOpacity(
+  state: LayerStackState,
+  id: string,
+  opacity: number
+): LayerStackState {
+  const clamped = Math.max(0, Math.min(1, opacity));
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || state.layers[index].opacity === clamped) {
+    return state;
+  }
+
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    opacity: clamped,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Sets blend mode of a layer.
+ */
+export function setBlendMode(
+  state: LayerStackState,
+  id: string,
+  blendMode: BlendMode
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || state.layers[index].blendMode === blendMode) {
+    return state;
+  }
+
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    blendMode,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Updates parameters of a layer.
+ */
+export function updateParams<P extends LayerParams>(
+  state: LayerStackState,
+  id: string,
+  params: P
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1) {
+    return state;
+  }
+
+  const currentLayer = state.layers[index];
+  const updatedLayer: Layer = {
+    ...currentLayer,
+    params,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Sets the active (selected) layer ID.
+ */
+export function setActiveLayer(
+  state: LayerStackState,
+  id: string | null
+): LayerStackState {
+  if (state.activeLayerId === id) {
+    return state;
+  }
+  return {
+    ...state,
+    activeLayerId: id,
+  };
+}
+
+/**
+ * Sets project blend space ('perceptual' or 'linear').
+ */
+export function setBlendSpace(
+  state: LayerStackState,
+  blendSpace: BlendSpace
+): LayerStackState {
+  if (state.blendSpace === blendSpace) {
+    return state;
+  }
+  return {
+    ...state,
+    blendSpace,
+  };
+}

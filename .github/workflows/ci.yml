@@ -53,6 +53,9 @@ jobs:
       - name: TypeScript strict mode check
         run: npx tsc --noEmit
 
+      - name: Vitest unit tests
+        run: npm test
+
       - name: Rust cargo check
         run: cargo check --manifest-path src-tauri/Cargo.toml
 

@@ -1,7 +1,8 @@
 /**
  * Fullscreen Quad Utility for WebGL2
  *
- * Provides a standardized VAO with positions (-1 to 1) and texture coordinates (0 to 1).
+ * Provides standardized VAOs with positions (-1 to 1) and texture coordinates (0 to 1).
+ * Handles vertical orientation flip for ImageBitmap sources in exactly one place.
  */
 
 export interface QuadGeometry {
@@ -10,7 +11,10 @@ export interface QuadGeometry {
   destroy: () => void;
 }
 
-export function createFullscreenQuad(gl: WebGL2RenderingContext): QuadGeometry {
+export function createFullscreenQuad(
+  gl: WebGL2RenderingContext,
+  flipV: boolean = true
+): QuadGeometry {
   const vao = gl.createVertexArray();
   if (!vao) {
     throw new Error('Failed to create Vertex Array Object');
@@ -18,18 +22,20 @@ export function createFullscreenQuad(gl: WebGL2RenderingContext): QuadGeometry {
 
   gl.bindVertexArray(vao);
 
-  // Interleaved positions (x, y) and texture coordinates (u, v)
-  // Two triangles covering NDC [-1, 1]
-  // Positions: 2 floats, UVs: 2 floats -> 4 floats per vertex
+  // When flipV is true (default for ImageBitmap sources decoded with 'from-image'),
+  // top NDC (+1.0) maps to v=0.0 and bottom NDC (-1.0) maps to v=1.0.
+  const topV = flipV ? 0.0 : 1.0;
+  const bottomV = flipV ? 1.0 : 0.0;
+
   const vertices = new Float32Array([
     // pos.x, pos.y,   uv.u, uv.v
-    -1.0, -1.0,        0.0, 0.0,
-     1.0, -1.0,        1.0, 0.0,
-    -1.0,  1.0,        0.0, 1.0,
+    -1.0, -1.0,        0.0, bottomV,
+     1.0, -1.0,        1.0, bottomV,
+    -1.0,  1.0,        0.0, topV,
 
-    -1.0,  1.0,        0.0, 1.0,
-     1.0, -1.0,        1.0, 0.0,
-     1.0,  1.0,        1.0, 1.0,
+    -1.0,  1.0,        0.0, topV,
+     1.0, -1.0,        1.0, bottomV,
+     1.0,  1.0,        1.0, topV,
   ]);
 
   const vbo = gl.createBuffer();
@@ -49,7 +55,14 @@ export function createFullscreenQuad(gl: WebGL2RenderingContext): QuadGeometry {
 
   // Attribute 1: vec2 a_texCoord
   gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, stride, 2 * Float32Array.BYTES_PER_ELEMENT);
+  gl.vertexAttribPointer(
+    1,
+    2,
+    gl.FLOAT,
+    false,
+    stride,
+    2 * Float32Array.BYTES_PER_ELEMENT
+  );
 
   gl.bindVertexArray(null);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
@@ -64,7 +77,10 @@ export function createFullscreenQuad(gl: WebGL2RenderingContext): QuadGeometry {
   };
 }
 
-export function drawFullscreenQuad(gl: WebGL2RenderingContext, quad: QuadGeometry): void {
+export function drawFullscreenQuad(
+  gl: WebGL2RenderingContext,
+  quad: QuadGeometry
+): void {
   gl.bindVertexArray(quad.vao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.bindVertexArray(null);

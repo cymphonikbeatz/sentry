@@ -1,0 +1,292 @@
+/**
+ * Sentry Effect Registry & Schema-Driven Parameter Engine (Phase 2)
+ *
+ * Implements the extensible effect definition system.
+ * Effects declare a paramSchema that the Settings UI consumes dynamically.
+ * Spatial params are stored normalized to long edge and converted at render time.
+ */
+
+import { LayerParams, ExposureParams, SolidColorParams } from '../layers/types';
+import { QuadGeometry, drawFullscreenQuad } from '../gl/quad';
+import { createProgram } from '../gl/shader';
+
+export type EffectCategory =
+  | 'TONE'
+  | 'LIGHT'
+  | 'FOCUS'
+  | 'TEXTURE'
+  | 'COMPOSITE'
+  | 'TEXT'
+  | 'PIXEL'
+  | 'SYSTEMS'
+  | 'LINE'
+  | 'GLITCH';
+
+export interface SliderParamSchema {
+  readonly type: 'slider';
+  readonly key: string;
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly default: number;
+  readonly unit?: string;
+  readonly isSpatial?: boolean; // If true, stored normalized to image long edge
+}
+
+export interface ToggleParamSchema {
+  readonly type: 'toggle';
+  readonly key: string;
+  readonly label: string;
+  readonly default: boolean;
+}
+
+export interface SelectParamSchema {
+  readonly type: 'select';
+  readonly key: string;
+  readonly label: string;
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly default: string;
+}
+
+export interface ColorParamSchema {
+  readonly type: 'color';
+  readonly key: string;
+  readonly label: string;
+  readonly default: string;
+}
+
+export type ParamSchemaItem =
+  | SliderParamSchema
+  | ToggleParamSchema
+  | SelectParamSchema
+  | ColorParamSchema;
+
+export interface EffectRenderContext {
+  gl: WebGL2RenderingContext;
+  quad: QuadGeometry;
+  sourceTexture: WebGLTexture;
+  targetFramebuffer: WebGLFramebuffer;
+  width: number;
+  height: number;
+  longEdge: number;
+  seed: number;
+}
+
+export interface EffectDefinition<P extends LayerParams = LayerParams> {
+  readonly id: string;
+  readonly category: EffectCategory;
+  readonly label: string;
+  readonly description: string;
+  readonly defaultParams: P;
+  readonly paramSchema: readonly ParamSchemaItem[];
+  init(gl: WebGL2RenderingContext): void;
+  render(context: EffectRenderContext, params: P): void;
+  dispose(): void;
+}
+
+// ============================================================================
+// Standard Color Space Helper: Exact sRGB <-> Linear Transfer Functions
+// ============================================================================
+export function srgbToLinear(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+export function linearToSrgb(c: number): number {
+  return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(Math.max(0, c), 1.0 / 2.4) - 0.055;
+}
+
+export function hexToLinearRgb(hex?: string): [number, number, number] {
+  const clean = (hex || '#ffffff').replace('#', '');
+  const r = (parseInt(clean.substring(0, 2), 16) || 0) / 255;
+  const g = (parseInt(clean.substring(2, 4), 16) || 0) / 255;
+  const b = (parseInt(clean.substring(4, 6), 16) || 0) / 255;
+  return [srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)];
+}
+
+// ============================================================================
+// 1. Exposure Effect (Category: TONE)
+// Applied in physical linear light: linearColor * 2^EV
+// ============================================================================
+
+const EXPOSURE_VS = `#version 300 es
+layout(location = 0) in vec2 a_position;
+layout(location = 1) in vec2 a_texCoord;
+out vec2 v_texCoord;
+
+void main() {
+  v_texCoord = a_texCoord;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}
+`;
+
+const EXPOSURE_FS = `#version 300 es
+precision highp float;
+in vec2 v_texCoord;
+uniform sampler2D u_source;
+uniform float u_multiplier;
+out vec4 fragColor;
+
+void main() {
+  vec4 src = texture(u_source, v_texCoord);
+  fragColor = vec4(src.rgb * u_multiplier, 1.0);
+}
+`;
+
+class ExposureEffect implements EffectDefinition<ExposureParams> {
+  readonly id = 'exposure' as const;
+  readonly category: EffectCategory = 'TONE';
+  readonly label = 'Exposure';
+  readonly description = 'Adjust physical exposure value in linear light';
+  readonly defaultParams: ExposureParams = { kind: 'exposure', ev: 0.0 };
+
+  readonly paramSchema: readonly ParamSchemaItem[] = [
+    {
+      type: 'slider',
+      key: 'ev',
+      label: 'Exposure',
+      min: -5.0,
+      max: 5.0,
+      step: 0.05,
+      default: 0.0,
+      unit: 'EV',
+    },
+  ];
+
+  private program: WebGLProgram | null = null;
+  private uSourceLoc: WebGLUniformLocation | null = null;
+  private uMultiplierLoc: WebGLUniformLocation | null = null;
+
+  init(gl: WebGL2RenderingContext): void {
+    if (this.program) return;
+    this.program = createProgram(gl, EXPOSURE_VS, EXPOSURE_FS);
+    this.uSourceLoc = gl.getUniformLocation(this.program, 'u_source');
+    this.uMultiplierLoc = gl.getUniformLocation(this.program, 'u_multiplier');
+  }
+
+  render(context: EffectRenderContext, params: ExposureParams): void {
+    const { gl, quad, sourceTexture, targetFramebuffer, width, height } = context;
+    if (!this.program) {
+      this.init(gl);
+    }
+    if (!this.program) return;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targetFramebuffer);
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(this.program);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
+    if (this.uSourceLoc !== null) {
+      gl.uniform1i(this.uSourceLoc, 0);
+    }
+
+    // Physical linear light EV scaling
+    const multiplier = Math.pow(2.0, params.ev);
+    if (this.uMultiplierLoc !== null) {
+      gl.uniform1f(this.uMultiplierLoc, multiplier);
+    }
+
+    drawFullscreenQuad(gl, quad);
+  }
+
+  dispose(): void {
+    // Program cleanup handled when context destroyed or explicit
+    this.program = null;
+  }
+}
+
+// ============================================================================
+// 2. Solid Color Effect (Category: COMPOSITE)
+// Generates a uniform linear color fill to test all blend modes against photos
+// ============================================================================
+
+const SOLID_COLOR_VS = `#version 300 es
+layout(location = 0) in vec2 a_position;
+layout(location = 1) in vec2 a_texCoord;
+
+void main() {
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}
+`;
+
+const SOLID_COLOR_FS = `#version 300 es
+precision highp float;
+uniform vec3 u_color;
+out vec4 fragColor;
+
+void main() {
+  fragColor = vec4(u_color, 1.0);
+}
+`;
+
+class SolidColorEffect implements EffectDefinition<SolidColorParams> {
+  readonly id = 'solid_color' as const;
+  readonly category: EffectCategory = 'COMPOSITE';
+  readonly label = 'Solid Color';
+  readonly description = 'Uniform color fill for testing blend modes';
+  readonly defaultParams: SolidColorParams = { kind: 'solid_color', color: '#ff8a4c' };
+
+  readonly paramSchema: readonly ParamSchemaItem[] = [
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Fill Color',
+      default: '#ff8a4c',
+    },
+  ];
+
+  private program: WebGLProgram | null = null;
+  private uColorLoc: WebGLUniformLocation | null = null;
+
+  init(gl: WebGL2RenderingContext): void {
+    if (this.program) return;
+    this.program = createProgram(gl, SOLID_COLOR_VS, SOLID_COLOR_FS);
+    this.uColorLoc = gl.getUniformLocation(this.program, 'u_color');
+  }
+
+  render(context: EffectRenderContext, params: SolidColorParams): void {
+    const { gl, quad, targetFramebuffer, width, height } = context;
+    if (!this.program) {
+      this.init(gl);
+    }
+    if (!this.program) return;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targetFramebuffer);
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(this.program);
+
+    // Convert sRGB hex input to exact linear light RGB
+    const [r, g, b] = hexToLinearRgb(params.color);
+    if (this.uColorLoc !== null) {
+      gl.uniform3f(this.uColorLoc, r, g, b);
+    }
+
+    drawFullscreenQuad(gl, quad);
+  }
+
+  dispose(): void {
+    this.program = null;
+  }
+}
+
+// ============================================================================
+// Effect Registry Map
+// ============================================================================
+
+export const effectRegistry: Record<string, EffectDefinition<any>> = {
+  exposure: new ExposureEffect(),
+  solid_color: new SolidColorEffect(),
+};
+
+export function getEffect(id: string): EffectDefinition<any> | undefined {
+  return effectRegistry[id];
+}
+
+export function getEffectsByCategory(category: EffectCategory): EffectDefinition<any>[] {
+  return Object.values(effectRegistry).filter((e) => e.category === category);
+}
+
+export function getAllEffects(): EffectDefinition<any>[] {
+  return Object.values(effectRegistry);
+}

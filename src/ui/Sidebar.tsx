@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { ChevronRight, Sparkles, Bug } from 'lucide-react';
+import { ChevronRight, Sparkles, Sun, Palette, Plus } from 'lucide-react';
+import { layerStore } from '../layers/store';
+import { EffectCategory } from '../effects/registry';
 
-export const EFFECT_CATEGORIES = [
+export const EFFECT_CATEGORIES: EffectCategory[] = [
   'TONE',
   'LIGHT',
   'FOCUS',
@@ -12,18 +14,13 @@ export const EFFECT_CATEGORIES = [
   'SYSTEMS',
   'LINE',
   'GLITCH',
-] as const;
+];
 
-export type EffectCategory = (typeof EFFECT_CATEGORIES)[number];
-
-interface SidebarProps {
-  onAddTestEffect: () => void;
-}
-
-export const Sidebar: React.FC<SidebarProps> = ({ onAddTestEffect }) => {
-  // All categories collapsed by default per specification
+export const Sidebar: React.FC = () => {
+  // Keep TONE and COMPOSITE expanded by default so user can immediately see available effects
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
-    DEBUG: true, // Keep DEBUG open or allow expanding to easily click Test Effect
+    TONE: true,
+    COMPOSITE: true,
   });
 
   const toggleCategory = (cat: string) => {
@@ -31,6 +28,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ onAddTestEffect }) => {
       ...prev,
       [cat]: !prev[cat],
     }));
+  };
+
+  const handleAddExposure = () => {
+    layerStore.addEffectLayer('exposure');
+  };
+
+  const handleAddSolidColor = () => {
+    layerStore.addEffectLayer('solid_color');
   };
 
   return (
@@ -41,43 +46,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ onAddTestEffect }) => {
       </div>
 
       <div className="sidebar-content">
-        {/* DEBUG Category with placeholder Test Effect */}
-        <div className="category-group">
-          <button
-            className={`category-header debug ${expandedCategories['DEBUG'] ? 'expanded' : ''}`}
-            onClick={() => toggleCategory('DEBUG')}
-            aria-expanded={expandedCategories['DEBUG']}
-          >
-            <div className="category-title-wrap">
-              <ChevronRight
-                size={14}
-                className={`category-icon-chevron ${
-                  expandedCategories['DEBUG'] ? 'expanded' : ''
-                }`}
-              />
-              <Bug size={13} style={{ color: 'var(--accent)' }} />
-              <span>DEBUG</span>
-            </div>
-            <span className="category-badge">1 effect</span>
-          </button>
-
-          {expandedCategories['DEBUG'] && (
-            <div className="category-items">
-              <button
-                className="effect-item debug-effect"
-                onClick={onAddTestEffect}
-                title="Click to add a test layer to the Layers Panel"
-              >
-                <span>⚡ Test Effect</span>
-                <span style={{ fontSize: '10px', opacity: 0.8 }}>+ Add</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* 10 Standard Taxonomy Categories */}
         {EFFECT_CATEGORIES.map((cat) => {
           const isExpanded = !!expandedCategories[cat];
+          const isTone = cat === 'TONE';
+          const isComposite = cat === 'COMPOSITE';
+          const count = isTone || isComposite ? 1 : 0;
+
           return (
             <div key={cat} className="category-group">
               <button
@@ -92,14 +66,42 @@ export const Sidebar: React.FC<SidebarProps> = ({ onAddTestEffect }) => {
                   />
                   <span>{cat}</span>
                 </div>
-                <span className="category-badge">0</span>
+                <span className={`category-badge ${count > 0 ? 'active' : ''}`}>{count}</span>
               </button>
 
               {isExpanded && (
                 <div className="category-items">
-                  <div className="empty-category-hint">
-                    No effects available (Phase 2)
-                  </div>
+                  {isTone && (
+                    <button
+                      className="effect-item real-effect"
+                      onClick={handleAddExposure}
+                      title="Add physical Exposure adjustment in linear light"
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Sun size={13} style={{ color: 'var(--accent)' }} />
+                        <span>Exposure</span>
+                      </div>
+                      <Plus size={13} className="effect-add-icon" />
+                    </button>
+                  )}
+
+                  {isComposite && (
+                    <button
+                      className="effect-item real-effect"
+                      onClick={handleAddSolidColor}
+                      title="Add Solid Color fill layer to test blend modes"
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Palette size={13} style={{ color: '#ff8a4c' }} />
+                        <span>Solid Color</span>
+                      </div>
+                      <Plus size={13} className="effect-add-icon" />
+                    </button>
+                  )}
+
+                  {!isTone && !isComposite && (
+                    <div className="empty-category-hint">No effects available (Phase 3+)</div>
+                  )}
                 </div>
               )}
             </div>

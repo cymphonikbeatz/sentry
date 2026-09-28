@@ -1,14 +1,13 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
 import {
-  createFullscreenQuad,
-  QuadGeometry,
-  createPassthroughRenderer,
-  PassthroughRenderer,
-  createTextureFromSource,
   TextureInfo,
+  createTextureFromSource,
   probeGpuCapabilities,
   GpuCaps,
 } from '../gl';
+import { runGpuSelfTest } from '../gl/selfTest';
+import { compositor, CompositorDiagnostics } from '../layers/compositor';
+import { layerStore } from '../layers/store';
 import {
   Image as ImageIcon,
   UploadCloud,
@@ -17,23 +16,25 @@ import {
   Info,
 } from 'lucide-react';
 
+export interface CanvasHandle {
+  getGlContext: () => WebGL2RenderingContext | null;
+}
+
 interface CanvasProps {
   onImageDimensionsChange?: (dim: { width: number; height: number } | undefined) => void;
   openFileDialogTrigger: number;
 }
 
-export const Canvas: React.FC<CanvasProps> = ({
-  onImageDimensionsChange,
-  openFileDialogTrigger,
-}) => {
+export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
+  { onImageDimensionsChange, openFileDialogTrigger },
+  ref
+) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // WebGL context and resources
   const glRef = useRef<WebGL2RenderingContext | null>(null);
-  const quadRef = useRef<QuadGeometry | null>(null);
-  const rendererRef = useRef<PassthroughRenderer | null>(null);
   const textureRef = useRef<TextureInfo | null>(null);
   const currentBlobRef = useRef<Blob | null>(null);
 
@@ -41,17 +42,25 @@ export const Canvas: React.FC<CanvasProps> = ({
   const isDirtyRef = useRef<boolean>(false);
   const rafIdRef = useRef<number | null>(null);
 
-  // Telemetry & state
+  // Telemetry & diagnostics state
   const [renderStatus, setRenderStatus] = useState<'idle' | 'rendering'>('idle');
-  const [lastFrameTimeMs, setLastFrameTimeMs] = useState<number>(0);
+  const [diagnostics, setDiagnostics] = useState<CompositorDiagnostics>({
+    glCallCount: 0,
+    activeTexturesCount: 0,
+    activeFboCount: 0,
+    lastRenderDurationMs: 0,
+    proxyResolution: { width: 0, height: 0 },
+    prefixCacheHit: false,
+  });
   const [hasImage, setHasImage] = useState<boolean>(false);
   const [isContextLost, setIsContextLost] = useState<boolean>(false);
   const [gpuCaps, setGpuCaps] = useState<GpuCaps | null>(null);
   const [downscaleNotice, setDownscaleNotice] = useState<string | null>(null);
-  const [renderResolution, setRenderResolution] = useState<{ width: number; height: number }>({
-    width: 0,
-    height: 0,
-  });
+
+  // Expose WebGL context via ref for dev tools (self-test & context-loss simulation)
+  useImperativeHandle(ref, () => ({
+    getGlContext: () => glRef.current,
+  }));
 
   // Track file open triggers from topbar
   useEffect(() => {
@@ -62,7 +71,7 @@ export const Canvas: React.FC<CanvasProps> = ({
 
   /**
    * On-Demand Render Execution
-   * Only executes when scheduled via markDirty()
+   * Driven exclusively by markDirty()
    */
   const executeRender = useCallback(() => {
     rafIdRef.current = null;
@@ -76,9 +85,8 @@ export const Canvas: React.FC<CanvasProps> = ({
     }
 
     setRenderStatus('rendering');
-    const tStart = performance.now();
 
-    // Adjust canvas buffer dimensions to match physical display size
+    // Resize canvas buffer dimensions to physical display pixels
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const displayWidth = Math.floor(canvas.clientWidth * dpr);
     const displayHeight = Math.floor(canvas.clientHeight * dpr);
@@ -93,26 +101,11 @@ export const Canvas: React.FC<CanvasProps> = ({
     gl.clearColor(0.043, 0.063, 0.090, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    // Render image if texture and pipeline available
-    const texture = textureRef.current;
-    const quad = quadRef.current;
-    const renderer = rendererRef.current;
+    // Execute multi-pass layer composition
+    const stack = layerStore.getState();
+    compositor.render(stack, canvas.width, canvas.height);
 
-    if (texture && quad && renderer) {
-      renderer.render(
-        texture.texture,
-        quad,
-        canvas.width,
-        canvas.height,
-        texture.width,
-        texture.height,
-        'contain'
-      );
-    }
-
-    const tEnd = performance.now();
-    const frameDuration = parseFloat((tEnd - tStart).toFixed(2));
-    setLastFrameTimeMs(frameDuration);
+    setDiagnostics(compositor.diagnostics);
     setRenderStatus('idle');
   }, []);
 
@@ -129,9 +122,9 @@ export const Canvas: React.FC<CanvasProps> = ({
   }, [executeRender]);
 
   /**
-   * Unified Image Upload Pipeline:
-   * Decodes any image Blob via createImageBitmap (no color space conversion, no premultiply),
-   * checks gl.MAX_TEXTURE_SIZE, downscales if necessary, and uploads directly to WebGL2 texture.
+   * Unified Image Ingestion Pipeline
+   * Decodes blob with EXIF-aware imageOrientation: 'from-image' and strict color preservation.
+   * Uploads as SRGB8_ALPHA8 texture into LayerCompositor.
    */
   const decodeAndUploadBlob = useCallback(
     async (blob: Blob) => {
@@ -142,13 +135,14 @@ export const Canvas: React.FC<CanvasProps> = ({
       const maxTexSize = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096;
 
       try {
-        // Initial decode with strict color and alpha preservation
+        // EXIF-aware orientation decoding with no color alterations
         let bitmap = await createImageBitmap(blob, {
+          imageOrientation: 'from-image',
           colorSpaceConversion: 'none',
           premultiplyAlpha: 'none',
         });
 
-        // Check if downscale is required
+        // Downscale check against GPU limits
         if (bitmap.width > maxTexSize || bitmap.height > maxTexSize) {
           const scale = Math.min(maxTexSize / bitmap.width, maxTexSize / bitmap.height);
           const newWidth = Math.floor(bitmap.width * scale);
@@ -158,10 +152,10 @@ export const Canvas: React.FC<CanvasProps> = ({
             `Image resolution (${bitmap.width}×${bitmap.height}) exceeded GPU maximum texture size (${maxTexSize}px). Downscaled to ${newWidth}×${newHeight}.`
           );
 
-          // Free oversized bitmap before re-decoding
           bitmap.close();
 
           bitmap = await createImageBitmap(blob, {
+            imageOrientation: 'from-image',
             resizeWidth: newWidth,
             resizeHeight: newHeight,
             resizeQuality: 'high',
@@ -172,41 +166,41 @@ export const Canvas: React.FC<CanvasProps> = ({
           setDownscaleNotice(null);
         }
 
-        // Explicit GPU cleanup of old texture
+        // Explicit GPU cleanup of previous base texture
         if (textureRef.current) {
           textureRef.current.destroy();
           textureRef.current = null;
         }
 
-        // Upload to WebGL2 texture directly from ImageBitmap
-        const tex = createTextureFromSource(gl, bitmap, { flipY: true, filter: 'linear' });
+        // Upload as SRGB8_ALPHA8 with mipmaps for physical linear-light sampling
+        const tex = createTextureFromSource(gl, bitmap, {
+          internalFormat: gl.SRGB8_ALPHA8,
+          generateMipmaps: true,
+          filter: 'linear',
+        });
         textureRef.current = tex;
         setHasImage(true);
+
         const width = bitmap.width;
         const height = bitmap.height;
-        setRenderResolution({ width, height });
+
+        compositor.setBaseTexture(tex.texture, width, height);
 
         if (onImageDimensionsChange) {
           onImageDimensionsChange({ width, height });
         }
 
-        // Free CPU memory from bitmap now that GPU texture is populated
         bitmap.close();
-
-        // Trigger on-demand render
         markDirty();
       } catch (err) {
-        console.error('Failed to decode and upload image bitmap:', err);
+        console.error('Failed to decode and upload image:', err);
       }
     },
     [markDirty, onImageDimensionsChange]
   );
 
   /**
-   * File open handling:
-   * In Tauri desktop: reads image bytes via Rust command `read_image_bytes`, creates Blob,
-   * and routes through decodeAndUploadBlob (no webview file-access scope needed).
-   * In browser fallback: triggers native file input which feeds the same decodeAndUploadBlob.
+   * File open handling via Rust command `read_image_bytes` (desktop) or file input (browser)
    */
   const handleOpenDialog = useCallback(async () => {
     try {
@@ -232,7 +226,6 @@ export const Canvas: React.FC<CanvasProps> = ({
               : (selected as { path?: string }).path;
 
           if (filePath) {
-            // Read image binary directly on the Rust side
             const bytes = await invoke<number[]>('read_image_bytes', { path: filePath });
             const u8 = new Uint8Array(bytes);
             const blob = new Blob([u8]);
@@ -249,7 +242,6 @@ export const Canvas: React.FC<CanvasProps> = ({
     }
   }, [decodeAndUploadBlob]);
 
-  // Handle standard HTML file input
   const handleFileInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -257,7 +249,6 @@ export const Canvas: React.FC<CanvasProps> = ({
     e.target.value = '';
   };
 
-  // Generate a procedural sample art image (converted to Blob to share unified upload path)
   const handleLoadSample = useCallback(() => {
     const sampleCanvas = document.createElement('canvas');
     sampleCanvas.width = 1920;
@@ -265,7 +256,6 @@ export const Canvas: React.FC<CanvasProps> = ({
     const ctx = sampleCanvas.getContext('2d');
     if (!ctx) return;
 
-    // Atmospheric deep generative art gradient
     const grad = ctx.createLinearGradient(0, 0, 1920, 1080);
     grad.addColorStop(0, '#0c1929');
     grad.addColorStop(0.35, '#1e293b');
@@ -274,7 +264,6 @@ export const Canvas: React.FC<CanvasProps> = ({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1920, 1080);
 
-    // Dynamic geometric rings and light curves
     ctx.lineWidth = 3;
     for (let i = 0; i < 28; i++) {
       ctx.beginPath();
@@ -289,13 +278,12 @@ export const Canvas: React.FC<CanvasProps> = ({
       ctx.stroke();
     }
 
-    // Modern typography badge on canvas
     ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.font = 'bold 72px sans-serif';
     ctx.fillText('SENTRY PHOTO / GENERATIVE ART', 160, 480);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.font = '32px sans-serif';
-    ctx.fillText('WebGL2 Passthrough Render Engine • 1920 × 1080', 160, 550);
+    ctx.fillText('WebGL2 RGBA16F Multi-Pass Compositor • 1920 × 1080', 160, 550);
 
     sampleCanvas.toBlob((blob) => {
       if (blob) {
@@ -304,7 +292,6 @@ export const Canvas: React.FC<CanvasProps> = ({
     }, 'image/png');
   }, [decodeAndUploadBlob]);
 
-  // Drag and drop support using unified Blob upload path
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -319,7 +306,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     }
   };
 
-  // Initialize WebGL2 context, capability probe, listeners, and resources
+  // Initialize WebGL2 context, compositor, and store listeners
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -334,29 +321,36 @@ export const Canvas: React.FC<CanvasProps> = ({
     });
 
     if (!gl) {
-      console.error('WebGL2 is not supported by your GPU or browser environment.');
+      console.error('WebGL2 is not supported on this device.');
       return;
     }
 
     glRef.current = gl;
 
-    // Hardware capability probe on startup
+    // Hardware capability probe
     const caps = probeGpuCapabilities(gl);
     setGpuCaps(caps);
 
-    // Helper to initialize or re-initialize WebGL2 pipelines
-    const initPipelines = () => {
-      try {
-        quadRef.current = createFullscreenQuad(gl);
-        rendererRef.current = createPassthroughRenderer(gl);
-      } catch (err) {
-        console.error('Failed to initialize WebGL2 pipeline:', err);
-      }
-    };
+    // Initialize Layer Compositor engine
+    compositor.initialize(gl);
 
-    initPipelines();
+    if (import.meta.env.DEV) {
+      (window as unknown as Record<string, unknown>).__SENTRY_DEV__ = {
+        gl,
+        compositor,
+        layerStore,
+        probeGpuCapabilities: () => probeGpuCapabilities(gl),
+        runGpuSelfTest: () => runGpuSelfTest(gl),
+        loadSample: handleLoadSample,
+      };
+    }
 
-    // WebGL Context Loss & Restoration Handling
+    // Subscribe to LayerStore dirty notifications outside React
+    const unsubscribeStore = layerStore.onDirty(() => {
+      markDirty();
+    });
+
+    // Context Loss & Restoration Handling
     const handleContextLost = (e: Event) => {
       e.preventDefault();
       setIsContextLost(true);
@@ -368,21 +362,20 @@ export const Canvas: React.FC<CanvasProps> = ({
       isDirtyRef.current = false;
       setRenderStatus('idle');
 
-      quadRef.current = null;
-      rendererRef.current = null;
       textureRef.current = null;
+      compositor.dispose();
 
       console.warn('WebGL context lost! Rendering suspended until recovery.');
     };
 
     const handleContextRestored = () => {
-      console.info('WebGL context restored! Recompiling shaders and reloading resources...');
+      console.info('WebGL context restored! Rebuilding GPU pipelines and textures...');
       setIsContextLost(false);
 
-      // Recompile shaders and restore geometry
-      initPipelines();
+      if (gl) {
+        compositor.initialize(gl);
+      }
 
-      // Re-upload current image blob if available
       const blob = currentBlobRef.current;
       if (blob) {
         decodeAndUploadBlob(blob);
@@ -394,10 +387,10 @@ export const Canvas: React.FC<CanvasProps> = ({
     canvas.addEventListener('webglcontextlost', handleContextLost, false);
     canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
 
-    // Initial render
+    // Initial render trigger
     markDirty();
 
-    // ResizeObserver for dirty-flag on-demand rendering on canvas resize
+    // ResizeObserver for canvas resize
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
       resizeObserver = new ResizeObserver(() => {
@@ -411,11 +404,11 @@ export const Canvas: React.FC<CanvasProps> = ({
     };
     window.addEventListener('resize', handleWindowResize);
 
-    // Explicit GPU Resource Cleanup on unmount
     return () => {
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
       }
+      unsubscribeStore();
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('resize', handleWindowResize);
@@ -427,14 +420,7 @@ export const Canvas: React.FC<CanvasProps> = ({
         textureRef.current.destroy();
         textureRef.current = null;
       }
-      if (quadRef.current) {
-        quadRef.current.destroy();
-        quadRef.current = null;
-      }
-      if (rendererRef.current) {
-        rendererRef.current.destroy();
-        rendererRef.current = null;
-      }
+      compositor.dispose();
     };
   }, [decodeAndUploadBlob, markDirty]);
 
@@ -463,7 +449,7 @@ export const Canvas: React.FC<CanvasProps> = ({
         </div>
       )}
 
-      {/* Non-blocking notice if image was downscaled to fit GPU limit */}
+      {/* Downscale notice */}
       {downscaleNotice && (
         <div className="downscale-notice" role="alert">
           <Info size={14} />
@@ -477,7 +463,7 @@ export const Canvas: React.FC<CanvasProps> = ({
         </div>
       )}
 
-      {/* Non-blocking error if RGBA16F FBO probe failed */}
+      {/* RGBA16F FBO Incomplete Warning */}
       {gpuCaps && !gpuCaps.isRgba16fFboSupported && (
         <div className="fbo-warning-badge" role="alert">
           <AlertTriangle size={14} />
@@ -485,11 +471,11 @@ export const Canvas: React.FC<CanvasProps> = ({
         </div>
       )}
 
-      {/* Precise on-demand telemetry overlay in top-right corner: render duration + idle state */}
+      {/* Live Compositor Telemetry Badge: Render ms + Idle state (zero fake FPS) */}
       <div className="telemetry-badge">
         <div className="telemetry-item">
           <span className="telemetry-label">Render</span>
-          <span className="telemetry-value accent">{lastFrameTimeMs}ms</span>
+          <span className="telemetry-value accent">{diagnostics.lastRenderDurationMs}ms</span>
         </div>
         <div className="telemetry-item">
           <span className="telemetry-label">State</span>
@@ -502,24 +488,30 @@ export const Canvas: React.FC<CanvasProps> = ({
         </div>
         {hasImage && (
           <div className="telemetry-item">
-            <span className="telemetry-label">Res</span>
+            <span className="telemetry-label">Proxy</span>
             <span className="telemetry-value" style={{ color: 'var(--text-secondary)' }}>
-              {renderResolution.width}×{renderResolution.height}
+              {diagnostics.proxyResolution.width}×{diagnostics.proxyResolution.height}
             </span>
           </div>
         )}
+        <div className="telemetry-item">
+          <span className="telemetry-label">GL Calls</span>
+          <span className="telemetry-value" style={{ color: 'var(--text-muted)' }}>
+            {diagnostics.glCallCount}
+          </span>
+        </div>
       </div>
 
-      {/* Empty State when no image has been loaded */}
+      {/* Empty State */}
       {!hasImage && (
         <div className="canvas-empty-state">
           <div className="empty-icon-wrap">
             <UploadCloud size={28} />
           </div>
-          <h2 className="canvas-empty-title">Ready for Image Processing</h2>
+          <h2 className="canvas-empty-title">Ready for Multi-Layer Compositing</h2>
           <p className="canvas-empty-desc">
-            Pick a photo from disk via native dialog, or load the demo
-            sample to inspect the WebGL2 passthrough pipeline.
+            Open an image from disk to initialize the linear RGBA16F layer engine,
+            or run the demo sample to test real-time effects and blend modes.
           </p>
           <div className="empty-btn-group">
             <button className="primary-btn" onClick={handleOpenDialog}>
@@ -535,4 +527,4 @@ export const Canvas: React.FC<CanvasProps> = ({
       )}
     </div>
   );
-};
+});

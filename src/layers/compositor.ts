@@ -1,46 +1,450 @@
 /**
- * Sentry Layer Compositor Stub (Phase 1)
+ * Sentry Layer Compositor Engine (Phase 2)
  *
- * Full multi-pass WebGL2 rendering pipeline will be implemented in Phase 2.
+ * Implements the full multi-pass WebGL2 compositing pipeline:
+ * - Source image in SRGB8_ALPHA8 (decodes to physical linear light on sample with mipmaps)
+ * - All intermediate passes in RGBA16F (unclamped HDR)
+ * - Ping-pong RenderTargetPool with zero per-frame allocation
+ * - 6 blend modes in Perceptual (sRGB) or Linear blend space
+ * - Deterministic triangular-PDF dithered final output to viewport
+ * - Working resolution proxy (capped at long edge 2048)
+ * - Prefix cache for sub-stack memoization
+ * - Context loss and restoration safety
+ * - Live dev counters for GPU resources and call tracking
  */
 
-import { ICompositor, LayerStack, CompositorFrameStats } from './types';
+import { LayerStackState, Layer } from './types';
+import { RenderTargetPool } from '../gl/renderTargetPool';
+import { RenderTarget, createRenderTarget } from '../gl/framebuffer';
+import { QuadGeometry, createFullscreenQuad, drawFullscreenQuad } from '../gl/quad';
+import { BlendRenderer } from '../gl/blend';
+import { DisplayRenderer } from '../gl/displayPass';
+import { createProgram } from '../gl/shader';
+import { getEffect } from '../effects/registry';
 
-export class StubCompositor implements ICompositor {
-  private _isInitialized = false;
+const PASSTHROUGH_VS = `#version 300 es
+layout(location = 0) in vec2 a_position;
+layout(location = 1) in vec2 a_texCoord;
+out vec2 v_texCoord;
+
+void main() {
+  v_texCoord = a_texCoord;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}
+`;
+
+const PASSTHROUGH_FS = `#version 300 es
+precision highp float;
+in vec2 v_texCoord;
+uniform sampler2D u_image;
+out vec4 fragColor;
+
+void main() {
+  vec4 color = texture(u_image, v_texCoord);
+  // Phase 2 limitation note: Opaque images assumed; force alpha = 1.0
+  fragColor = vec4(color.rgb, 1.0);
+}
+`;
+
+export interface CompositorDiagnostics {
+  glCallCount: number;
+  activeTexturesCount: number;
+  activeFboCount: number;
+  lastRenderDurationMs: number;
+  proxyResolution: { width: number; height: number };
+  prefixCacheHit: boolean;
+}
+
+export class LayerCompositor {
+  private gl: WebGL2RenderingContext | null = null;
+  private pool: RenderTargetPool | null = null;
+  private blendRenderer: BlendRenderer | null = null;
+  private displayRenderer: DisplayRenderer | null = null;
+
+  // Shaders & Geometry
+  private passthroughProgram: WebGLProgram | null = null;
+  private uPassthroughImageLoc: WebGLUniformLocation | null = null;
+  private baseImageQuad: QuadGeometry | null = null; // flipV: true for ImageBitmap
+  private fboQuad: QuadGeometry | null = null;       // flipV: false for FBO textures
+
+  // Active Base Image
+  private baseTexture: WebGLTexture | null = null;
+  private baseWidth: number = 0;
+  private baseHeight: number = 0;
+
+  // Prefix Cache
+  private prefixCacheTarget: RenderTarget | null = null;
+  private prefixCacheFingerprint: string = '';
+
+  // Proxy settings
+  public maxProxyLongEdge: number = 2048;
+
+  // Diagnostics
+  private _glCallCount = 0;
+  private _lastRenderDurationMs = 0;
+  private _lastProxyResolution = { width: 0, height: 0 };
+  private _lastPrefixCacheHit = false;
 
   get isInitialized(): boolean {
-    return this._isInitialized;
+    return this.gl !== null && !this.gl.isContextLost();
   }
 
-  async initialize(_gl: WebGL2RenderingContext): Promise<void> {
-    this._isInitialized = true;
-  }
-
-  resize(_width: number, _height: number): void {
-    // Stub for Phase 2
-  }
-
-  setBaseTexture(
-    _texture: WebGLTexture,
-    _width: number,
-    _height: number
-  ): void {
-    // Stub for Phase 2
-  }
-
-  render(stack: LayerStack): CompositorFrameStats {
-    // Stub for Phase 2
+  get diagnostics(): CompositorDiagnostics {
+    const poolStats = this.pool?.getStats();
     return {
-      fps: 60,
-      frameTimeMs: 16.6,
-      layerCount: stack.layers.length,
+      glCallCount: this._glCallCount,
+      activeTexturesCount: (poolStats?.allocatedCount ?? 0) + (this.baseTexture ? 1 : 0),
+      activeFboCount: poolStats?.allocatedCount ?? 0,
+      lastRenderDurationMs: this._lastRenderDurationMs,
+      proxyResolution: this._lastProxyResolution,
+      prefixCacheHit: this._lastPrefixCacheHit,
     };
   }
 
+  /**
+   * Initializes or re-initializes all WebGL2 resources.
+   */
+  initialize(gl: WebGL2RenderingContext): void {
+    this.dispose();
+
+    this.gl = gl;
+    this.pool = new RenderTargetPool(gl);
+    this.blendRenderer = new BlendRenderer(gl);
+    this.displayRenderer = new DisplayRenderer(gl);
+
+    this.passthroughProgram = createProgram(gl, PASSTHROUGH_VS, PASSTHROUGH_FS);
+    this.uPassthroughImageLoc = gl.getUniformLocation(this.passthroughProgram, 'u_image');
+
+    // Quad with vertical flip for ImageBitmap sources
+    this.baseImageQuad = createFullscreenQuad(gl, true);
+    // Quad for FBO-to-FBO and final display
+    this.fboQuad = createFullscreenQuad(gl, false);
+
+    this._glCallCount = 0;
+  }
+
+  /**
+   * Sets the base image texture (SRGB8_ALPHA8) and dimensions.
+   */
+  setBaseTexture(texture: WebGLTexture, width: number, height: number): void {
+    this.baseTexture = texture;
+    this.baseWidth = width;
+    this.baseHeight = height;
+    this.invalidatePrefixCache();
+  }
+
+  /**
+   * Computes the working proxy resolution (long edge capped at maxProxyLongEdge).
+   */
+  getProxyResolution(originalWidth: number, originalHeight: number): { width: number; height: number } {
+    const longEdge = Math.max(originalWidth, originalHeight);
+    if (longEdge <= this.maxProxyLongEdge || longEdge === 0) {
+      return { width: Math.max(1, originalWidth), height: Math.max(1, originalHeight) };
+    }
+    const scale = this.maxProxyLongEdge / longEdge;
+    return {
+      width: Math.max(1, Math.round(originalWidth * scale)),
+      height: Math.max(1, Math.round(originalHeight * scale)),
+    };
+  }
+
+  /**
+   * Invalidates the prefix accumulation cache.
+   */
+  invalidatePrefixCache(): void {
+    if (this.prefixCacheTarget) {
+      this.prefixCacheTarget.destroy();
+      this.prefixCacheTarget = null;
+    }
+    this.prefixCacheFingerprint = '';
+  }
+
+  private computeFingerprint(
+    layers: readonly Layer[],
+    upToIndex: number,
+    blendSpace: string,
+    w: number,
+    h: number
+  ): string {
+    let s = `${blendSpace}:${w}x${h}`;
+    for (let i = 0; i <= upToIndex; i++) {
+      const l = layers[i];
+      s += `|${l.id}:${l.visible}:${l.opacity}:${l.blendMode}:${JSON.stringify(l.params)}`;
+    }
+    return s;
+  }
+
+  /**
+   * Copies texture into destination framebuffer using passthrough shader.
+   */
+  private copyTexture(
+    sourceTexture: WebGLTexture,
+    destFbo: WebGLFramebuffer,
+    width: number,
+    height: number,
+    quad: QuadGeometry
+  ): void {
+    const gl = this.gl!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, destFbo);
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(this.passthroughProgram!);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
+    if (this.uPassthroughImageLoc !== null) {
+      gl.uniform1i(this.uPassthroughImageLoc, 0);
+    }
+    drawFullscreenQuad(gl, quad);
+    this._glCallCount += 4;
+  }
+
+  /**
+   * Renders the layer stack into an RGBA16F intermediate target of specified dimensions.
+   * Can be used for interactive proxy rendering or full-resolution export (Phase 9).
+   */
+  renderToTarget(
+    stack: LayerStackState,
+    targetWidth: number,
+    targetHeight: number
+  ): RenderTarget | null {
+    const gl = this.gl;
+    const pool = this.pool;
+    const blendRenderer = this.blendRenderer;
+    const fboQuad = this.fboQuad;
+    const baseImageQuad = this.baseImageQuad;
+    const passthroughProgram = this.passthroughProgram;
+
+    if (
+      !gl ||
+      !pool ||
+      !blendRenderer ||
+      !fboQuad ||
+      !baseImageQuad ||
+      !passthroughProgram ||
+      gl.isContextLost()
+    ) {
+      return null;
+    }
+
+    const layers = stack.layers;
+    if (layers.length === 0) {
+      return null;
+    }
+
+    const longEdge = Math.max(targetWidth, targetHeight);
+    const activeLayerIndex = layers.findIndex((l) => l.id === stack.activeLayerId);
+    let startIndex = 1;
+    let accumulation!: RenderTarget;
+
+    // Check if we can leverage the prefix cache for layers below the active layer
+    const prefixIndex = activeLayerIndex > 1 ? activeLayerIndex - 1 : -1;
+    let cacheHit = false;
+
+    if (prefixIndex >= 1) {
+      const currentFingerprint = this.computeFingerprint(
+        layers,
+        prefixIndex,
+        stack.blendSpace,
+        targetWidth,
+        targetHeight
+      );
+
+      if (
+        this.prefixCacheTarget &&
+        this.prefixCacheTarget.width === targetWidth &&
+        this.prefixCacheTarget.height === targetHeight &&
+        this.prefixCacheFingerprint === currentFingerprint
+      ) {
+        // Cache hit! Copy cached prefix accumulation into working target
+        accumulation = pool.acquire(targetWidth, targetHeight);
+        this.copyTexture(this.prefixCacheTarget.texture, accumulation.framebuffer, targetWidth, targetHeight, fboQuad);
+        startIndex = prefixIndex + 1;
+        cacheHit = true;
+      }
+    }
+
+    this._lastPrefixCacheHit = cacheHit;
+
+    if (!cacheHit) {
+      accumulation = pool.acquire(targetWidth, targetHeight);
+
+      // Layer 0: Background image
+      const bgLayer = layers[0];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, accumulation.framebuffer);
+      gl.viewport(0, 0, targetWidth, targetHeight);
+      this._glCallCount++;
+
+      if (bgLayer.visible && this.baseTexture) {
+        gl.useProgram(passthroughProgram);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.baseTexture);
+        if (this.uPassthroughImageLoc !== null) {
+          gl.uniform1i(this.uPassthroughImageLoc, 0);
+        }
+        drawFullscreenQuad(gl, baseImageQuad);
+        this._glCallCount += 3;
+      } else {
+        gl.clearColor(0.0, 0.0, 0.0, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        this._glCallCount += 2;
+      }
+    }
+
+    // Process effect layers bottom to top
+    for (let i = startIndex; i < layers.length; i++) {
+      const layer = layers[i];
+
+      if (layer.visible && layer.opacity > 0.0 && layer.effectId) {
+        const effectDef = getEffect(layer.effectId);
+        if (effectDef) {
+          // 1. Run effect pass: reads current accumulation, writes to effectTarget
+          const effectTarget = pool.acquire(targetWidth, targetHeight);
+          effectDef.render(
+            {
+              gl,
+              quad: fboQuad,
+              sourceTexture: accumulation.texture,
+              targetFramebuffer: effectTarget.framebuffer,
+              width: targetWidth,
+              height: targetHeight,
+              longEdge,
+              seed: layer.seed,
+            },
+            layer.params
+          );
+          this._glCallCount += 4;
+
+          // 2. Blend pass: blends accumulation and effectTarget into nextAccumulation
+          const nextAccumulation = pool.acquire(targetWidth, targetHeight);
+          blendRenderer.blend(
+            accumulation.texture,
+            effectTarget.texture,
+            nextAccumulation.framebuffer,
+            fboQuad,
+            targetWidth,
+            targetHeight,
+            layer.opacity,
+            layer.blendMode,
+            stack.blendSpace
+          );
+          this._glCallCount += 6;
+
+          // Release intermediate effect target and previous accumulation
+          pool.release(effectTarget);
+          pool.release(accumulation);
+          accumulation = nextAccumulation;
+        }
+      }
+
+      // If we just finished layer prefixIndex on a cache miss, update the prefix cache
+      if (!cacheHit && i === prefixIndex && prefixIndex >= 1) {
+        if (!this.prefixCacheTarget || this.prefixCacheTarget.width !== targetWidth || this.prefixCacheTarget.height !== targetHeight) {
+          if (this.prefixCacheTarget) this.prefixCacheTarget.destroy();
+          this.prefixCacheTarget = createRenderTarget(gl, targetWidth, targetHeight, {
+            internalFormat: gl.RGBA16F,
+            format: gl.RGBA,
+            type: gl.HALF_FLOAT,
+            minFilter: gl.LINEAR,
+            magFilter: gl.LINEAR,
+          });
+        }
+        this.copyTexture(accumulation.texture, this.prefixCacheTarget.framebuffer, targetWidth, targetHeight, fboQuad);
+        this.prefixCacheFingerprint = this.computeFingerprint(layers, prefixIndex, stack.blendSpace, targetWidth, targetHeight);
+      }
+    }
+
+    return accumulation;
+  }
+
+  /**
+   * Main interactive render pass:
+   * 1. Resolves proxy resolution
+   * 2. Renders stack through effect passes and blend modes in linear RGBA16F
+   * 3. Executes final sRGB dithered aspect-fit pass to the viewport
+   */
+  render(
+    stack: LayerStackState,
+    canvasWidth: number,
+    canvasHeight: number
+  ): { renderTimeMs: number; width: number; height: number } {
+    const gl = this.gl;
+    const pool = this.pool;
+    const displayRenderer = this.displayRenderer;
+    const fboQuad = this.fboQuad;
+
+    if (!gl || !pool || !displayRenderer || !fboQuad || gl.isContextLost()) {
+      return { renderTimeMs: 0, width: 0, height: 0 };
+    }
+
+    const tStart = performance.now();
+
+    const origW = this.baseWidth || canvasWidth;
+    const origH = this.baseHeight || canvasHeight;
+    const proxy = this.getProxyResolution(origW, origH);
+    this._lastProxyResolution = proxy;
+
+    // Render stack to intermediate RGBA16F accumulation target
+    const resultTarget = this.renderToTarget(stack, proxy.width, proxy.height);
+
+    if (resultTarget) {
+      // Final pass: linear to sRGB encode + deterministic triangular-PDF dither + aspect-fit
+      displayRenderer.render(
+        resultTarget.texture,
+        fboQuad,
+        canvasWidth,
+        canvasHeight,
+        proxy.width,
+        proxy.height
+      );
+      this._glCallCount += 4;
+
+      // Return accumulation target to pool
+      pool.release(resultTarget);
+    }
+
+    const tEnd = performance.now();
+    const duration = parseFloat((tEnd - tStart).toFixed(2));
+    this._lastRenderDurationMs = duration;
+
+    return {
+      renderTimeMs: duration,
+      width: proxy.width,
+      height: proxy.height,
+    };
+  }
+
+  /**
+   * Explicitly cleans up all GPU resources.
+   */
   dispose(): void {
-    this._isInitialized = false;
+    this.invalidatePrefixCache();
+    if (this.pool) {
+      this.pool.dispose();
+      this.pool = null;
+    }
+    if (this.blendRenderer) {
+      this.blendRenderer.dispose();
+      this.blendRenderer = null;
+    }
+    if (this.displayRenderer) {
+      this.displayRenderer.dispose();
+      this.displayRenderer = null;
+    }
+    if (this.passthroughProgram && this.gl) {
+      this.gl.deleteProgram(this.passthroughProgram);
+      this.passthroughProgram = null;
+    }
+    if (this.baseImageQuad) {
+      this.baseImageQuad.destroy();
+      this.baseImageQuad = null;
+    }
+    if (this.fboQuad) {
+      this.fboQuad.destroy();
+      this.fboQuad = null;
+    }
+    this.gl = null;
+    this.baseTexture = null;
+    this._glCallCount = 0;
   }
 }
 
-export const compositor = new StubCompositor();
+export const compositor = new LayerCompositor();

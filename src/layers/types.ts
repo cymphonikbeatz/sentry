@@ -1,7 +1,8 @@
 /**
- * Layer Stack Data Model and Compositor Types (Phase 1 Stub)
+ * Sentry Layer Engine - Core Data Types (Phase 2)
  *
- * Full multi-pass WebGL2 compositing engine to be implemented in Phase 2.
+ * Pure TypeScript definitions with strict types, discriminated unions for effect params,
+ * and zero GL/React dependencies.
  */
 
 export type BlendMode =
@@ -12,54 +13,68 @@ export type BlendMode =
   | 'Lighten'
   | 'Soft Light';
 
-export type LayerType =
-  | 'image'
-  | 'effect'
-  | 'adjustment'
-  | 'generator'
-  | 'text'
-  | 'mask';
+export type BlendSpace = 'perceptual' | 'linear';
+
+export interface ExposureParams {
+  readonly kind: 'exposure';
+  readonly ev: number; // Exposure Value EV slider (-5.0 to +5.0, default 0.0)
+}
+
+export interface SolidColorParams {
+  readonly kind: 'solid_color';
+  readonly color: string; // Hex color code e.g. '#ff8a4c'
+}
+
+export interface ImageParams {
+  readonly kind: 'image';
+}
+
+export type LayerParams = ExposureParams | SolidColorParams | ImageParams;
 
 export interface Layer {
-  id: string;
-  name: string;
-  visible: boolean;
-  opacity: number; // 0.0 to 1.0 (displayed as 0% - 100%)
-  blendMode: BlendMode;
-  type: LayerType;
-  category?: string;
-  effectId?: string;
-  thumbnailUrl?: string;
-  params: Record<string, unknown>;
-  createdAt: number;
-  locked?: boolean;
+  readonly id: string; // Stable UUID
+  readonly type: 'image' | 'effect';
+  readonly effectId?: 'exposure' | 'solid_color';
+  readonly name: string;
+  readonly visible: boolean;
+  readonly opacity: number; // 0.0 .. 1.0
+  readonly blendMode: BlendMode;
+  readonly params: LayerParams;
+  readonly seed: number; // Deterministic integer seed
+  readonly mask: null; // Reserved for Phase 3+
 }
 
-export interface LayerStack {
-  layers: Layer[];
-  activeLayerId: string | null;
-}
-
-export interface CompositorOptions {
-  width: number;
-  height: number;
-  colorSpace?: 'srgb' | 'display-p3' | 'linear';
-}
-
-export interface CompositorFrameStats {
-  fps: number;
-  frameTimeMs: number;
-  layerCount: number;
+export interface LayerStackState {
+  readonly layers: readonly Layer[]; // Bottom to top: layers[0] is Background
+  readonly activeLayerId: string | null;
+  readonly blendSpace: BlendSpace;
 }
 
 /**
- * Interface definition for Phase 2 Layer Compositor engine
+ * Creates a default Background layer for an opened image.
  */
-export interface ICompositor {
-  readonly isInitialized: boolean;
-  initialize(gl: WebGL2RenderingContext): Promise<void>;
-  resize(width: number, height: number): void;
-  setBaseTexture(texture: WebGLTexture, width: number, height: number): void;
-  render(stack: LayerStack): CompositorFrameStats;
-  dispose(): void;
+export function createBackgroundLayer(id: string = 'background-layer'): Layer {
+  return {
+    id,
+    type: 'image',
+    name: 'Background',
+    visible: true,
+    opacity: 1.0,
+    blendMode: 'Normal',
+    params: { kind: 'image' },
+    seed: 0,
+    mask: null,
+  };
+}
+
+/**
+ * Creates an empty initial LayerStackState with a Background layer.
+ */
+export function createInitialStack(backgroundId?: string): LayerStackState {
+  const bg = createBackgroundLayer(backgroundId);
+  return {
+    layers: [bg],
+    activeLayerId: bg.id,
+    blendSpace: 'perceptual',
+  };
 }

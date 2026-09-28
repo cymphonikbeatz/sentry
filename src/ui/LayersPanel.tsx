@@ -1,6 +1,18 @@
 import React from 'react';
-import { Eye, EyeOff, Layers, Sliders, Trash2, Plus } from 'lucide-react';
-import { Layer, BlendMode } from '../layers/types';
+import {
+  Eye,
+  EyeOff,
+  Sliders,
+  Trash2,
+  Copy,
+  ChevronUp,
+  ChevronDown,
+  Sun,
+  Palette,
+  Image as ImageIcon,
+} from 'lucide-react';
+import { useLayerStore, layerStore } from '../layers/store';
+import { BlendMode } from '../layers/types';
 
 export const BLEND_MODES: BlendMode[] = [
   'Normal',
@@ -11,117 +23,141 @@ export const BLEND_MODES: BlendMode[] = [
   'Soft Light',
 ];
 
-interface LayersPanelProps {
-  layers: Layer[];
-  activeLayerId: string | null;
-  onSelectLayer: (id: string) => void;
-  onToggleVisibility: (id: string) => void;
-  onUpdateOpacity: (id: string, opacity: number) => void;
-  onUpdateBlendMode: (id: string, blendMode: BlendMode) => void;
-  onRemoveLayer: (id: string) => void;
-  onAddLayer: () => void;
-}
+export const LayersPanel: React.FC = () => {
+  const layers = useLayerStore((s) => s.layers);
+  const activeLayerId = useLayerStore((s) => s.activeLayerId);
 
-export const LayersPanel: React.FC<LayersPanelProps> = ({
-  layers,
-  activeLayerId,
-  onSelectLayer,
-  onToggleVisibility,
-  onUpdateOpacity,
-  onUpdateBlendMode,
-  onRemoveLayer,
-  onAddLayer,
-}) => {
+  // In Photoshop / image editors, the visually topmost layer is rendered at the top of the list
+  // The stack array is bottom-to-top (layers[0] is Background)
+  const displayLayers = [...layers].map((layer, index) => ({ layer, stackIndex: index })).reverse();
+
+  const handleSelectLayer = (id: string) => {
+    layerStore.setActiveLayer(id);
+  };
+
+  const handleToggleVisibility = (id: string, current: boolean) => {
+    layerStore.setVisible(id, !current);
+  };
+
+  const handleOpacityChange = (id: string, value: number) => {
+    layerStore.setOpacity(id, value / 100);
+  };
+
+  const handleBlendModeChange = (id: string, mode: BlendMode) => {
+    layerStore.setBlendMode(id, mode);
+  };
+
+  const handleDuplicate = (id: string) => {
+    layerStore.duplicateLayer(id);
+  };
+
+  const handleRemove = (id: string) => {
+    layerStore.removeLayer(id);
+  };
+
+  const handleMoveUp = (id: string, stackIndex: number) => {
+    layerStore.moveLayer(id, stackIndex + 1);
+  };
+
+  const handleMoveDown = (id: string, stackIndex: number) => {
+    layerStore.moveLayer(id, stackIndex - 1);
+  };
+
+  const getLayerIcon = (effectId?: string, type?: string) => {
+    if (type === 'image') return <ImageIcon size={15} style={{ color: '#38bdf8' }} />;
+    if (effectId === 'exposure') return <Sun size={15} style={{ color: 'var(--accent)' }} />;
+    if (effectId === 'solid_color') return <Palette size={15} style={{ color: '#f43f5e' }} />;
+    return <Sliders size={15} />;
+  };
+
   return (
     <aside className="layers-panel">
       <div className="layers-header">
-        <span>Layers</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span className="layers-counter">{layers.length}</span>
-          <button
-            onClick={onAddLayer}
-            title="Add test layer"
-            style={{
-              color: 'var(--accent)',
-              display: 'flex',
-              alignItems: 'center',
-              cursor: 'pointer',
-            }}
-          >
-            <Plus size={14} />
-          </button>
-        </div>
+        <span>Layers Stack</span>
+        <span className="layers-counter">{layers.length}</span>
       </div>
 
       <div className="layers-list">
-        {layers.length === 0 ? (
-          <div className="layers-empty-state">
-            <Layers size={36} className="layers-empty-icon" />
-            <div className="layers-empty-text">
-              No layers yet — add one from the sidebar
-            </div>
-            <div className="layers-empty-subtext">
-              Click &quot;⚡ Test Effect&quot; in the sidebar DEBUG section
-            </div>
-          </div>
-        ) : (
-          layers.map((layer) => {
-            const isSelected = layer.id === activeLayerId;
-            const opacityPercent = Math.round(layer.opacity * 100);
+        {displayLayers.map(({ layer, stackIndex }) => {
+          const isSelected = layer.id === activeLayerId;
+          const isBackground = layer.type === 'image' || stackIndex === 0;
+          const opacityPercent = Math.round(layer.opacity * 100);
+          const canMoveUp = !isBackground && stackIndex < layers.length - 1;
+          const canMoveDown = !isBackground && stackIndex > 1;
 
-            return (
-              <div
-                key={layer.id}
-                className={`layer-row ${isSelected ? 'selected' : ''} ${
-                  !layer.visible ? 'hidden-layer' : ''
-                }`}
-                onClick={() => onSelectLayer(layer.id)}
-              >
-                {/* Row Header: Eye, Thumbnail, Name, Delete */}
-                <div className="layer-row-top">
-                  <button
-                    className={`layer-eye-btn ${!layer.visible ? 'disabled' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleVisibility(layer.id);
-                    }}
-                    title={layer.visible ? 'Hide layer' : 'Show layer'}
-                  >
-                    {layer.visible ? <Eye size={15} /> : <EyeOff size={15} />}
-                  </button>
+          return (
+            <div
+              key={layer.id}
+              className={`layer-row ${isSelected ? 'selected' : ''} ${
+                !layer.visible ? 'hidden-layer' : ''
+              }`}
+              onClick={() => handleSelectLayer(layer.id)}
+            >
+              {/* Row Header: Eye, Icon, Name, Actions */}
+              <div className="layer-row-top">
+                <button
+                  className={`layer-eye-btn ${!layer.visible ? 'disabled' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleVisibility(layer.id, layer.visible);
+                  }}
+                  title={layer.visible ? 'Hide layer' : 'Show layer'}
+                >
+                  {layer.visible ? <Eye size={15} /> : <EyeOff size={15} />}
+                </button>
 
-                  <div className="layer-thumb-placeholder">
-                    {layer.thumbnailUrl ? (
-                      <img
-                        src={layer.thumbnailUrl}
-                        alt=""
-                        className="layer-thumb-img"
-                      />
-                    ) : (
-                      <Sliders size={16} />
-                    )}
-                  </div>
-
-                  <div className="layer-meta">
-                    <span className="layer-name">{layer.name}</span>
-                    <span className="layer-category-tag">
-                      {layer.category || layer.type}
-                    </span>
-                  </div>
-
-                  <button
-                    className="layer-delete-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRemoveLayer(layer.id);
-                    }}
-                    title="Delete layer"
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                <div className="layer-thumb-placeholder">
+                  {getLayerIcon(layer.effectId, layer.type)}
                 </div>
 
-                {/* Row Controls: Blend Mode & Opacity Slider */}
+                <div className="layer-meta">
+                  <span className="layer-name">{layer.name}</span>
+                  <span className="layer-category-tag">
+                    {isBackground ? 'SOURCE' : layer.effectId?.toUpperCase() || 'EFFECT'}
+                  </span>
+                </div>
+
+                {/* Move & Action buttons */}
+                <div className="layer-row-actions" onClick={(e) => e.stopPropagation()}>
+                  {!isBackground && (
+                    <>
+                      <button
+                        className="layer-action-btn"
+                        disabled={!canMoveUp}
+                        onClick={() => handleMoveUp(layer.id, stackIndex)}
+                        title="Move Up"
+                      >
+                        <ChevronUp size={13} />
+                      </button>
+                      <button
+                        className="layer-action-btn"
+                        disabled={!canMoveDown}
+                        onClick={() => handleMoveDown(layer.id, stackIndex)}
+                        title="Move Down"
+                      >
+                        <ChevronDown size={13} />
+                      </button>
+                      <button
+                        className="layer-action-btn"
+                        onClick={() => handleDuplicate(layer.id)}
+                        title="Duplicate Layer"
+                      >
+                        <Copy size={12} />
+                      </button>
+                      <button
+                        className="layer-action-btn delete"
+                        onClick={() => handleRemove(layer.id)}
+                        title="Delete Layer"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Row Controls: Blend Mode & Opacity Slider */}
+              {!isBackground && (
                 <div
                   className="layer-row-controls"
                   onClick={(e) => e.stopPropagation()}
@@ -130,7 +166,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                     className="blend-mode-select"
                     value={layer.blendMode}
                     onChange={(e) =>
-                      onUpdateBlendMode(layer.id, e.target.value as BlendMode)
+                      handleBlendModeChange(layer.id, e.target.value as BlendMode)
                     }
                   >
                     {BLEND_MODES.map((mode) => (
@@ -147,35 +183,26 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                       max="100"
                       value={opacityPercent}
                       className="opacity-slider"
+                      onPointerDown={() => layerStore.beginTransaction()}
+                      onPointerUp={() => layerStore.commit()}
                       onChange={(e) =>
-                        onUpdateOpacity(
-                          layer.id,
-                          parseFloat(e.target.value) / 100
-                        )
+                        handleOpacityChange(layer.id, parseFloat(e.target.value))
                       }
                       title={`Opacity: ${opacityPercent}%`}
                     />
                     <span className="opacity-val">{opacityPercent}%</span>
                   </div>
                 </div>
-              </div>
-            );
-          })
-        )}
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="layers-footer">
         <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-          {layers.length > 0 ? `${layers.length} active` : 'Stack empty'}
+          {layers.length} layers • Bottom to Top
         </span>
-        <button
-          className="layers-footer-btn"
-          onClick={onAddLayer}
-          title="Add test layer to stack"
-        >
-          <Plus size={13} />
-          <span>New Layer</span>
-        </button>
       </div>
     </aside>
   );
