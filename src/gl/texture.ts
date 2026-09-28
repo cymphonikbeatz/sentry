@@ -1,5 +1,7 @@
 /**
  * Texture Utilities for WebGL2
+ *
+ * Provides GPU texture allocation and explicit deletion for TexImageSource and ImageBitmap.
  */
 
 export interface TextureInfo {
@@ -9,7 +11,7 @@ export interface TextureInfo {
   destroy: () => void;
 }
 
-export function createTextureFromImage(
+export function createTextureFromSource(
   gl: WebGL2RenderingContext,
   source: TexImageSource,
   options: {
@@ -26,13 +28,9 @@ export function createTextureFromImage(
 
   gl.bindTexture(gl.TEXTURE_2D, texture);
 
-  if (flipY) {
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  } else {
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  }
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipY);
 
-  // Upload image data
+  // Upload image data directly to GPU
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
@@ -62,3 +60,6 @@ export function createTextureFromImage(
     },
   };
 }
+
+// Backward-compatible alias
+export const createTextureFromImage = createTextureFromSource;
