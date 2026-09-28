@@ -2,17 +2,54 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+      - 'LICENSE'
   pull_request:
-    branches: [main, master]
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+      - 'LICENSE'
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
-    name: Build & Test (${{ matrix.os }})
+  # Fast frontend check on every push: Ubuntu runner only (1x rate)
+  frontend-check:
+    name: Frontend Check (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (LTS)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci || npm install
+
+      - name: TypeScript strict mode check
+        run: npx tsc --noEmit
+
+      - name: Vitest unit tests
+        run: npm test
+
+  # Native matrix validation: macOS (10x billed) & Windows (2x billed)
+  # Runs ONLY on PRs targeting main and manual workflow_dispatch
+  native-matrix-check:
+    name: Native Check (${{ matrix.os }})
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -53,14 +90,8 @@ jobs:
       - name: TypeScript strict mode check
         run: npx tsc --noEmit
 
-      - name: Vitest unit tests
-        run: npm test
-
       - name: Rust cargo check
         run: cargo check --manifest-path src-tauri/Cargo.toml
 
       - name: Rust Clippy checks (fail on warnings)
         run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
-
-      - name: Full Tauri application build
-        run: npm run tauri build
