@@ -907,7 +907,7 @@ async function main() {
         })()
       `);
 
-      const cleanFilename = name.toLowerCase().replace(/\\s+/g, '_');
+      const cleanFilename = name.toLowerCase().replace(/\s+/g, '_');
       const filename = `docs/parity/preset_${i + 1}_${cleanFilename}.jpg`;
       const buf = Buffer.from(compositeDataUrl.split(',')[1], 'base64');
       fs.writeFileSync(filename, buf);
