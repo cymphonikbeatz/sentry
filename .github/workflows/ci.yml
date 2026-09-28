@@ -39,7 +39,7 @@ jobs:
         run: npm ci || npm install
 
       - name: Ensure frontendDist exists
-        run: node -e "const fs = require('fs'); fs.mkdirSync('dist', { recursive: true });"
+        run: mkdir -p dist
 
       - name: TypeScript strict mode check
         run: npx tsc --noEmit
@@ -85,7 +85,8 @@ jobs:
           workspaces: src-tauri
 
       - name: Ensure frontendDist exists
-        run: node -e "const fs = require('fs'); fs.mkdirSync('dist', { recursive: true });"
+        shell: bash
+        run: mkdir -p dist
 
       - name: Rust cargo check
         run: cargo check --manifest-path src-tauri/Cargo.toml
