@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Release Installer (${{ matrix.platform }})
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macos-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (LTS)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo Dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            src-tauri/target/
+          key: ${{ runner.os }}-cargo-release-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-release-
+
+      - name: Install npm dependencies
+        run: npm ci || npm install
+
+      # =========================================================================
+      # CODE SIGNING SETUP (TODO):
+      # To enable codesigning and notarization in future releases, configure the
+      # following GitHub repository secrets:
+      #
+      # macOS Signing & Notarization:
+      #   - APPLE_CERTIFICATE (base64 encoded .p12 certificate)
+      #   - APPLE_CERTIFICATE_PASSWORD (certificate password)
+      #   - APPLE_ID (Apple developer email)
+      #   - APPLE_PASSWORD (App-specific password for notarization)
+      #   - APPLE_TEAM_ID (10-character Apple Developer Team ID)
+      #
+      # Windows Signing:
+      #   - WINDOWS_CERTIFICATE (base64 encoded .pfx certificate)
+      #   - WINDOWS_CERTIFICATE_PASSWORD (certificate password)
+      #
+      # Until these secrets are configured, builds produce unsigned artifacts.
+      # =========================================================================
+
+      - name: Build Tauri App & Publish to Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # TODO: Uncomment environment variables when signing secrets are added to the repo:
+          # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          # APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_TEAM_ID }}
+          # APPLE_ID: ${{ secrets.APPLE_ID }}
+          # APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          # APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          # WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Sentry ${{ github.ref_name }}'
+          releaseBody: 'See changelog for release notes.'
+          releaseDraft: true
+          prerelease: false
