@@ -1,6 +1,52 @@
 import { spawn } from 'child_process';
+import os from 'os';
+import fs from 'fs';
+import path from 'path';
 
-const OPERA_PATH = '/Applications/Opera.app/Contents/MacOS/Opera';
+function getBrowserExecutable() {
+  if (process.env.BROWSER_PATH && fs.existsSync(process.env.BROWSER_PATH)) {
+    return process.env.BROWSER_PATH;
+  }
+  if (process.env.CHROME_BIN && fs.existsSync(process.env.CHROME_BIN)) {
+    return process.env.CHROME_BIN;
+  }
+
+  const platform = os.platform();
+  const candidates = [];
+
+  if (platform === 'darwin') {
+    candidates.push(
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      '/Applications/Opera.app/Contents/MacOS/Opera',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'
+    );
+  } else if (platform === 'linux') {
+    candidates.push(
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser'
+    );
+  } else if (platform === 'win32') {
+    const progFiles = process.env['ProgramFiles'] || 'C:\\Program Files';
+    const progFilesX86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+    candidates.push(
+      path.join(progFiles, 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(progFilesX86, 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(progFiles, 'Microsoft\\Edge\\Application\\msedge.exe')
+    );
+  }
+
+  for (const c of candidates) {
+    if (fs.existsSync(c)) {
+      return c;
+    }
+  }
+  throw new Error('No compatible Chromium browser found. Set BROWSER_PATH environment variable.');
+}
+
 const DEBUG_PORT = 9222;
 
 function delay(ms) {
@@ -13,9 +59,21 @@ async function getWsUrl() {
       const res = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`);
       if (res.ok) {
         const list = await res.json();
-        const page = list.find((p) => p.type === 'page' && p.url.includes('1420')) || list.find((p) => p.type === 'page') || list[0];
-        if (page && page.webSocketDebuggerUrl) {
-          return page.webSocketDebuggerUrl;
+        const appPage = list.find((p) => p.url && p.url.includes('1420'));
+        if (appPage && appPage.webSocketDebuggerUrl) {
+          return appPage.webSocketDebuggerUrl;
+        }
+        const regularPage = list.find((p) => p.type === 'page' && !p.url.includes('extension') && !p.url.includes('opera:'));
+        if (regularPage && regularPage.webSocketDebuggerUrl) {
+          return regularPage.webSocketDebuggerUrl;
+        }
+        // If no regular page, try creating one
+        if (i > 5) {
+          const newRes = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/new?http://localhost:1420/`, { method: 'PUT' }).catch(() => null);
+          if (newRes && newRes.ok) {
+            const newPage = await newRes.json();
+            if (newPage.webSocketDebuggerUrl) return newPage.webSocketDebuggerUrl;
+          }
         }
       }
     } catch (e) {
@@ -45,6 +103,10 @@ class CdpClient {
           console.error('[BROWSER EXCEPTION]', JSON.stringify(msg.params.exceptionDetails));
         } else if (msg.method === 'Log.entryAdded') {
           console.log('[BROWSER LOG]', msg.params.entry.text);
+        } else if (msg.method === 'Network.responseReceived') {
+          if (msg.params.response.status >= 400) {
+            console.error('[NETWORK ERROR]', msg.params.response.status, msg.params.response.url);
+          }
         } else if (msg.method === 'Runtime.consoleAPICalled') {
           console.log('[BROWSER CONSOLE]', msg.params.type, msg.params.args.map(a => a.value || a.description).join(' '));
         }
@@ -87,19 +149,26 @@ class CdpClient {
 }
 
 async function main() {
-  console.log('--- Launching Opera in headless mode for Phase 2 Verification ---');
-  const userDataDir = `/tmp/sentry-opera-${Date.now()}`;
-  const browserProc = spawn(OPERA_PATH, [
+  const browserBin = getBrowserExecutable();
+  console.log(`--- Launching browser (${browserBin}) for Verification ---`);
+  const userDataDir = path.join(os.tmpdir(), `sentry-test-${Date.now()}`);
+  const isLinux = os.platform() === 'linux';
+  const browserArgs = [
     '--headless=new',
     `--remote-debugging-port=${DEBUG_PORT}`,
     '--enable-webgl',
-    '--use-gl=angle',
-    '--use-angle=metal',
     '--no-first-run',
     '--no-default-browser-check',
     `--user-data-dir=${userDataDir}`,
     'http://localhost:1420/',
-  ], { stdio: 'ignore' });
+  ];
+  if (isLinux) {
+    browserArgs.push('--no-sandbox', '--disable-setuid-sandbox', '--use-gl=angle', '--use-angle=swiftshader');
+  } else if (os.platform() === 'darwin') {
+    browserArgs.push('--use-gl=angle', '--use-angle=metal');
+  }
+
+  const browserProc = spawn(browserBin, browserArgs, { stdio: 'ignore' });
 
   try {
     const wsUrl = await getWsUrl();
@@ -111,6 +180,7 @@ async function main() {
     await client.send('Page.enable');
     await client.send('Runtime.enable');
     await client.send('Log.enable').catch(() => {});
+    await client.send('Network.enable').catch(() => {});
 
     await client.send('Page.navigate', { url: 'http://localhost:1420/' });
 
@@ -161,8 +231,18 @@ async function main() {
       })()
     `);
     console.log('Overall Self-Test Passed:', selfTest.passed);
-    console.log('Max Absolute Error:', selfTest.maxError, `(target <= ${1/255})`);
+    console.log('Max Absolute Error:', selfTest.maxOverallError, `(target <= ${1/255})`);
     console.table(selfTest.results);
+
+    if (process.argv.includes('--self-test-only') || process.env.SELF_TEST_ONLY === 'true') {
+      console.log('\n--- Self-Test Only Mode Completed ---');
+      client.close();
+      browserProc.kill();
+      if (!selfTest.passed) {
+        process.exit(1);
+      }
+      return;
+    }
 
     // Load sample image
     console.log('\n=====================================================');

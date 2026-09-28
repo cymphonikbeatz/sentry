@@ -6,6 +6,7 @@ import {
   refBlendOverlay,
   refBlendLighten,
   refBlendSoftLight,
+  refSplitTone,
 } from '../selfTest';
 import { srgbToLinear, linearToSrgb } from '../../effects/registry';
 
@@ -42,5 +43,37 @@ describe('GPU Reference Math & Blend Formulas', () => {
 
     // Soft Light: neutral at source = 0.5
     expect(refBlendSoftLight(0.4, 0.5)).toBeCloseTo(0.4, 5);
+  });
+
+  it('verifies refSplitTone formula behavior with zero strength and with lifted fade', () => {
+    // Zero strength, zero fade: identity
+    const [r0, g0, b0] = refSplitTone(0.2, 0.5, 0.8, {
+      kind: 'split_tone',
+      shadowColor: '#1c3a5e',
+      highlightColor: '#ff7a3d',
+      shadowStrength: 0.0,
+      highlightStrength: 0.0,
+      fade: 0.0,
+    });
+    expect(r0).toBeCloseTo(0.2, 5);
+    expect(g0).toBeCloseTo(0.5, 5);
+    expect(b0).toBeCloseTo(0.8, 5);
+
+    // Pure black with 100% fade lifts to rgb(48, 42, 54)
+    const [rf, gf, bf] = refSplitTone(0.0, 0.0, 0.0, {
+      kind: 'split_tone',
+      shadowColor: '#808080',
+      highlightColor: '#808080',
+      shadowStrength: 0.0,
+      highlightStrength: 0.0,
+      fade: 1.0,
+    });
+    // In sRGB, r = 48/255 = ~0.1882
+    const srgbRf = linearToSrgb(rf);
+    const srgbGf = linearToSrgb(gf);
+    const srgbBf = linearToSrgb(bf);
+    expect(srgbRf).toBeCloseTo(48 / 255, 3);
+    expect(srgbGf).toBeCloseTo(42 / 255, 3);
+    expect(srgbBf).toBeCloseTo(54 / 255, 3);
   });
 });

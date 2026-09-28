@@ -317,3 +317,72 @@ export function setBlendSpace(
     blendSpace,
   };
 }
+
+/**
+ * Creates a new effect layer.
+ */
+export function createEffectLayer(
+  effectId: string,
+  name?: string,
+  params?: LayerParams,
+  blendMode: BlendMode = 'Normal',
+  opacity: number = 1.0
+): Layer {
+  return {
+    id: generateId(),
+    type: 'effect',
+    effectId,
+    name: name || effectId,
+    visible: true,
+    opacity,
+    blendMode,
+    params: params || ({ kind: effectId } as any),
+    seed: Math.floor(Math.random() * 1000000),
+    mask: null,
+  };
+}
+
+/**
+ * Creates a new secondary Image Layer (Task 3 specification: default blend Screen, opacity 0.55).
+ */
+export function createImageLayer(
+  name: string = 'Image Layer',
+  imageAssetId?: string
+): Layer {
+  return {
+    id: generateId(),
+    type: 'image_layer',
+    effectId: 'image_layer',
+    name,
+    visible: true,
+    opacity: 0.55,
+    blendMode: 'Screen',
+    params: {
+      kind: 'image_layer',
+      imageAssetId,
+      scale: 1.0,
+      offsetX: 0.0,
+      offsetY: 0.0,
+      rotation: 0,
+      fit: 'cover',
+    },
+    seed: 0,
+    mask: null,
+  };
+}
+
+/**
+ * Replaces all non-background layers in the stack (used for atomic preset application in 1 history step).
+ */
+export function replaceNonBackgroundLayers(
+  state: LayerStackState,
+  newLayers: readonly Layer[]
+): LayerStackState {
+  const bg = state.layers[0];
+  const nextLayers = bg ? [bg, ...newLayers] : [...newLayers];
+  return {
+    ...state,
+    layers: nextLayers,
+    activeLayerId: newLayers.length > 0 ? newLayers[newLayers.length - 1].id : bg?.id ?? null,
+  };
+}

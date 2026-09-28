@@ -19,8 +19,16 @@ import { RenderTarget, createRenderTarget } from '../gl/framebuffer';
 import { QuadGeometry, createFullscreenQuad, drawFullscreenQuad } from '../gl/quad';
 import { BlendRenderer } from '../gl/blend';
 import { DisplayRenderer } from '../gl/displayPass';
+import { BlurRenderer } from '../gl/blur';
 import { createProgram } from '../gl/shader';
 import { getEffect } from '../effects/registry';
+
+export interface ImageLayerTextureEntry {
+  texture: WebGLTexture;
+  width: number;
+  height: number;
+  blob?: Blob;
+}
 
 const PASSTHROUGH_VS = `#version 300 es
 layout(location = 0) in vec2 a_position;
@@ -53,6 +61,7 @@ export interface CompositorDiagnostics {
   lastRenderDurationMs: number;
   proxyResolution: { width: number; height: number };
   prefixCacheHit: boolean;
+  timingMethod: 'EXT_disjoint_timer_query_webgl2' | 'gl.finish + 1px readPixels';
 }
 
 export class LayerCompositor {
@@ -60,6 +69,11 @@ export class LayerCompositor {
   private pool: RenderTargetPool | null = null;
   private blendRenderer: BlendRenderer | null = null;
   private displayRenderer: DisplayRenderer | null = null;
+  private blurRenderer: BlurRenderer = new BlurRenderer();
+
+  // Secondary Image Layer textures
+  private imageLayerTextures = new Map<string, ImageLayerTextureEntry>();
+
 
   // Shaders & Geometry
   private passthroughProgram: WebGLProgram | null = null;
@@ -84,6 +98,8 @@ export class LayerCompositor {
   private _lastRenderDurationMs = 0;
   private _lastProxyResolution = { width: 0, height: 0 };
   private _lastPrefixCacheHit = false;
+  private _timingMethod: 'EXT_disjoint_timer_query_webgl2' | 'gl.finish + 1px readPixels' = 'gl.finish + 1px readPixels';
+  private syncBuffer: Uint8Array = new Uint8Array(4);
 
   get isInitialized(): boolean {
     return this.gl !== null && !this.gl.isContextLost();
@@ -93,11 +109,15 @@ export class LayerCompositor {
     const poolStats = this.pool?.getStats();
     return {
       glCallCount: this._glCallCount,
-      activeTexturesCount: (poolStats?.allocatedCount ?? 0) + (this.baseTexture ? 1 : 0),
+      activeTexturesCount:
+        (poolStats?.allocatedCount ?? 0) +
+        (this.baseTexture ? 1 : 0) +
+        this.imageLayerTextures.size,
       activeFboCount: poolStats?.allocatedCount ?? 0,
       lastRenderDurationMs: this._lastRenderDurationMs,
       proxyResolution: this._lastProxyResolution,
       prefixCacheHit: this._lastPrefixCacheHit,
+      timingMethod: this._timingMethod,
     };
   }
 
@@ -111,6 +131,7 @@ export class LayerCompositor {
     this.pool = new RenderTargetPool(gl);
     this.blendRenderer = new BlendRenderer(gl);
     this.displayRenderer = new DisplayRenderer(gl);
+    this.blurRenderer.initialize(gl);
 
     this.passthroughProgram = createProgram(gl, PASSTHROUGH_VS, PASSTHROUGH_FS);
     this.uPassthroughImageLoc = gl.getUniformLocation(this.passthroughProgram, 'u_image');
@@ -121,6 +142,47 @@ export class LayerCompositor {
     this.fboQuad = createFullscreenQuad(gl, false);
 
     this._glCallCount = 0;
+  }
+
+  setImageLayerTexture(
+    layerId: string,
+    texture: WebGLTexture,
+    width: number,
+    height: number,
+    blob?: Blob
+  ): void {
+    const existing = this.imageLayerTextures.get(layerId);
+    if (existing && this.gl && existing.texture !== texture) {
+      this.gl.deleteTexture(existing.texture);
+    }
+    this.imageLayerTextures.set(layerId, { texture, width, height, blob });
+    this.invalidatePrefixCache();
+  }
+
+  removeImageLayerTexture(layerId: string): void {
+    const existing = this.imageLayerTextures.get(layerId);
+    if (existing && this.gl) {
+      this.gl.deleteTexture(existing.texture);
+    }
+    this.imageLayerTextures.delete(layerId);
+    this.invalidatePrefixCache();
+  }
+
+  getImageLayerEntry(layerId: string): ImageLayerTextureEntry | undefined {
+    return this.imageLayerTextures.get(layerId);
+  }
+
+  getAllImageLayerEntries(): [string, ImageLayerTextureEntry][] {
+    return Array.from(this.imageLayerTextures.entries());
+  }
+
+  disposeAllImageLayerTextures(): void {
+    if (this.gl) {
+      for (const entry of this.imageLayerTextures.values()) {
+        this.gl.deleteTexture(entry.texture);
+      }
+    }
+    this.imageLayerTextures.clear();
   }
 
   /**
@@ -308,6 +370,9 @@ export class LayerCompositor {
               height: targetHeight,
               longEdge,
               seed: layer.seed,
+              pool,
+              blurRenderer: this.blurRenderer,
+              layerTexture: this.imageLayerTextures.get(layer.id) || null,
             },
             layer.params
           );
@@ -375,12 +440,22 @@ export class LayerCompositor {
       return { renderTimeMs: 0, width: 0, height: 0 };
     }
 
-    const tStart = performance.now();
-
     const origW = this.baseWidth || canvasWidth;
     const origH = this.baseHeight || canvasHeight;
     const proxy = this.getProxyResolution(origW, origH);
     this._lastProxyResolution = proxy;
+
+    // Check timer query extension
+    const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    if (timerExt) {
+      this._timingMethod = 'EXT_disjoint_timer_query_webgl2';
+    } else {
+      this._timingMethod = 'gl.finish + 1px readPixels';
+    }
+
+    // Force pipeline sync before starting GPU measurement
+    gl.finish();
+    const tStart = performance.now();
 
     // Render stack to intermediate RGBA16F accumulation target
     const resultTarget = this.renderToTarget(stack, proxy.width, proxy.height);
@@ -400,6 +475,10 @@ export class LayerCompositor {
       // Return accumulation target to pool
       pool.release(resultTarget);
     }
+
+    // Force GPU pipeline execution to complete
+    gl.finish();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.syncBuffer);
 
     const tEnd = performance.now();
     const duration = parseFloat((tEnd - tStart).toFixed(2));
@@ -429,6 +508,8 @@ export class LayerCompositor {
       this.displayRenderer.dispose();
       this.displayRenderer = null;
     }
+    this.blurRenderer.dispose();
+    this.disposeAllImageLayerTextures();
     if (this.passthroughProgram && this.gl) {
       this.gl.deleteProgram(this.passthroughProgram);
       this.passthroughProgram = null;

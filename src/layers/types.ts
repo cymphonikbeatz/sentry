@@ -1,5 +1,5 @@
 /**
- * Sentry Layer Engine - Core Data Types (Phase 2)
+ * Sentry Layer Engine - Core Data Types (Phase 2 & Phase 3)
  *
  * Pure TypeScript definitions with strict types, discriminated unions for effect params,
  * and zero GL/React dependencies.
@@ -15,6 +15,13 @@ export type BlendMode =
 
 export type BlendSpace = 'perceptual' | 'linear';
 
+export interface LineSegment {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+}
+
 export interface ExposureParams {
   readonly kind: 'exposure';
   readonly ev: number; // Exposure Value EV slider (-5.0 to +5.0, default 0.0)
@@ -29,12 +36,86 @@ export interface ImageParams {
   readonly kind: 'image';
 }
 
-export type LayerParams = ExposureParams | SolidColorParams | ImageParams;
+export interface SplitToneParams {
+  readonly kind: 'split_tone';
+  readonly shadowColor: string; // default '#1c3a5e'
+  readonly highlightColor: string; // default '#ff7a3d'
+  readonly shadowStrength: number; // 0..1, default 0.42
+  readonly highlightStrength: number; // 0..1, default 0.48
+  readonly fade: number; // 0..1, default 0.18
+}
+
+export interface BloomParams {
+  readonly kind: 'bloom';
+  readonly threshold: number; // 0..1, default 0.62
+  readonly softKnee: number; // 0..1, default 0.5
+  readonly strength: number; // 0..2, default 0.55
+  readonly spread: number; // normalized spatial, default 0.033 (approx 30/900)
+}
+
+export interface SoftFocusParams {
+  readonly kind: 'soft_focus';
+  readonly radius: number; // normalized spatial, default 0.028 (approx 25/900)
+  readonly mix: number; // 0..1, default 0.25
+}
+
+export interface FringingParams {
+  readonly kind: 'fringing';
+  readonly amount: number; // normalized spatial, default 0.0022 (approx 2/900)
+  readonly mode: 'horizontal' | 'radial'; // default 'horizontal'
+}
+
+export interface VignetteParams {
+  readonly kind: 'vignette';
+  readonly strength: number; // 0..1, default 0.38
+  readonly size: number; // 0..1, default 0.72
+  readonly feather: number; // 0..1, default 0.47
+}
+
+export interface GrainParams {
+  readonly kind: 'grain';
+  readonly amount: number; // 0..1, default 0.45
+  readonly size: number; // normalized, default 0.002 (reference 2px at 1000px)
+  readonly seed: number; // integer
+  readonly luminanceResponse: number; // 0..1, default 0.5
+}
+
+export interface LightStreakParams {
+  readonly kind: 'light_streak';
+  readonly line: LineSegment; // default { x1: 0.2, y1: 0.5, x2: 0.8, y2: 0.5 }
+  readonly color: string; // default '#ffcf8a'
+  readonly intensity: number; // 0..1, default 0.7
+  readonly width: number; // normalized spatial, default 0.022 (approx 20/900)
+  readonly softness: number; // normalized spatial, default 0.028 (approx 25/900)
+}
+
+export interface ImageLayerParams {
+  readonly kind: 'image_layer';
+  readonly imageAssetId?: string;
+  readonly scale: number; // default 1.0 (0.5 .. 2.0)
+  readonly offsetX: number; // default 0.0 (-0.5 .. 0.5)
+  readonly offsetY: number; // default 0.0 (-0.5 .. 0.5)
+  readonly rotation: number; // degrees, default 0 (0 .. 360)
+  readonly fit: 'cover'; // default 'cover'
+}
+
+export type LayerParams =
+  | ExposureParams
+  | SolidColorParams
+  | ImageParams
+  | SplitToneParams
+  | BloomParams
+  | SoftFocusParams
+  | FringingParams
+  | VignetteParams
+  | GrainParams
+  | LightStreakParams
+  | ImageLayerParams;
 
 export interface Layer {
   readonly id: string; // Stable UUID
-  readonly type: 'image' | 'effect';
-  readonly effectId?: 'exposure' | 'solid_color';
+  readonly type: 'image' | 'effect' | 'image_layer';
+  readonly effectId?: string;
   readonly name: string;
   readonly visible: boolean;
   readonly opacity: number; // 0.0 .. 1.0

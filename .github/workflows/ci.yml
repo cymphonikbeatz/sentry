@@ -2,14 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main]
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - '.gitignore'
       - 'LICENSE'
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -24,7 +23,7 @@ concurrency:
 jobs:
   # Fast frontend check on every push: Ubuntu runner only (1x rate)
   frontend-check:
-    name: Frontend Check (ubuntu-latest)
+    name: Frontend Check & GPU Math (ubuntu-latest)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -39,17 +38,26 @@ jobs:
       - name: Install npm dependencies
         run: npm ci || npm install
 
+      - name: Ensure frontendDist exists
+        run: node -e "const fs = require('fs'); fs.mkdirSync('dist', { recursive: true });"
+
       - name: TypeScript strict mode check
         run: npx tsc --noEmit
 
       - name: Vitest unit tests
         run: npm test
 
+      - name: GPU Blend Math Self-Test (Chromium + SwiftShader)
+        run: |
+          npm run dev &
+          timeout 30s bash -c 'until curl -s http://localhost:1420 > /dev/null; do sleep 0.5; done'
+          node scripts/verify_phase2.mjs --self-test-only
+
   # Native matrix validation: macOS (10x billed) & Windows (2x billed)
-  # Runs ONLY on PRs targeting main and manual workflow_dispatch
+  # Runs ONLY on non-draft PRs and manual workflow_dispatch
   native-matrix-check:
     name: Native Check (${{ matrix.os }})
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -71,24 +79,13 @@ jobs:
         with:
           components: clippy
 
-      - name: Cache Cargo Dependencies
-        uses: actions/cache@v4
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            src-tauri/target/
-          key: ${{ runner.os }}-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-
+          workspaces: src-tauri
 
-      - name: Install npm dependencies
-        run: npm ci || npm install
-
-      - name: TypeScript strict mode check
-        run: npx tsc --noEmit
+      - name: Ensure frontendDist exists
+        run: node -e "const fs = require('fs'); fs.mkdirSync('dist', { recursive: true });"
 
       - name: Rust cargo check
         run: cargo check --manifest-path src-tauri/Cargo.toml

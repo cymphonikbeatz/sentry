@@ -103,7 +103,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="brand">
           <div className="brand-icon">S</div>
           <span>Sentry</span>
-          <span className="brand-tag">Phase 2</span>
+          <span className="brand-tag">Phase 3</span>
         </div>
 
         <div className="topbar-actions">
@@ -167,15 +167,17 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span>{isRunningTest ? 'Testing...' : 'GPU Self-Test'}</span>
           </button>
 
-          <button
-            className="topbar-btn dev-btn"
-            onClick={handleSimulateContextLoss}
-            disabled={contextLossTesting}
-            title="Simulate WebGL Context Loss & Recovery"
-          >
-            <Flame size={13} style={{ color: '#f59e0b' }} />
-            <span>{contextLossTesting ? 'Losing Context...' : 'Test Loss'}</span>
-          </button>
+          {import.meta.env.DEV && (
+            <button
+              className="topbar-btn dev-btn"
+              onClick={handleSimulateContextLoss}
+              disabled={contextLossTesting}
+              title="Simulate WebGL Context Loss & Recovery"
+            >
+              <Flame size={13} style={{ color: '#f59e0b' }} />
+              <span>{contextLossTesting ? 'Losing Context...' : 'Test Loss'}</span>
+            </button>
+          )}
         </div>
 
         <button

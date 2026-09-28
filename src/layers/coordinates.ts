@@ -1,0 +1,108 @@
+/**
+ * Sentry Viewport & Image Coordinate Transformation Engine (Phase 3)
+ *
+ * Pure functions for mapping between normalized image coordinates [0, 1]
+ * and screen/canvas display coordinates, accounting for aspect-fit letterboxing/pillarboxing.
+ */
+
+export interface ViewportBounds {
+  containerWidth: number;
+  containerHeight: number;
+  imageWidth: number;
+  imageHeight: number;
+}
+
+export interface FittedRect {
+  x: number; // Offset from left edge of container
+  y: number; // Offset from top edge of container
+  width: number; // Rendered width of image
+  height: number; // Rendered height of image
+  scale: number; // Ratio of fitted dimension to source dimension
+}
+
+export interface ScreenCoord {
+  x: number;
+  y: number;
+}
+
+export interface NormalizedCoord {
+  u: number; // [0, 1] across image width
+  v: number; // [0, 1] across image height
+}
+
+/**
+ * Calculates the exact aspect-fit bounding rectangle for an image within a container.
+ */
+export function calculateAspectFit(bounds: ViewportBounds): FittedRect {
+  const { containerWidth, containerHeight, imageWidth, imageHeight } = bounds;
+
+  if (containerWidth <= 0 || containerHeight <= 0 || imageWidth <= 0 || imageHeight <= 0) {
+    return { x: 0, y: 0, width: 0, height: 0, scale: 1.0 };
+  }
+
+  const containerAspect = containerWidth / containerHeight;
+  const imageAspect = imageWidth / imageHeight;
+
+  let width: number;
+  let height: number;
+  let x: number;
+  let y: number;
+  let scale: number;
+
+  if (containerAspect > imageAspect) {
+    // Pillarbox: container is wider than image (bars on left/right)
+    height = containerHeight;
+    width = height * imageAspect;
+    x = (containerWidth - width) / 2.0;
+    y = 0.0;
+    scale = height / imageHeight;
+  } else {
+    // Letterbox: container is taller than image (bars on top/bottom)
+    width = containerWidth;
+    height = width / imageAspect;
+    x = 0.0;
+    y = (containerHeight - height) / 2.0;
+    scale = width / imageWidth;
+  }
+
+  return { x, y, width, height, scale };
+}
+
+/**
+ * Transforms normalized image coordinate (u, v) in [0, 1] to screen/container pixel coordinates.
+ */
+export function imageToScreenCoords(
+  coord: NormalizedCoord,
+  bounds: ViewportBounds
+): ScreenCoord {
+  const rect = calculateAspectFit(bounds);
+  return {
+    x: rect.x + coord.u * rect.width,
+    y: rect.y + coord.v * rect.height,
+  };
+}
+
+/**
+ * Transforms screen/container pixel coordinate (x, y) to normalized image coordinate (u, v).
+ * Clamps result to [0, 1] when clamp is true (default).
+ */
+export function screenToImageCoords(
+  screen: ScreenCoord,
+  bounds: ViewportBounds,
+  clamp: boolean = true
+): NormalizedCoord {
+  const rect = calculateAspectFit(bounds);
+  if (rect.width <= 0 || rect.height <= 0) {
+    return { u: 0.5, v: 0.5 };
+  }
+
+  let u = (screen.x - rect.x) / rect.width;
+  let v = (screen.y - rect.y) / rect.height;
+
+  if (clamp) {
+    u = Math.max(0.0, Math.min(1.0, u));
+    v = Math.max(0.0, Math.min(1.0, v));
+  }
+
+  return { u, v };
+}

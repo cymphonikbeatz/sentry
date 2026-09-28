@@ -7,11 +7,12 @@
  * Target: Max error <= 1/255 (~0.00392).
  */
 
-import { BlendMode } from '../layers/types';
+import { BlendMode, SplitToneParams } from '../layers/types';
 import { BlendRenderer } from './blend';
 import { createRenderTarget } from './framebuffer';
 import { createFullscreenQuad } from './quad';
 import { srgbToLinear, linearToSrgb } from '../effects/registry';
+import { SplitToneEffect } from '../effects/tone/splitTone';
 
 export interface BlendModeTestResult {
   blendMode: BlendMode;
@@ -25,6 +26,15 @@ export interface GpuSelfTestReport {
   maxOverallError: number;
   tolerance: number; // 1 / 255
   results: BlendModeTestResult[];
+  splitToneResult: {
+    passed: boolean;
+    maxError: number;
+  };
+  determinismResult: {
+    passed: boolean;
+    mismatchCount: number;
+    sampleCount: number;
+  };
   durationMs: number;
 }
 
@@ -76,6 +86,52 @@ export function getRefBlendFn(mode: BlendMode): (b: number, s: number) => number
     case 'Soft Light':
       return refBlendSoftLight;
   }
+}
+
+/**
+ * Pure TypeScript reference implementation of Split Tone formula.
+ * Computed in sRGB-encoded space for parity with the visual spec.
+ */
+export function refSplitTone(
+  rLinear: number,
+  gLinear: number,
+  bLinear: number,
+  params: SplitToneParams
+): [number, number, number] {
+  let r = linearToSrgb(rLinear);
+  let g = linearToSrgb(gLinear);
+  let b = linearToSrgb(bLinear);
+
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+  const parseHex = (hex: string) => {
+    const clean = (hex || '#000000').replace('#', '');
+    const hr = (parseInt(clean.slice(0, 2), 16) || 0) / 255.0;
+    const hg = (parseInt(clean.slice(2, 4), 16) || 0) / 255.0;
+    const hb = (parseInt(clean.slice(4, 6), 16) || 0) / 255.0;
+    return [hr, hg, hb];
+  };
+
+  const [hr, hg, hb] = parseHex(params.highlightColor);
+  const [sr, sg, sb] = parseHex(params.shadowColor);
+
+  r += (hr - 0.5) * params.highlightStrength * lum + (sr - 0.5) * params.shadowStrength * (1.0 - lum);
+  g += (hg - 0.5) * params.highlightStrength * lum + (sg - 0.5) * params.shadowStrength * (1.0 - lum);
+  b += (hb - 0.5) * params.highlightStrength * lum + (sb - 0.5) * params.shadowStrength * (1.0 - lum);
+
+  const liftR = 48.0 / 255.0;
+  const liftG = 42.0 / 255.0;
+  const liftB = 54.0 / 255.0;
+
+  r = r * (1.0 - params.fade * 0.35) + params.fade * liftR;
+  g = g * (1.0 - params.fade * 0.35) + params.fade * liftG;
+  b = b * (1.0 - params.fade * 0.35) + params.fade * liftB;
+
+  r = Math.max(0.0, Math.min(1.0, r));
+  g = Math.max(0.0, Math.min(1.0, g));
+  b = Math.max(0.0, Math.min(1.0, b));
+
+  return [srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)];
 }
 
 /**
@@ -202,6 +258,143 @@ export async function runGpuSelfTest(
         sampleCount: totalPixels,
       });
     }
+
+    // ========================================================================
+    // Task 2 & Tests: Split Tone GPU Math vs Pure TypeScript Reference
+    // ========================================================================
+    const splitToneEffect = new SplitToneEffect();
+    const splitToneParams: SplitToneParams = {
+      kind: 'split_tone',
+      shadowColor: '#1c3a5e',
+      highlightColor: '#ff7a3d',
+      shadowStrength: 0.42,
+      highlightStrength: 0.48,
+      fade: 0.18,
+    };
+
+    splitToneEffect.init(gl);
+    splitToneEffect.render(
+      {
+        gl,
+        quad,
+        sourceTexture: texB,
+        targetFramebuffer: outTarget.framebuffer,
+        width: GRID_SIZE,
+        height: GRID_SIZE,
+        longEdge: GRID_SIZE,
+        seed: 0,
+        pool: null as any,
+        blurRenderer: null as any,
+      },
+      splitToneParams
+    );
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outTarget.framebuffer);
+    gl.readPixels(0, 0, GRID_SIZE, GRID_SIZE, gl.RGBA, gl.FLOAT, readBuffer);
+
+    let splitToneMaxError = 0;
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        const idx = (y * GRID_SIZE + x) * 4;
+        const rLinear = backdropData[idx];
+        const gLinear = backdropData[idx + 1];
+        const bLinear = backdropData[idx + 2];
+
+        const [expectedR, expectedG, expectedB] = refSplitTone(
+          rLinear,
+          gLinear,
+          bLinear,
+          splitToneParams
+        );
+
+        const actualR = readBuffer[idx];
+        const actualG = readBuffer[idx + 1];
+        const actualB = readBuffer[idx + 2];
+
+        // Compare in sRGB space
+        const errR = Math.abs(linearToSrgb(actualR) - linearToSrgb(expectedR));
+        const errG = Math.abs(linearToSrgb(actualG) - linearToSrgb(expectedG));
+        const errB = Math.abs(linearToSrgb(actualB) - linearToSrgb(expectedB));
+
+        const maxErr = Math.max(errR, errG, errB);
+        if (maxErr > splitToneMaxError) {
+          splitToneMaxError = maxErr;
+        }
+      }
+    }
+    splitToneEffect.dispose();
+
+    // ========================================================================
+    // Task 0c & Tests: Determinism Test (two renders read back byte-identical)
+    // ========================================================================
+    const detBuf1 = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+    const detBuf2 = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
+
+    // Pass 1
+    blendRenderer.blend(
+      texB,
+      texS,
+      outTarget.framebuffer,
+      quad,
+      GRID_SIZE,
+      GRID_SIZE,
+      1.0,
+      'Overlay',
+      'perceptual'
+    );
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outTarget.framebuffer);
+    gl.readPixels(0, 0, GRID_SIZE, GRID_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, detBuf1);
+
+    // Pass 2
+    blendRenderer.blend(
+      texB,
+      texS,
+      outTarget.framebuffer,
+      quad,
+      GRID_SIZE,
+      GRID_SIZE,
+      1.0,
+      'Overlay',
+      'perceptual'
+    );
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outTarget.framebuffer);
+    gl.readPixels(0, 0, GRID_SIZE, GRID_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, detBuf2);
+
+    let mismatchCount = 0;
+    for (let i = 0; i < detBuf1.length; i++) {
+      if (detBuf1[i] !== detBuf2[i]) {
+        mismatchCount++;
+      }
+    }
+
+    const durationMs = parseFloat((performance.now() - tStart).toFixed(2));
+    const passed =
+      maxOverallError <= tolerance &&
+      splitToneMaxError <= tolerance &&
+      mismatchCount === 0;
+
+    console.info(
+      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Determinism Mismatches: ${mismatchCount}, Duration: ${durationMs}ms)`,
+      passed ? 'color: #10b981; font-weight: bold;' : 'color: #ef4444; font-weight: bold;',
+      'color: inherit;'
+    );
+
+    return {
+      passed,
+      maxOverallError,
+      tolerance,
+      results,
+      splitToneResult: {
+        passed: splitToneMaxError <= tolerance,
+        maxError: splitToneMaxError,
+      },
+      determinismResult: {
+        passed: mismatchCount === 0,
+        mismatchCount,
+        sampleCount: detBuf1.length,
+      },
+      durationMs,
+    };
   } finally {
     // Explicit cleanup
     gl.deleteTexture(texB);
@@ -211,23 +404,6 @@ export async function runGpuSelfTest(
     outTarget.destroy();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-
-  const durationMs = parseFloat((performance.now() - tStart).toFixed(2));
-  const passed = maxOverallError <= tolerance;
-
-  console.info(
-    `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Max Error: ${(maxOverallError * 255).toFixed(3)}/255, Tolerance: 1/255, Duration: ${durationMs}ms)`,
-    passed ? 'color: #10b981; font-weight: bold;' : 'color: #ef4444; font-weight: bold;',
-    'color: inherit;'
-  );
-
-  return {
-    passed,
-    maxOverallError,
-    tolerance,
-    results,
-    durationMs,
-  };
 }
 
 export { runGpuSelfTest as runBlendSelfTest };
