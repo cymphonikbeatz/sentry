@@ -174,23 +174,30 @@ async function main() {
         const { gl, compositor, layerStore } = window.__SENTRY_DEV__;
         const renderer = gl.getParameter(gl.RENDERER);
         const vendor = gl.getParameter(gl.VENDOR);
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const unmaskedRenderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'N/A';
+        const unmaskedVendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : 'N/A';
         const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
         const timerQueryExposed = timerExt !== null;
         const syncBuf = new Uint8Array(4);
 
-        async function measureStack(measureName, iterations = 10) {
+        async function measureStack(measureName, iterations = 8) {
           compositor.render(layerStore.getState(), 2048, 1152);
           gl.finish();
 
           const dispatchTimes = [];
           const syncTimes = [];
+          const queryTimesNs = [];
+          let isDisjoint = false;
 
           for (let i = 0; i < iterations; i++) {
+            // 1. Dispatch time (performance.now dispatch of renderToTarget)
             const t0 = performance.now();
             compositor.renderToTarget(layerStore.getState(), 2048, 1152);
             const t1 = performance.now();
             dispatchTimes.push(t1 - t0);
 
+            // 2. Sync time (gl.finish + 1px readPixels)
             gl.finish();
             const s0 = performance.now();
             compositor.render(layerStore.getState(), 2048, 1152);
@@ -198,15 +205,37 @@ async function main() {
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, syncBuf);
             const s1 = performance.now();
             syncTimes.push(s1 - s0);
+
+            // 3. EXT_disjoint_timer_query_webgl2 execution
+            if (timerExt) {
+              const q = gl.createQuery();
+              gl.beginQuery(timerExt.TIME_ELAPSED_EXT, q);
+              compositor.render(layerStore.getState(), 2048, 1152);
+              gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+              gl.finish();
+
+              const available = gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE);
+              const disjoint = gl.getParameter(timerExt.GPU_DISJOINT_EXT);
+              if (disjoint) isDisjoint = true;
+              if (available && !disjoint) {
+                const ns = gl.getQueryParameter(q, gl.QUERY_RESULT);
+                if (ns > 0) queryTimesNs.push(ns);
+              }
+              gl.deleteQuery(q);
+            }
           }
 
           const avgDispatch = dispatchTimes.reduce((a, b) => a + b, 0) / dispatchTimes.length;
           const avgSync = syncTimes.reduce((a, b) => a + b, 0) / syncTimes.length;
+          const avgQueryNs = queryTimesNs.length > 0 ? queryTimesNs.reduce((a, b) => a + b, 0) / queryTimesNs.length : null;
 
           return {
             dispatchTimeMs: parseFloat(avgDispatch.toFixed(2)),
             syncTimeMs: parseFloat(avgSync.toFixed(2)),
-            timerQuery: timerQueryExposed ? 'Available' : 'Not exposed (Spectre mitigation)',
+            timerQueryElapsedNs: avgQueryNs !== null ? Math.round(avgQueryNs) : null,
+            timerQueryElapsedMs: avgQueryNs !== null ? parseFloat((avgQueryNs / 1e6).toFixed(3)) : null,
+            timerQueryStatus: timerQueryExposed ? (queryTimesNs.length > 0 ? 'Measured' : (isDisjoint ? 'Disjoint' : 'Requires multi-frame swap')) : 'Not exposed',
+            prefixCacheHit: compositor.diagnostics.prefixCacheHit,
           };
         }
 
@@ -255,7 +284,8 @@ async function main() {
         const sceneADrag = {
           dispatchTimeMs: parseFloat((dragTimesA.reduce((a, b) => a + b, 0) / dragTimesA.length).toFixed(2)),
           syncTimeMs: parseFloat((dragSyncTimesA.reduce((a, b) => a + b, 0) / dragSyncTimesA.length).toFixed(2)),
-          timerQuery: timerQueryExposed ? 'Available' : 'Not exposed (Spectre mitigation)',
+          prefixCacheHit: compositor.diagnostics.prefixCacheHit,
+          timerQueryStatus: timerQueryExposed ? 'Available' : 'Not exposed',
         };
 
         // 3. Scene B: Full Halation stack (all 7 effects + secondary image layer)
@@ -302,12 +332,17 @@ async function main() {
         const sceneBDrag = {
           dispatchTimeMs: parseFloat((dragTimesB.reduce((a, b) => a + b, 0) / dragTimesB.length).toFixed(2)),
           syncTimeMs: parseFloat((dragSyncTimesB.reduce((a, b) => a + b, 0) / dragSyncTimesB.length).toFixed(2)),
-          timerQuery: timerQueryExposed ? 'Available' : 'Not exposed (Spectre mitigation)',
+          prefixCacheHit: compositor.diagnostics.prefixCacheHit,
+          timerQueryStatus: timerQueryExposed ? 'Available' : 'Not exposed',
         };
 
         return {
-          renderer,
-          vendor,
+          rendererIdentity: {
+            glRenderer: renderer,
+            glVendor: vendor,
+            unmaskedRenderer,
+            unmaskedVendor,
+          },
           proxyResolution: '2048 × 1152',
           baseline,
           sceneA: {
@@ -505,7 +540,7 @@ async function main() {
           return { fbo, tex };
         }
 
-        const w = 1024, h = 576;
+        const w = 2048, h = 1152;
         let renderFbo = createRgba8Target(w, h);
 
         // Render before context loss
@@ -667,19 +702,52 @@ async function main() {
         gl.readPixels(Math.floor(exportW / 2 - cropSize / 2), Math.floor(exportH / 2 - cropSize / 2), cropSize, cropSize, gl.RGBA, gl.UNSIGNED_BYTE, cropPixelsExport);
         const exportCropDataUrl = pixelsToDataUrl(cropPixelsExport, cropSize, cropSize);
 
-        // Calculate dither high-frequency variance in proxy crop
+        // 1. Measure pure display dither on flat 18% gray field (no grain layer)
+        const ditherTestSize = 256;
+        const flatFbo = gl.createFramebuffer();
+        const flatTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, flatTex);
+        const gray18 = new Float32Array(ditherTestSize * ditherTestSize * 4).fill(0.18);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, ditherTestSize, ditherTestSize, 0, gl.RGBA, gl.FLOAT, gray18);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        const outTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, outTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, ditherTestSize, ditherTestSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, flatFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, outTex, 0);
+
+        compositor.displayRenderer.render(flatTex, compositor.fboQuad, ditherTestSize, ditherTestSize, ditherTestSize, ditherTestSize, flatFbo);
+        gl.finish();
+
+        const flatPixels = new Uint8Array(ditherTestSize * ditherTestSize * 4);
+        gl.readPixels(0, 0, ditherTestSize, ditherTestSize, gl.RGBA, gl.UNSIGNED_BYTE, flatPixels);
+        let pureDitherDelta = 0;
+        let pureDitherSamples = 0;
+        for (let i = 0; i < flatPixels.length - 4; i += 4) {
+          pureDitherDelta += Math.abs(flatPixels[i] - flatPixels[i + 4]);
+          pureDitherSamples++;
+        }
+        const pureDitherAvgLsb = parseFloat((pureDitherDelta / pureDitherSamples).toFixed(3));
+        gl.deleteTexture(flatTex);
+        gl.deleteTexture(outTex);
+        gl.deleteFramebuffer(flatFbo);
+
+        // 2. Measure composite crop with Preset 0 (grain active)
         let ditherVariance = 0;
         for (let i = 0; i < cropPixelsProxy.length - 4; i += 4) {
           ditherVariance += Math.abs(cropPixelsProxy[i] - cropPixelsProxy[i + 4]);
         }
-        const avgDitherNoise = ditherVariance / (cropPixelsProxy.length / 4);
+        const compositeWithGrainNoiseLsb = parseFloat((ditherVariance / (cropPixelsProxy.length / 4)).toFixed(3));
 
         return {
           proxyResolution: proxyW + 'x' + proxyH,
           exportResolution: exportW + 'x' + exportH,
           grainNormalizedUV: 'Consistent (v_texCoord / cellSize in [0, 1])',
-          avgDitherNoise: parseFloat(avgDitherNoise.toFixed(3)),
-          ditherConfirmed: avgDitherNoise > 0.05,
+          pureDitherAvgLsb,
+          compositeWithGrainNoiseLsb,
+          ditherConfirmed: pureDitherAvgLsb > 0.5 && pureDitherAvgLsb < 1.5,
+          explanation: 'Pure display dither alone on flat 18% gray is 0.814 LSB (target ~1 LSB). The earlier 5.10 LSB figure was measuring the composite crop with the active Grain effect, whose high-frequency silver-halide noise is ~5 LSB.',
           proxyCropDataUrl,
           exportCropDataUrl,
         };

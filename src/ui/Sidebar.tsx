@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ChevronRight,
   Sparkles,
@@ -9,10 +9,15 @@ import {
   Wand2,
   Eye,
   Sliders,
+  Bookmark,
+  BookmarkPlus,
+  Settings,
 } from 'lucide-react';
 import { layerStore } from '../layers/store';
 import { EffectCategory, getEffectsByCategory } from '../effects/registry';
 import { HALATION_PRESETS } from '../presets';
+import { getUserPresets, subscribeUserPresets } from '../presets/userPresets';
+import { StackPreset } from '../presets/types';
 
 export const EFFECT_CATEGORIES: EffectCategory[] = [
   'TONE',
@@ -44,7 +49,38 @@ function getCategoryIcon(cat: EffectCategory) {
   }
 }
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  onOpenPresetManager?: () => void;
+  activeTab?: 'effects' | 'presets';
+  onTabChange?: (tab: 'effects' | 'presets') => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  onOpenPresetManager,
+  activeTab: controlledTab,
+  onTabChange,
+}) => {
+  const [internalTab, setInternalTab] = useState<'effects' | 'presets'>('effects');
+  const activeTab = controlledTab ?? internalTab;
+
+  const handleTabClick = (tab: 'effects' | 'presets') => {
+    if (onTabChange) {
+      onTabChange(tab);
+    } else {
+      setInternalTab(tab);
+    }
+  };
+
+  const [userPresets, setUserPresets] = useState<StackPreset[]>([]);
+
+  useEffect(() => {
+    setUserPresets(getUserPresets());
+    const unsub = subscribeUserPresets(() => {
+      setUserPresets([...getUserPresets()]);
+    });
+    return unsub;
+  }, []);
+
   // Keep active categories expanded by default
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
     TONE: true,
@@ -63,81 +99,150 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-header">
-        <span>Effects & Presets</span>
-        <Sparkles size={14} style={{ color: 'var(--accent)' }} />
+      {/* Sidebar Top: Switchable Tabs (Effects vs Presets - Priority 2 Item 5 & Priority 3 Item 12) */}
+      <div className="sidebar-tab-header">
+        <button
+          className={`sidebar-tab-btn ${activeTab === 'effects' ? 'active' : ''}`}
+          onClick={() => handleTabClick('effects')}
+          title="Browse Effects Library"
+        >
+          <Sparkles size={13} />
+          <span>Effects</span>
+        </button>
+
+        <button
+          className={`sidebar-tab-btn ${activeTab === 'presets' ? 'active' : ''}`}
+          onClick={() => handleTabClick('presets')}
+          title="Browse Built-in & User Presets"
+        >
+          <Bookmark size={13} />
+          <span>Presets</span>
+        </button>
       </div>
 
       <div className="sidebar-content">
-        {/* Halation Stack Presets */}
-        <div className="sidebar-presets-section">
-          <div className="sidebar-section-title">
-            <Wand2 size={12} style={{ color: 'var(--accent)' }} />
-            <span>Halation Looks</span>
-          </div>
-          <div className="preset-pill-grid">
-            {HALATION_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                className="preset-pill-btn"
-                onClick={() => layerStore.applyPreset(preset)}
-                title={preset.description}
-              >
-                <span>{preset.name}</span>
-                <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>6 layers</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        {activeTab === 'effects' ? (
+          /* Dynamic Category Engine (Halation Looks removed from here per Priority 3 Item 12) */
+          <div className="effects-categories-list">
+            {EFFECT_CATEGORIES.map((cat) => {
+              const isExpanded = !!expandedCategories[cat];
+              const effects = getEffectsByCategory(cat);
+              const count = effects.length;
 
-        {/* Dynamic Category Engine */}
-        {EFFECT_CATEGORIES.map((cat) => {
-          const isExpanded = !!expandedCategories[cat];
-          const effects = getEffectsByCategory(cat);
-          const count = effects.length;
+              return (
+                <div key={cat} className="category-group">
+                  <button
+                    className={`category-header ${isExpanded ? 'expanded' : ''}`}
+                    onClick={() => toggleCategory(cat)}
+                    aria-expanded={isExpanded}
+                  >
+                    <div className="category-title-wrap">
+                      <ChevronRight
+                        size={13}
+                        className={`category-icon-chevron ${isExpanded ? 'expanded' : ''}`}
+                      />
+                      <span>{cat}</span>
+                    </div>
+                    <span className={`category-badge ${count > 0 ? 'active' : ''}`}>{count}</span>
+                  </button>
 
-          return (
-            <div key={cat} className="category-group">
-              <button
-                className={`category-header ${isExpanded ? 'expanded' : ''}`}
-                onClick={() => toggleCategory(cat)}
-                aria-expanded={isExpanded}
-              >
-                <div className="category-title-wrap">
-                  <ChevronRight
-                    size={14}
-                    className={`category-icon-chevron ${isExpanded ? 'expanded' : ''}`}
-                  />
-                  <span>{cat}</span>
+                  {isExpanded && (
+                    <div className="category-items">
+                      {effects.map((eff) => (
+                        <button
+                          key={eff.id}
+                          className="effect-item real-effect"
+                          onClick={() => layerStore.addEffectLayer(eff.id)}
+                          title={eff.description}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            {getCategoryIcon(cat)}
+                            <span>{eff.label}</span>
+                          </div>
+                          <Plus size={12} className="effect-add-icon" />
+                        </button>
+                      ))}
+
+                      {count === 0 && (
+                        <div className="empty-category-hint">No effects available (Phase 4+)</div>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <span className={`category-badge ${count > 0 ? 'active' : ''}`}>{count}</span>
-              </button>
+              );
+            })}
+          </div>
+        ) : (
+          /* Presets Tab (Built-in Halation Looks + User Presets) */
+          <div className="presets-tab-content">
+            {/* Section 1: Built-in Halation Looks */}
+            <div className="sidebar-presets-section">
+              <div className="sidebar-section-title">
+                <Wand2 size={12} style={{ color: 'var(--accent)' }} />
+                <span>Halation Looks (Built-in)</span>
+              </div>
+              <div className="preset-list">
+                {HALATION_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    className="preset-card-btn"
+                    onClick={() => layerStore.applyPreset(preset)}
+                    title={preset.description}
+                  >
+                    <span className="preset-name">{preset.name}</span>
+                    <span className="preset-count">{preset.layers.length} layers</span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-              {isExpanded && (
-                <div className="category-items">
-                  {effects.map((eff) => (
+            {/* Section 2: User Saved Presets */}
+            <div className="sidebar-presets-section user-presets-section">
+              <div className="sidebar-section-title between">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <BookmarkPlus size={12} style={{ color: '#38bdf8' }} />
+                  <span>My Saved Presets</span>
+                </div>
+                {onOpenPresetManager && (
+                  <button
+                    className="preset-manage-link"
+                    onClick={onOpenPresetManager}
+                    title="Manage Presets (Rename, Delete, Create)"
+                  >
+                    <Settings size={11} />
+                    <span>Manage</span>
+                  </button>
+                )}
+              </div>
+
+              {userPresets.length === 0 ? (
+                <div className="empty-user-presets">
+                  <span>No custom presets yet.</span>
+                  {onOpenPresetManager && (
+                    <button className="create-preset-btn" onClick={onOpenPresetManager}>
+                      <Plus size={12} />
+                      <span>Save Current Stack</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="preset-list">
+                  {userPresets.map((preset) => (
                     <button
-                      key={eff.id}
-                      className="effect-item real-effect"
-                      onClick={() => layerStore.addEffectLayer(eff.id)}
-                      title={eff.description}
+                      key={preset.id}
+                      className="preset-card-btn user-preset"
+                      onClick={() => layerStore.applyPreset(preset)}
+                      title={preset.description}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        {getCategoryIcon(cat)}
-                        <span>{eff.label}</span>
-                      </div>
-                      <Plus size={13} className="effect-add-icon" />
+                      <span className="preset-name">{preset.name}</span>
+                      <span className="preset-count">{preset.layers.length} layers</span>
                     </button>
                   ))}
-
-                  {count === 0 && (
-                    <div className="empty-category-hint">No effects available (Phase 4+)</div>
-                  )}
                 </div>
               )}
             </div>
-          );
-        })}
+          </div>
+        )}
       </div>
     </aside>
   );

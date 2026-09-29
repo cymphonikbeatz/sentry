@@ -29,6 +29,7 @@ uniform float u_strength;
 uniform float u_size;
 uniform float u_feather;
 uniform float u_aspect; // height / width
+uniform vec2 u_center;
 
 out vec4 fragColor;
 
@@ -36,7 +37,7 @@ void main() {
   vec4 src = texture(u_source, v_texCoord);
 
   // Center-relative coordinates scaled by width (prototype specification)
-  vec2 coord = v_texCoord - vec2(0.5, 0.5);
+  vec2 coord = v_texCoord - u_center;
   coord.y *= u_aspect;
   float dist = length(coord);
 
@@ -62,6 +63,8 @@ export class VignetteEffect implements EffectDefinition<VignetteParams> {
     strength: 0.38,
     size: 0.72,
     feather: 0.47,
+    centerX: 0.5,
+    centerY: 0.5,
   };
 
   readonly paramSchema: readonly ParamSchemaItem[] = [
@@ -92,6 +95,24 @@ export class VignetteEffect implements EffectDefinition<VignetteParams> {
       step: 0.01,
       default: 0.47,
     },
+    {
+      type: 'slider',
+      key: 'centerX',
+      label: 'Center X',
+      min: 0.0,
+      max: 1.0,
+      step: 0.01,
+      default: 0.5,
+    },
+    {
+      type: 'slider',
+      key: 'centerY',
+      label: 'Center Y',
+      min: 0.0,
+      max: 1.0,
+      step: 0.01,
+      default: 0.5,
+    },
   ];
 
   private program: WebGLProgram | null = null;
@@ -99,6 +120,7 @@ export class VignetteEffect implements EffectDefinition<VignetteParams> {
   private uSizeLoc: WebGLUniformLocation | null = null;
   private uFeatherLoc: WebGLUniformLocation | null = null;
   private uAspectLoc: WebGLUniformLocation | null = null;
+  private uCenterLoc: WebGLUniformLocation | null = null;
 
   init(gl: WebGL2RenderingContext): void {
     if (this.program) return;
@@ -107,6 +129,7 @@ export class VignetteEffect implements EffectDefinition<VignetteParams> {
     this.uSizeLoc = gl.getUniformLocation(this.program, 'u_size');
     this.uFeatherLoc = gl.getUniformLocation(this.program, 'u_feather');
     this.uAspectLoc = gl.getUniformLocation(this.program, 'u_aspect');
+    this.uCenterLoc = gl.getUniformLocation(this.program, 'u_center');
   }
 
   render(context: EffectRenderContext, params: VignetteParams): void {
@@ -121,10 +144,14 @@ export class VignetteEffect implements EffectDefinition<VignetteParams> {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
 
+    const cx = typeof params.centerX === 'number' ? params.centerX : 0.5;
+    const cy = typeof params.centerY === 'number' ? params.centerY : 0.5;
+
     if (this.uStrengthLoc) gl.uniform1f(this.uStrengthLoc, params.strength);
     if (this.uSizeLoc) gl.uniform1f(this.uSizeLoc, params.size);
     if (this.uFeatherLoc) gl.uniform1f(this.uFeatherLoc, params.feather);
     if (this.uAspectLoc) gl.uniform1f(this.uAspectLoc, height / Math.max(1, width));
+    if (this.uCenterLoc) gl.uniform2f(this.uCenterLoc, cx, cy);
 
     drawFullscreenQuad(gl, quad);
   }

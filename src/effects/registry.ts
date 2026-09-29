@@ -11,6 +11,7 @@ import { QuadGeometry, drawFullscreenQuad } from '../gl/quad';
 import { createProgram } from '../gl/shader';
 import { RenderTargetPool } from '../gl/renderTargetPool';
 import { BlurRenderer } from '../gl/blur';
+import { hexToLinearRgb } from '../gl/color';
 
 import { SplitToneEffect } from './tone/splitTone';
 import { BloomEffect } from './light/bloom';
@@ -20,6 +21,14 @@ import { VignetteEffect } from './light/vignette';
 import { GrainEffect } from './texture/grain';
 import { LightStreakEffect } from './light/lightStreak';
 import { ImageLayerEffect } from './composite/imageLayer';
+import { CurvesEffect } from './tone/curves';
+import { HslEffect } from './tone/hsl';
+import { WhiteBalanceEffect } from './tone/whiteBalance';
+import { GaussianBlurEffect } from './focus/gaussianBlur';
+import { SharpenEffect } from './focus/sharpen';
+import { DustAndScratchesEffect } from './texture/dustAndScratches';
+import { LightLeaksEffect } from './light/lightLeaks';
+import { PaperTextureEffect } from './texture/paperTexture';
 
 export type EffectCategory =
   | 'TONE'
@@ -110,7 +119,7 @@ export interface EffectDefinition<P extends LayerParams = LayerParams> {
   readonly description: string;
   readonly defaultParams: P;
   readonly paramSchema: readonly ParamSchemaItem[];
-  init(gl: WebGL2RenderingContext): void;
+  init?(gl: WebGL2RenderingContext): void;
   render(context: EffectRenderContext, params: P): void;
   dispose(): void;
 }
@@ -118,21 +127,7 @@ export interface EffectDefinition<P extends LayerParams = LayerParams> {
 // ============================================================================
 // Standard Color Space Helper: Exact sRGB <-> Linear Transfer Functions
 // ============================================================================
-export function srgbToLinear(c: number): number {
-  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-}
-
-export function linearToSrgb(c: number): number {
-  return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(Math.max(0, c), 1.0 / 2.4) - 0.055;
-}
-
-export function hexToLinearRgb(hex?: string): [number, number, number] {
-  const clean = (hex || '#ffffff').replace('#', '');
-  const r = (parseInt(clean.substring(0, 2), 16) || 0) / 255;
-  const g = (parseInt(clean.substring(2, 4), 16) || 0) / 255;
-  const b = (parseInt(clean.substring(4, 6), 16) || 0) / 255;
-  return [srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)];
-}
+export { srgbToLinear, linearToSrgb, hexToLinearRgb } from '../gl/color';
 
 // ============================================================================
 // 1. Exposure Effect (Category: TONE)
@@ -311,6 +306,14 @@ export const effectRegistry: Record<string, EffectDefinition<any>> = {
   light_streak: new LightStreakEffect(),
   image_layer: new ImageLayerEffect(),
   solid_color: new SolidColorEffect(),
+  curves: new CurvesEffect(),
+  hsl: new HslEffect(),
+  white_balance: new WhiteBalanceEffect(),
+  gaussian_blur: new GaussianBlurEffect(),
+  sharpen: new SharpenEffect(),
+  dust_and_scratches: new DustAndScratchesEffect(),
+  light_leaks: new LightLeaksEffect(),
+  paper_texture: new PaperTextureEffect(),
 };
 
 export function getEffect(id: string): EffectDefinition<any> | undefined {

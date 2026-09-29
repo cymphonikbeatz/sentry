@@ -1,0 +1,594 @@
+{
+  "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+  "timerQuerySupported": true,
+  "selfTestReport": {
+    "passed": true,
+    "maxOverallErrorRaw": 0.00032966956169622197,
+    "tolerance": 0.00392156862745098,
+    "results": [
+      {
+        "blendMode": "Normal",
+        "maxErrorRaw": 0.00017539431852847676,
+        "passed": true,
+        "sampleCount": 256
+      },
+      {
+        "blendMode": "Multiply",
+        "maxErrorRaw": 0.0002609006023278626,
+        "passed": true,
+        "sampleCount": 256
+      },
+      {
+        "blendMode": "Screen",
+        "maxErrorRaw": 0.00032966956169622197,
+        "passed": true,
+        "sampleCount": 256
+      },
+      {
+        "blendMode": "Overlay",
+        "maxErrorRaw": 0.0002732343176761187,
+        "passed": true,
+        "sampleCount": 256
+      },
+      {
+        "blendMode": "Lighten",
+        "maxErrorRaw": 0.00017539431852847676,
+        "passed": true,
+        "sampleCount": 256
+      },
+      {
+        "blendMode": "Soft Light",
+        "maxErrorRaw": 0.00026634216456655757,
+        "passed": true,
+        "sampleCount": 256
+      }
+    ],
+    "splitToneResult": {
+      "passed": true,
+      "maxErrorRaw": 0.00025257189025185145
+    },
+    "determinismResult": {
+      "passed": true,
+      "mismatchCount": 0,
+      "sampleCount": 1024
+    }
+  },
+  "sceneA": {
+    "layers": [
+      {
+        "index": 0,
+        "id": "background-layer",
+        "type": "image"
+      },
+      {
+        "index": 1,
+        "id": "859fd05e-e5b9-4ff7-bbc6-98141db82002",
+        "type": "effect",
+        "effectId": "exposure"
+      },
+      {
+        "index": 2,
+        "id": "64b77716-ade5-4d30-bfe3-4ad3491cdfee",
+        "type": "effect",
+        "effectId": "solid_color"
+      },
+      {
+        "index": 3,
+        "id": "579f92d4-bc76-4852-bd65-3dd6f5fcc82e",
+        "type": "effect",
+        "effectId": "exposure"
+      },
+      {
+        "index": 4,
+        "id": "515120a5-4862-49eb-b4e5-a74c73dd6581",
+        "type": "effect",
+        "effectId": "solid_color"
+      },
+      {
+        "index": 5,
+        "id": "d25edd07-df8c-47dc-8a0e-fa48d14eacc5",
+        "type": "effect",
+        "effectId": "exposure"
+      },
+      {
+        "index": 6,
+        "id": "2e7f69dd-1fc6-4f61-945b-1685472762ed",
+        "type": "effect",
+        "effectId": "solid_color"
+      },
+      {
+        "index": 7,
+        "id": "d64c2adf-56cd-4dc5-a8a5-9660f724c4f5",
+        "type": "effect",
+        "effectId": "exposure"
+      },
+      {
+        "index": 8,
+        "id": "f6d13a54-f2cc-4b11-b97d-64e46ec93706",
+        "type": "effect",
+        "effectId": "solid_color"
+      }
+    ],
+    "settled": {
+      "diagnostics": {
+        "activeLayerId": "f6d13a54-f2cc-4b11-b97d-64e46ec93706",
+        "prefixCacheHit": true,
+        "renderedLayerIds": [
+          "f6d13a54-f2cc-4b11-b97d-64e46ec93706"
+        ],
+        "skippedLayerIds": [
+          "background-layer",
+          "859fd05e-e5b9-4ff7-bbc6-98141db82002",
+          "64b77716-ade5-4d30-bfe3-4ad3491cdfee",
+          "579f92d4-bc76-4852-bd65-3dd6f5fcc82e",
+          "515120a5-4862-49eb-b4e5-a74c73dd6581",
+          "d25edd07-df8c-47dc-8a0e-fa48d14eacc5",
+          "2e7f69dd-1fc6-4f61-945b-1685472762ed",
+          "d64c2adf-56cd-4dc5-a8a5-9660f724c4f5"
+        ]
+      },
+      "timerQueryNs": [
+        2494333,
+        2512500,
+        2584415,
+        2749666,
+        2848749,
+        2824834,
+        2739917,
+        2692000,
+        2713332,
+        2756166,
+        2762750,
+        2700667,
+        2635332,
+        2690333,
+        2736749,
+        2700666,
+        2622333,
+        2702333,
+        2746000,
+        2622583
+      ],
+      "timerQueryMs": [
+        2.494333,
+        2.5125,
+        2.584415,
+        2.749666,
+        2.848749,
+        2.824834,
+        2.739917,
+        2.692,
+        2.713332,
+        2.756166,
+        2.76275,
+        2.700667,
+        2.635332,
+        2.690333,
+        2.736749,
+        2.700666,
+        2.622333,
+        2.702333,
+        2.746,
+        2.622583
+      ],
+      "timerQueryStatsNs": {
+        "min": 2494333,
+        "median": 2701500,
+        "max": 2848749,
+        "mean": 2691782.9,
+        "stddev": 88978.14730983108
+      },
+      "timerQueryStatsMs": {
+        "min": 2.494333,
+        "median": 2.7015000000000002,
+        "max": 2.848749,
+        "mean": 2.6917829,
+        "stddev": 0.08897814730983108
+      },
+      "syncMs": [
+        5,
+        5,
+        6.5,
+        5.2,
+        6.7,
+        5.1,
+        6.5,
+        5.4,
+        5.2,
+        5.1,
+        5.2,
+        4.9,
+        5.1,
+        5.1,
+        5,
+        5.1,
+        5.2,
+        5,
+        6.6,
+        4.9
+      ],
+      "syncStatsMs": {
+        "min": 4.9,
+        "median": 5.1,
+        "max": 6.7,
+        "mean": 5.39,
+        "stddev": 0.6040695324215584
+      }
+    },
+    "drag": {
+      "diagnostics": {
+        "activeLayerId": "579f92d4-bc76-4852-bd65-3dd6f5fcc82e",
+        "prefixCacheHit": true,
+        "renderedLayerIds": [
+          "579f92d4-bc76-4852-bd65-3dd6f5fcc82e",
+          "515120a5-4862-49eb-b4e5-a74c73dd6581",
+          "d25edd07-df8c-47dc-8a0e-fa48d14eacc5",
+          "2e7f69dd-1fc6-4f61-945b-1685472762ed",
+          "d64c2adf-56cd-4dc5-a8a5-9660f724c4f5",
+          "f6d13a54-f2cc-4b11-b97d-64e46ec93706"
+        ],
+        "skippedLayerIds": [
+          "background-layer",
+          "859fd05e-e5b9-4ff7-bbc6-98141db82002",
+          "64b77716-ade5-4d30-bfe3-4ad3491cdfee"
+        ]
+      },
+      "timerQueryNs": [
+        12654999,
+        12652667,
+        12605249,
+        12621416,
+        12624584,
+        12604500,
+        12549000,
+        12395499,
+        11575667,
+        11504666,
+        10657916,
+        10570166,
+        10117249,
+        11140499,
+        9254499,
+        8887250,
+        8690665,
+        8597500,
+        8502333,
+        8162999
+      ],
+      "timerQueryMs": [
+        12.654999,
+        12.652667,
+        12.605249,
+        12.621416,
+        12.624584,
+        12.6045,
+        12.549,
+        12.395499,
+        11.575667,
+        11.504666,
+        10.657916,
+        10.570166,
+        10.117249,
+        11.140499,
+        9.254499,
+        8.88725,
+        8.690665,
+        8.5975,
+        8.502333,
+        8.162999
+      ],
+      "timerQueryStatsNs": {
+        "min": 8162999,
+        "median": 11322582.5,
+        "max": 12654999,
+        "mean": 10918466.15,
+        "stddev": 1653677.4884293876
+      },
+      "timerQueryStatsMs": {
+        "min": 8.162999,
+        "median": 11.3225825,
+        "max": 12.654999,
+        "mean": 10.918466149999997,
+        "stddev": 1.6536774884293877
+      },
+      "syncMs": [
+        17.8,
+        20.6,
+        19.7,
+        16.8,
+        16.8,
+        16.8,
+        16.6,
+        16.3,
+        15.9,
+        15.5,
+        17.2,
+        13.3,
+        12.5,
+        12.8,
+        12.2,
+        11.9,
+        11.7,
+        12.1,
+        11.4,
+        11.4
+      ],
+      "syncStatsMs": {
+        "min": 11.4,
+        "median": 15.7,
+        "max": 20.6,
+        "mean": 14.965,
+        "stddev": 2.808785324655482
+      }
+    }
+  },
+  "sceneB": {
+    "layers": [
+      {
+        "index": 0,
+        "id": "background-layer",
+        "type": "image"
+      },
+      {
+        "index": 1,
+        "id": "5484e919-ff5e-4878-a6cf-d7fa4fd8346e",
+        "type": "effect",
+        "effectId": "split_tone"
+      },
+      {
+        "index": 2,
+        "id": "28712b19-a24e-4ac8-aa14-d47338a36915",
+        "type": "effect",
+        "effectId": "soft_focus"
+      },
+      {
+        "index": 3,
+        "id": "81ac2c6e-f125-4e4c-aaad-81453e70c70c",
+        "type": "effect",
+        "effectId": "bloom"
+      },
+      {
+        "index": 4,
+        "id": "06323684-587b-4791-8d3b-9835254f101f",
+        "type": "effect",
+        "effectId": "fringing"
+      },
+      {
+        "index": 5,
+        "id": "4eb2fe53-3143-4e46-b8c6-e66bbde976b5",
+        "type": "effect",
+        "effectId": "light_streak"
+      },
+      {
+        "index": 6,
+        "id": "f3fa34e6-bd9d-487c-b5a3-1e8f293a423d",
+        "type": "effect",
+        "effectId": "vignette"
+      },
+      {
+        "index": 7,
+        "id": "cc8a2e6b-7377-4846-ba0c-859b95d9e797",
+        "type": "effect",
+        "effectId": "grain"
+      },
+      {
+        "index": 8,
+        "id": "e83b226a-3850-40b1-bf87-950dbe19a5d3",
+        "type": "image_layer",
+        "effectId": "image_layer"
+      }
+    ],
+    "settled": {
+      "diagnostics": {
+        "activeLayerId": "e83b226a-3850-40b1-bf87-950dbe19a5d3",
+        "prefixCacheHit": true,
+        "renderedLayerIds": [
+          "e83b226a-3850-40b1-bf87-950dbe19a5d3"
+        ],
+        "skippedLayerIds": [
+          "background-layer",
+          "5484e919-ff5e-4878-a6cf-d7fa4fd8346e",
+          "28712b19-a24e-4ac8-aa14-d47338a36915",
+          "81ac2c6e-f125-4e4c-aaad-81453e70c70c",
+          "06323684-587b-4791-8d3b-9835254f101f",
+          "4eb2fe53-3143-4e46-b8c6-e66bbde976b5",
+          "f3fa34e6-bd9d-487c-b5a3-1e8f293a423d",
+          "cc8a2e6b-7377-4846-ba0c-859b95d9e797"
+        ]
+      },
+      "timerQueryNs": [
+        2517083,
+        2953166,
+        2998832,
+        3084916,
+        3140083,
+        3303250,
+        3374834,
+        3407999,
+        3424833,
+        3487750,
+        3375249,
+        3391917,
+        3519500,
+        3620916,
+        3560917,
+        3510999,
+        2977332,
+        3364000,
+        3417249,
+        3343749
+      ],
+      "timerQueryMs": [
+        2.517083,
+        2.953166,
+        2.998832,
+        3.084916,
+        3.140083,
+        3.30325,
+        3.374834,
+        3.407999,
+        3.424833,
+        3.48775,
+        3.375249,
+        3.391917,
+        3.5195,
+        3.620916,
+        3.560917,
+        3.510999,
+        2.977332,
+        3.364,
+        3.417249,
+        3.343749
+      ],
+      "timerQueryStatsNs": {
+        "min": 2517083,
+        "median": 3375041.5,
+        "max": 3620916,
+        "mean": 3288728.7,
+        "stddev": 261065.6274816928
+      },
+      "timerQueryStatsMs": {
+        "min": 2.517083,
+        "median": 3.3750415,
+        "max": 3.620916,
+        "mean": 3.288728699999999,
+        "stddev": 0.26106562748169276
+      },
+      "syncMs": [
+        5.3,
+        5.2,
+        5.7,
+        5.4,
+        7,
+        5.6,
+        6.7,
+        6,
+        6.8,
+        5.4,
+        5.7,
+        5.8,
+        5.9,
+        5.7,
+        5.9,
+        5.7,
+        6.8,
+        5.9,
+        7.2,
+        5.7
+      ],
+      "syncStatsMs": {
+        "min": 5.2,
+        "median": 5.75,
+        "max": 7.2,
+        "mean": 5.970000000000001,
+        "stddev": 0.5797413216254297
+      }
+    },
+    "drag": {
+      "diagnostics": {
+        "activeLayerId": "81ac2c6e-f125-4e4c-aaad-81453e70c70c",
+        "prefixCacheHit": true,
+        "renderedLayerIds": [
+          "81ac2c6e-f125-4e4c-aaad-81453e70c70c",
+          "06323684-587b-4791-8d3b-9835254f101f",
+          "4eb2fe53-3143-4e46-b8c6-e66bbde976b5",
+          "f3fa34e6-bd9d-487c-b5a3-1e8f293a423d",
+          "cc8a2e6b-7377-4846-ba0c-859b95d9e797",
+          "e83b226a-3850-40b1-bf87-950dbe19a5d3"
+        ],
+        "skippedLayerIds": [
+          "background-layer",
+          "5484e919-ff5e-4878-a6cf-d7fa4fd8346e",
+          "28712b19-a24e-4ac8-aa14-d47338a36915"
+        ]
+      },
+      "timerQueryNs": [
+        17021915,
+        17267833,
+        15506665,
+        14436416,
+        13425500,
+        13594750,
+        12651499,
+        12788501,
+        12884916,
+        12737417,
+        12654001,
+        12808832,
+        12528749,
+        12636748,
+        12924166,
+        12983915,
+        12748916,
+        12897083,
+        12640332,
+        12895917
+      ],
+      "timerQueryMs": [
+        17.021915,
+        17.267833,
+        15.506665,
+        14.436416,
+        13.4255,
+        13.59475,
+        12.651499,
+        12.788501,
+        12.884916,
+        12.737417,
+        12.654001,
+        12.808832,
+        12.528749,
+        12.636748,
+        12.924166,
+        12.983915,
+        12.748916,
+        12.897083,
+        12.640332,
+        12.895917
+      ],
+      "timerQueryStatsNs": {
+        "min": 12528749,
+        "median": 12890416.5,
+        "max": 17267833,
+        "mean": 13501703.55,
+        "stddev": 1400285.9674859087
+      },
+      "timerQueryStatsMs": {
+        "min": 12.528749,
+        "median": 12.8904165,
+        "max": 17.267833,
+        "mean": 13.501703549999998,
+        "stddev": 1.4002859674859087
+      },
+      "syncMs": [
+        22.7,
+        22.6,
+        19.3,
+        18.1,
+        22.6,
+        16,
+        16.1,
+        15.8,
+        16.4,
+        17.7,
+        17,
+        17.2,
+        17.2,
+        17.2,
+        18.4,
+        16.5,
+        18,
+        18.2,
+        18.3,
+        16.6
+      ],
+      "syncStatsMs": {
+        "min": 15.8,
+        "median": 17.45,
+        "max": 22.7,
+        "mean": 18.095,
+        "stddev": 2.102968140509979
+      }
+    }
+  }
+}

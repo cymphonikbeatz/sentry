@@ -13,20 +13,35 @@ import {
   BlendSpace,
   Layer,
   LayerParams,
+  LayerMask,
 } from './types';
+
+export interface MaskBrushSettings {
+  size: number;
+  hardness: number;
+  flow: number;
+  mode: 'reveal' | 'hide';
+}
 import {
   addLayer,
   removeLayer,
   duplicateLayer,
   moveLayer,
+  moveLayers,
   setVisible,
   setOpacity,
   setBlendMode,
   updateParams,
   setActiveLayer,
+  selectLayer,
   setBlendSpace,
   generateId,
   replaceNonBackgroundLayers,
+  renameLayer,
+  setLayerMask,
+  removeLayerMask,
+  toggleLayerMaskEnabled,
+  toggleLayerMaskInverted,
 } from './ops';
 import { LayerHistoryManager } from './history';
 import { getEffect } from '../effects/registry';
@@ -36,6 +51,7 @@ export class LayerStore {
   private history: LayerHistoryManager;
   private listeners: Set<() => void> = new Set();
   private dirtyCallbacks: Set<() => void> = new Set();
+  private priorVisibilityMap: Map<string, boolean> | null = null;
 
   constructor(initialState: LayerStackState = createInitialStack()) {
     this.history = new LayerHistoryManager(initialState);
@@ -90,13 +106,27 @@ export class LayerStore {
   /**
    * Adds an effect layer to the stack.
    */
-  addEffectLayer(effectId: string): void {
+  addEffectLayer(effectId: string): Layer | undefined {
     const effectDef = getEffect(effectId);
-    if (!effectDef) return;
+    if (!effectDef) return undefined;
 
     const count = this.history.current.layers.filter((l) => l.effectId === effectId).length + 1;
-    const defaultBlend = effectId === 'solid_color' ? 'Multiply' : effectId === 'bloom' || effectId === 'image_layer' ? 'Screen' : 'Normal';
-    const defaultOpacity = effectId === 'image_layer' ? 0.55 : 1.0;
+    let defaultBlend: BlendMode = 'Normal';
+    let defaultOpacity = 1.0;
+    if (effectId === 'solid_color' || effectId === 'paper_texture') {
+      defaultBlend = 'Multiply';
+      if (effectId === 'paper_texture') defaultOpacity = 0.6;
+    } else if (
+      effectId === 'bloom' ||
+      effectId === 'image_layer' ||
+      effectId === 'light_leaks' ||
+      effectId === 'dust_and_scratches'
+    ) {
+      defaultBlend = 'Screen';
+      if (effectId === 'image_layer') defaultOpacity = 0.55;
+      if (effectId === 'light_leaks') defaultOpacity = 0.85;
+      if (effectId === 'dust_and_scratches') defaultOpacity = 0.8;
+    }
 
     const newLayer: Layer = {
       id: generateId(),
@@ -114,6 +144,7 @@ export class LayerStore {
     const next = addLayer(this.history.current, newLayer);
     this.history.push(next);
     this.notify();
+    return newLayer;
   }
 
   /**
@@ -213,6 +244,14 @@ export class LayerStore {
     }
   }
 
+  moveLayers(ids: readonly string[], targetIndex: number): void {
+    const next = moveLayers(this.history.current, ids, targetIndex);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify();
+    }
+  }
+
   setVisible(id: string, visible: boolean): void {
     const next = setVisible(this.history.current, id, visible);
     if (next !== this.history.current) {
@@ -254,12 +293,149 @@ export class LayerStore {
     }
   }
 
+  selectLayer(id: string, mode: 'single' | 'toggle' | 'range' = 'single'): void {
+    const next = selectLayer(this.history.current, id, mode);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      // Changing selection does NOT need GL re-render
+      this.notify(false);
+    }
+  }
+
   setBlendSpace(blendSpace: BlendSpace): void {
     const next = setBlendSpace(this.history.current, blendSpace);
     if (next !== this.history.current) {
       this.history.push(next);
       this.notify();
     }
+  }
+
+  renameLayer(id: string, name: string): void {
+    const next = renameLayer(this.history.current, id, name);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(false); // Renaming layer is metadata; does not require GPU re-render
+    }
+  }
+
+  private editingMaskLayerId: string | null = null;
+  private brushSettings: MaskBrushSettings = {
+    size: 80,
+    hardness: 0.8,
+    flow: 1.0,
+    mode: 'hide',
+  };
+
+  get currentEditingMaskLayerId(): string | null {
+    return this.editingMaskLayerId;
+  }
+
+  setEditingMaskLayerId(id: string | null): void {
+    if (this.editingMaskLayerId !== id) {
+      this.editingMaskLayerId = id;
+      this.notify(false);
+    }
+  }
+
+  getBrushSettings(): MaskBrushSettings {
+    return this.brushSettings;
+  }
+
+  setBrushSettings(settings: Partial<MaskBrushSettings>): void {
+    this.brushSettings = { ...this.brushSettings, ...settings };
+    this.notify(false);
+  }
+
+  setLayerMask(id: string, mask: LayerMask): void {
+    const next = setLayerMask(this.history.current, id, mask);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  removeLayerMask(id: string): void {
+    const next = removeLayerMask(this.history.current, id);
+    if (next !== this.history.current) {
+      if (this.editingMaskLayerId === id) {
+        this.editingMaskLayerId = null;
+      }
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  toggleLayerMaskEnabled(id: string): void {
+    const next = toggleLayerMaskEnabled(this.history.current, id);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  toggleLayerMaskInverted(id: string): void {
+    const next = toggleLayerMaskInverted(this.history.current, id);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  get isComparingOriginal(): boolean {
+    return this.priorVisibilityMap !== null;
+  }
+
+  /**
+   * Global toggle all effects (Priority 2 Item 11):
+   * One click hides every non-background layer to compare against original,
+   * clicking again restores each layer's prior visibility state.
+   */
+  toggleAllEffects(): void {
+    const currentLayers = this.history.current.layers;
+    if (currentLayers.length <= 1) return;
+
+    if (this.priorVisibilityMap === null) {
+      // Record current visibility of all non-background layers
+      const map = new Map<string, boolean>();
+      for (let i = 1; i < currentLayers.length; i++) {
+        map.set(currentLayers[i].id, currentLayers[i].visible);
+      }
+      this.priorVisibilityMap = map;
+
+      const nextLayers = currentLayers.map((l, idx) =>
+        idx === 0 ? l : { ...l, visible: false }
+      );
+      this.history.push({ ...this.history.current, layers: nextLayers });
+      this.notify(true);
+    } else {
+      // Restore each layer's prior visibility state
+      const savedMap = this.priorVisibilityMap;
+      this.priorVisibilityMap = null;
+
+      const nextLayers = currentLayers.map((l, idx) => {
+        if (idx === 0) return l;
+        const prior = savedMap.get(l.id);
+        return prior !== undefined ? { ...l, visible: prior } : l;
+      });
+      this.history.push({ ...this.history.current, layers: nextLayers });
+      this.notify(true);
+    }
+  }
+
+  /**
+   * Resets project to initial state with background layer only.
+   */
+  newProject(): void {
+    const bg = this.history.current.layers[0];
+    const initialStack: LayerStackState = {
+      layers: [bg || createInitialStack().layers[0]],
+      activeLayerId: bg?.id ?? 'layer-bg',
+      selectedLayerIds: [bg?.id ?? 'layer-bg'],
+      blendSpace: 'perceptual',
+    };
+    this.history.push(initialStack);
+    this.priorVisibilityMap = null;
+    this.notify(true);
   }
 
   // Transaction support for slider drags
@@ -303,5 +479,19 @@ export function useLayerStore<T = LayerStackState>(
   return useSyncExternalStore(
     (callback) => layerStore.subscribe(callback),
     () => selector(layerStore.getState())
+  );
+}
+
+export function useEditingMaskLayerId(): string | null {
+  return useSyncExternalStore(
+    (callback) => layerStore.subscribe(callback),
+    () => layerStore.currentEditingMaskLayerId
+  );
+}
+
+export function useMaskBrushSettings(): MaskBrushSettings {
+  return useSyncExternalStore(
+    (callback) => layerStore.subscribe(callback),
+    () => layerStore.getBrushSettings()
   );
 }

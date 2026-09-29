@@ -3,3 +3,8 @@ export * from './Sidebar';
 export * from './LayersPanel';
 export * from './SettingsPanel';
 export * from './Canvas';
+export * from './MenuBar';
+export * from './Splitter';
+export * from './PresetManagerModal';
+export * from './design-tokens';
+export * from './format';

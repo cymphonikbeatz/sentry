@@ -7,12 +7,17 @@
  * Target: Max error <= 1/255 (~0.00392).
  */
 
-import { BlendMode, SplitToneParams } from '../layers/types';
+import { BlendMode, SplitToneParams, CurvesParams, HslParams, WhiteBalanceParams } from '../layers/types';
 import { BlendRenderer } from './blend';
 import { createRenderTarget } from './framebuffer';
 import { createFullscreenQuad } from './quad';
 import { srgbToLinear, linearToSrgb } from '../effects/registry';
 import { SplitToneEffect } from '../effects/tone/splitTone';
+import { CurvesEffect, bakeCurvesLut } from '../effects/tone/curves';
+import { HslEffect, tsApplyHsl } from '../effects/tone/hsl';
+import { WhiteBalanceEffect, computeChromaticAdaptationMatrix } from '../effects/tone/whiteBalance';
+import { RenderTargetPool } from './renderTargetPool';
+import { BlurRenderer } from './blur';
 
 export interface BlendModeTestResult {
   blendMode: BlendMode;
@@ -27,6 +32,18 @@ export interface GpuSelfTestReport {
   tolerance: number; // 1 / 255
   results: BlendModeTestResult[];
   splitToneResult: {
+    passed: boolean;
+    maxError: number;
+  };
+  curvesResult: {
+    passed: boolean;
+    maxError: number;
+  };
+  hslResult: {
+    passed: boolean;
+    maxError: number;
+  };
+  whiteBalanceResult: {
     passed: boolean;
     maxError: number;
   };
@@ -325,6 +342,143 @@ export async function runGpuSelfTest(
     splitToneEffect.dispose();
 
     // ========================================================================
+    // Task 3: Curves GPU Self-Test vs Pure TS Spline & Baked LUT
+    // ========================================================================
+    const pool = new RenderTargetPool(gl);
+    const blurRenderer = new BlurRenderer();
+    const effectContext = {
+      gl,
+      quad,
+      sourceTexture: texB,
+      targetFramebuffer: outTarget.framebuffer,
+      width: GRID_SIZE,
+      height: GRID_SIZE,
+      longEdge: GRID_SIZE,
+      pool,
+      blurRenderer,
+      seed: 12345,
+    };
+
+    const curvesEffect = new CurvesEffect();
+    const curvesParams: CurvesParams = {
+      kind: 'curves',
+      master: [
+        { x: 0.0, y: 0.0 },
+        { x: 0.3, y: 0.2 },
+        { x: 0.7, y: 0.8 },
+        { x: 1.0, y: 1.0 },
+      ],
+      red: [{ x: 0.0, y: 0.0 }, { x: 1.0, y: 1.0 }],
+      green: [{ x: 0.0, y: 0.0 }, { x: 1.0, y: 1.0 }],
+      blue: [{ x: 0.0, y: 0.0 }, { x: 1.0, y: 1.0 }],
+    };
+    curvesEffect.render(effectContext, curvesParams);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outTarget.framebuffer);
+    gl.readPixels(0, 0, GRID_SIZE, GRID_SIZE, gl.RGBA, gl.FLOAT, readBuffer);
+
+    const curvesLut = bakeCurvesLut(curvesParams);
+    let curvesMaxError = 0;
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        const idx = (y * GRID_SIZE + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const inLin = backdropData[idx + c];
+          const inSrgb = Math.round(linearToSrgb(inLin) * 255);
+          const expSrgb = curvesLut[inSrgb * 4 + c] / 255.0;
+          const expLin = srgbToLinear(expSrgb);
+          const actLin = readBuffer[idx + c];
+          const err = Math.abs(linearToSrgb(actLin) - linearToSrgb(expLin));
+          if (err > curvesMaxError) curvesMaxError = err;
+        }
+      }
+    }
+    curvesEffect.dispose();
+
+    // ========================================================================
+    // Task 4: HSL GPU Self-Test vs Pure TS Vectorized Reference
+    // ========================================================================
+    const hslEffect = new HslEffect();
+    const hslParams: HslParams = {
+      kind: 'hsl',
+      hue: 30,
+      saturation: -15,
+      lightness: 5,
+    };
+    hslEffect.render(effectContext, hslParams);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outTarget.framebuffer);
+    gl.readPixels(0, 0, GRID_SIZE, GRID_SIZE, gl.RGBA, gl.FLOAT, readBuffer);
+
+    let hslMaxError = 0;
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        const idx = (y * GRID_SIZE + x) * 4;
+        const rSrgb = linearToSrgb(backdropData[idx]);
+        const gSrgb = linearToSrgb(backdropData[idx + 1]);
+        const bSrgb = linearToSrgb(backdropData[idx + 2]);
+        const [expR_srgb, expG_srgb, expB_srgb] = tsApplyHsl(
+          rSrgb,
+          gSrgb,
+          bSrgb,
+          hslParams.hue,
+          hslParams.saturation,
+          hslParams.lightness
+        );
+        const actR_srgb = linearToSrgb(readBuffer[idx]);
+        const actG_srgb = linearToSrgb(readBuffer[idx + 1]);
+        const actB_srgb = linearToSrgb(readBuffer[idx + 2]);
+        const err = Math.max(
+          Math.abs(actR_srgb - expR_srgb),
+          Math.abs(actG_srgb - expG_srgb),
+          Math.abs(actB_srgb - expB_srgb)
+        );
+        if (err > hslMaxError) hslMaxError = err;
+      }
+    }
+    hslEffect.dispose();
+
+    // ========================================================================
+    // Task 5: White Balance GPU Self-Test vs Pure TS Bradford Matrix
+    // ========================================================================
+    const wbEffect = new WhiteBalanceEffect();
+    const wbParams: WhiteBalanceParams = {
+      kind: 'white_balance',
+      temperature: 5200,
+      tint: 8,
+    };
+    wbEffect.render(effectContext, wbParams);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, outTarget.framebuffer);
+    gl.readPixels(0, 0, GRID_SIZE, GRID_SIZE, gl.RGBA, gl.FLOAT, readBuffer);
+
+    const wbMat = computeChromaticAdaptationMatrix(wbParams.temperature, wbParams.tint);
+    let wbMaxError = 0;
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        const idx = (y * GRID_SIZE + x) * 4;
+        const r = backdropData[idx];
+        const g = backdropData[idx + 1];
+        const b = backdropData[idx + 2];
+        const expR = Math.max(0, wbMat[0] * r + wbMat[3] * g + wbMat[6] * b);
+        const expG = Math.max(0, wbMat[1] * r + wbMat[4] * g + wbMat[7] * b);
+        const expB = Math.max(0, wbMat[2] * r + wbMat[5] * g + wbMat[8] * b);
+
+        const actR = readBuffer[idx];
+        const actG = readBuffer[idx + 1];
+        const actB = readBuffer[idx + 2];
+
+        const err = Math.max(
+          Math.abs(actR - expR),
+          Math.abs(actG - expG),
+          Math.abs(actB - expB)
+        );
+        if (err > wbMaxError) wbMaxError = err;
+      }
+    }
+    wbEffect.dispose();
+
+    pool.dispose();
+    blurRenderer.dispose();
+
+    // ========================================================================
     // Task 0c & Tests: Determinism Test (two renders read back byte-identical)
     // ========================================================================
     const detBuf1 = new Uint8Array(GRID_SIZE * GRID_SIZE * 4);
@@ -371,10 +525,13 @@ export async function runGpuSelfTest(
     const passed =
       maxOverallError <= tolerance &&
       splitToneMaxError <= tolerance &&
+      curvesMaxError <= tolerance &&
+      hslMaxError <= tolerance &&
+      wbMaxError <= tolerance &&
       mismatchCount === 0;
 
     console.info(
-      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Determinism Mismatches: ${mismatchCount}, Duration: ${durationMs}ms)`,
+      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Curves Err: ${(curvesMaxError * 255).toFixed(3)}/255, HSL Err: ${(hslMaxError * 255).toFixed(3)}/255, WB Err: ${(wbMaxError * 255).toFixed(3)}/255, Determinism Mismatches: ${mismatchCount}, Duration: ${durationMs}ms)`,
       passed ? 'color: #10b981; font-weight: bold;' : 'color: #ef4444; font-weight: bold;',
       'color: inherit;'
     );
@@ -387,6 +544,18 @@ export async function runGpuSelfTest(
       splitToneResult: {
         passed: splitToneMaxError <= tolerance,
         maxError: splitToneMaxError,
+      },
+      curvesResult: {
+        passed: curvesMaxError <= tolerance,
+        maxError: curvesMaxError,
+      },
+      hslResult: {
+        passed: hslMaxError <= tolerance,
+        maxError: hslMaxError,
+      },
+      whiteBalanceResult: {
+        passed: wbMaxError <= tolerance,
+        maxError: wbMaxError,
       },
       determinismResult: {
         passed: mismatchCount === 0,

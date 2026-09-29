@@ -101,7 +101,9 @@ export class DisplayRenderer {
     canvasHeight: number,
     imageWidth: number,
     imageHeight: number,
-    targetFramebuffer: WebGLFramebuffer | null = null
+    targetFramebuffer: WebGLFramebuffer | null = null,
+    zoom: number = 1.0,
+    panOffset: { x: number; y: number } = { x: 0, y: 0 }
   ): { x: number; y: number; width: number; height: number } {
     const gl = this.gl;
 
@@ -126,6 +128,24 @@ export class DisplayRenderer {
         destW = canvasWidth;
         destH = Math.round(destW / imageAspect);
         destY = Math.round((canvasHeight - destH) / 2);
+      }
+
+      if (zoom !== 1.0) {
+        const cx = destX + destW / 2.0;
+        const cy = destY + destH / 2.0;
+        destW = Math.round(destW * zoom);
+        destH = Math.round(destH * zoom);
+        destX = Math.round(cx - destW / 2.0);
+        destY = Math.round(cy - destH / 2.0);
+      }
+
+      if (panOffset.x !== 0) {
+        destX += Math.round(panOffset.x);
+      }
+      if (panOffset.y !== 0) {
+        // In WebGL viewport coordinates, y=0 is bottom edge.
+        // Screen pan downwards (positive panOffset.y) shifts image downwards, which decreases destY.
+        destY -= Math.round(panOffset.y);
       }
     }
 

@@ -70,6 +70,8 @@ export interface VignetteParams {
   readonly strength: number; // 0..1, default 0.38
   readonly size: number; // 0..1, default 0.72
   readonly feather: number; // 0..1, default 0.47
+  readonly centerX?: number; // 0..1, default 0.5
+  readonly centerY?: number; // 0..1, default 0.5
 }
 
 export interface GrainParams {
@@ -99,6 +101,69 @@ export interface ImageLayerParams {
   readonly fit: 'cover'; // default 'cover'
 }
 
+export interface CurvePoint {
+  readonly x: number; // 0.0 .. 1.0
+  readonly y: number; // 0.0 .. 1.0
+}
+
+export interface CurvesParams {
+  readonly kind: 'curves';
+  readonly master: readonly CurvePoint[];
+  readonly red: readonly CurvePoint[];
+  readonly green: readonly CurvePoint[];
+  readonly blue: readonly CurvePoint[];
+}
+
+export interface HslParams {
+  readonly kind: 'hsl';
+  readonly hue: number;        // -180 .. 180 degrees
+  readonly saturation: number; // -100 .. 100 percent
+  readonly lightness: number;  // -100 .. 100 percent
+}
+
+export interface WhiteBalanceParams {
+  readonly kind: 'white_balance';
+  readonly temperature: number; // 2000 .. 12000 Kelvin (neutral = 6500)
+  readonly tint: number;        // -100 .. 100 (green to magenta)
+}
+
+export interface GaussianBlurParams {
+  readonly kind: 'gaussian_blur';
+  readonly radius: number; // Blur radius in pixels
+}
+
+export interface SharpenParams {
+  readonly kind: 'sharpen';
+  readonly amount: number;    // 0.0 .. 5.0
+  readonly radius: number;    // 0.5 .. 10.0
+  readonly threshold: number; // 0.0 .. 0.2
+}
+
+export interface DustAndScratchesParams {
+  readonly kind: 'dust_and_scratches';
+  readonly dustDensity: number;    // 0 .. 100
+  readonly dustSize: number;       // 0.5 .. 5.0
+  readonly scratchCount: number;   // 0 .. 50
+  readonly scratchWidth: number;   // 0.5 .. 4.0
+  readonly scratchJitter: number;  // 0.0 .. 1.0
+  readonly seed: number;
+}
+
+export interface LightLeaksParams {
+  readonly kind: 'light_leaks';
+  readonly color: string;     // Hex e.g. '#ff8030'
+  readonly intensity: number; // 0.0 .. 2.0
+  readonly position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center';
+  readonly spread: number;    // 0.2 .. 2.0
+}
+
+export interface PaperTextureParams {
+  readonly kind: 'paper_texture';
+  readonly strength: number; // 0.0 .. 1.0
+  readonly scale: number;    // 0.5 .. 5.0
+  readonly fiberAngle: number; // 0 .. 180 degrees
+}
+
 export type LayerParams =
   | ExposureParams
   | SolidColorParams
@@ -110,7 +175,24 @@ export type LayerParams =
   | VignetteParams
   | GrainParams
   | LightStreakParams
-  | ImageLayerParams;
+  | ImageLayerParams
+  | CurvesParams
+  | HslParams
+  | WhiteBalanceParams
+  | GaussianBlurParams
+  | SharpenParams
+  | DustAndScratchesParams
+  | LightLeaksParams
+  | PaperTextureParams;
+
+export interface LayerMask {
+  readonly id: string;
+  readonly enabled: boolean;
+  readonly inverted: boolean;
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8Array; // R8 grayscale data: 0 = hide/black, 255 = reveal/white
+}
 
 export interface Layer {
   readonly id: string; // Stable UUID
@@ -122,12 +204,13 @@ export interface Layer {
   readonly blendMode: BlendMode;
   readonly params: LayerParams;
   readonly seed: number; // Deterministic integer seed
-  readonly mask: null; // Reserved for Phase 3+
+  readonly mask: LayerMask | null;
 }
 
 export interface LayerStackState {
   readonly layers: readonly Layer[]; // Bottom to top: layers[0] is Background
   readonly activeLayerId: string | null;
+  readonly selectedLayerIds: readonly string[];
   readonly blendSpace: BlendSpace;
 }
 
@@ -156,6 +239,7 @@ export function createInitialStack(backgroundId?: string): LayerStackState {
   return {
     layers: [bg],
     activeLayerId: bg.id,
+    selectedLayerIds: [bg.id],
     blendSpace: 'perceptual',
   };
 }

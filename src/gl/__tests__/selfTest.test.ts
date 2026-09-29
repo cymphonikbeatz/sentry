@@ -9,6 +9,9 @@ import {
   refSplitTone,
 } from '../selfTest';
 import { srgbToLinear, linearToSrgb } from '../../effects/registry';
+import { bakeCurvesLut } from '../../effects/tone/curves';
+import { tsRgbToHsl, tsHslToRgb } from '../../effects/tone/hsl';
+import { computeChromaticAdaptationMatrix } from '../../effects/tone/whiteBalance';
 
 describe('GPU Reference Math & Blend Formulas', () => {
   it('sRGB to linear and linear to sRGB are reciprocal within precision limits', () => {
@@ -75,5 +78,37 @@ describe('GPU Reference Math & Blend Formulas', () => {
     expect(srgbRf).toBeCloseTo(48 / 255, 3);
     expect(srgbGf).toBeCloseTo(42 / 255, 3);
     expect(srgbBf).toBeCloseTo(54 / 255, 3);
+  });
+
+  it('validates Curves, HSL, and White Balance references within <= 1/255 tolerance', () => {
+    // 1. Curves identity
+    const identityLut = bakeCurvesLut({
+      kind: 'curves',
+      master: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+      red: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+      green: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+      blue: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+    });
+    for (let i = 0; i < 256; i++) {
+      expect(identityLut[i * 4]).toBe(i);
+      expect(identityLut[i * 4 + 1]).toBe(i);
+      expect(identityLut[i * 4 + 2]).toBe(i);
+    }
+
+    // 2. HSL round-trip
+    for (let i = 0; i <= 20; i++) {
+      const v = i / 20.0;
+      const [h, s, l] = tsRgbToHsl(v, 0.5, 1.0 - v);
+      const [r, g, b] = tsHslToRgb(h, s, l);
+      expect(Math.abs(r - v)).toBeLessThanOrEqual(1.0 / 255.0 + 1e-4);
+      expect(Math.abs(g - 0.5)).toBeLessThanOrEqual(1.0 / 255.0 + 1e-4);
+      expect(Math.abs(b - (1.0 - v))).toBeLessThanOrEqual(1.0 / 255.0 + 1e-4);
+    }
+
+    // 3. White balance at 6500K / Tint 0 is identity
+    const wbMat = computeChromaticAdaptationMatrix(6500, 0);
+    expect(wbMat[0]).toBeCloseTo(1.0, 4);
+    expect(wbMat[4]).toBeCloseTo(1.0, 4);
+    expect(wbMat[8]).toBeCloseTo(1.0, 4);
   });
 });

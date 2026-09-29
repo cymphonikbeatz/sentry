@@ -1,0 +1,170 @@
+{
+  "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+  "timerQuerySupported": true,
+  "tests": {
+    "zeroIdleCalls": {
+      "passed": true,
+      "idleDrawCalls": 0
+    },
+    "memoryLeak": {
+      "passed": true,
+      "texturesBefore": 4,
+      "texturesAfter100": 4,
+      "fboBefore": 3,
+      "fboAfter100": 3
+    },
+    "contextLoss": {
+      "passed": true
+    },
+    "selfTest": {
+      "passed": true,
+      "maxOverallError": 0.00032966956169622197
+    }
+  },
+  "benchmarks": {
+    "sceneA": {
+      "settled": {
+        "tqNs": {
+          "min": 3230832,
+          "median": 3318957.5,
+          "max": 5184667,
+          "mean": 3446287.05,
+          "stddev": 408420.4160204868
+        },
+        "tqMs": {
+          "min": 3.230832,
+          "median": 3.3189575,
+          "max": 5.184667,
+          "mean": 3.44628705,
+          "stddev": 0.40842041602048684
+        },
+        "syncMs": {
+          "min": 5.1,
+          "median": 5.4,
+          "max": 5.9,
+          "mean": 5.465,
+          "stddev": 0.2393219588754865
+        }
+      },
+      "drag": {
+        "tqNs": {
+          "min": 6132665,
+          "median": 8050083.5,
+          "max": 15046499,
+          "mean": 8745399.6,
+          "stddev": 2559533.711253407
+        },
+        "tqMs": {
+          "min": 6.132665,
+          "median": 8.0500835,
+          "max": 15.046499,
+          "mean": 8.7453996,
+          "stddev": 2.559533711253407
+        },
+        "syncMs": {
+          "min": 8.7,
+          "median": 11,
+          "max": 19.1,
+          "mean": 11.685,
+          "stddev": 2.6969009992953024
+        }
+      }
+    },
+    "sceneB": {
+      "settled": {
+        "tqNs": {
+          "min": 1630833,
+          "median": 1963124,
+          "max": 2788750,
+          "mean": 2059124.6,
+          "stddev": 302918.8128953697
+        },
+        "tqMs": {
+          "min": 1.630833,
+          "median": 1.963124,
+          "max": 2.78875,
+          "mean": 2.0591245999999996,
+          "stddev": 0.3029188128953697
+        },
+        "syncMs": {
+          "min": 3.4,
+          "median": 3.8,
+          "max": 4.7,
+          "mean": 3.9450000000000003,
+          "stddev": 0.35982634700644145
+        }
+      },
+      "drag": {
+        "tqNs": {
+          "min": 9697333,
+          "median": 10753915.5,
+          "max": 14922082,
+          "mean": 10989116.1,
+          "stddev": 1237078.0422002042
+        },
+        "tqMs": {
+          "min": 9.697333,
+          "median": 10.7539155,
+          "max": 14.922082,
+          "mean": 10.989116099999999,
+          "stddev": 1.237078042200204
+        },
+        "syncMs": {
+          "min": 12.5,
+          "median": 13.75,
+          "max": 18,
+          "mean": 14.329999999999998,
+          "stddev": 1.3491108182799518
+        }
+      }
+    },
+    "fullPhase4": {
+      "settled": {
+        "tqNs": {
+          "min": 4747583,
+          "median": 4965415.5,
+          "max": 6234749,
+          "mean": 5111928.6,
+          "stddev": 326282.207324641
+        },
+        "tqMs": {
+          "min": 4.747583,
+          "median": 4.965415500000001,
+          "max": 6.234749,
+          "mean": 5.111928599999999,
+          "stddev": 0.3262822073246409
+        },
+        "syncMs": {
+          "min": 6.5,
+          "median": 7.15,
+          "max": 7.6,
+          "mean": 7.084999999999998,
+          "stddev": 0.28155816450602167
+        }
+      },
+      "drag": {
+        "tqNs": {
+          "min": 15764250,
+          "median": 16102499,
+          "max": 26299749,
+          "mean": 17522057.85,
+          "stddev": 2813150.9653508337
+        },
+        "tqMs": {
+          "min": 15.76425,
+          "median": 16.102499,
+          "max": 26.299749,
+          "mean": 17.522057850000003,
+          "stddev": 2.8131509653508333
+        },
+        "syncMs": {
+          "min": 18.6,
+          "median": 19.45,
+          "max": 28,
+          "mean": 20.500000000000007,
+          "stddev": 2.545977219065403
+        }
+      }
+    }
+  }
+}

@@ -5,7 +5,8 @@
  * Computed entirely in an analytic single-pass shader with zero blur passes.
  */
 
-import { EffectDefinition, EffectRenderContext, ParamSchemaItem, hexToLinearRgb } from '../registry';
+import type { EffectDefinition, EffectRenderContext, ParamSchemaItem } from '../registry';
+import { hexToLinearRgb } from '../../gl/color';
 import { LightStreakParams } from '../../layers/types';
 import { createProgram } from '../../gl/shader';
 import { drawFullscreenQuad } from '../../gl/quad';
@@ -73,6 +74,40 @@ void main() {
   fragColor = vec4(outRgb, src.a);
 }
 `;
+
+/**
+ * Pure reference evaluation of streak intensity for testing and self-testing
+ */
+export function evaluateLightStreak(
+  uv: { u: number; v: number },
+  p1: { x?: number; y?: number; u?: number; v?: number },
+  p2: { x?: number; y?: number; u?: number; v?: number },
+  params: { width: number; softness: number; intensity: number },
+  aspect: number = 1.0
+): number {
+  const p1x = p1.x ?? p1.u ?? 0;
+  const p1y = p1.y ?? p1.v ?? 0;
+  const p2x = p2.x ?? p2.u ?? 0;
+  const p2y = p2.y ?? p2.v ?? 0;
+  const vx = p2x - p1x;
+  const vy = p2y - p1y;
+  const lenSq = vx * vx + vy * vy;
+  if (lenSq < 0.000001) return 0.0;
+
+  const t = Math.max(0.0, Math.min(1.0, ((uv.u - p1x) * vx + (uv.v - p1y) * vy) / lenSq));
+  const closestX = p1x + t * vx;
+  const closestY = p1y + t * vy;
+
+  const diffX = uv.u - closestX;
+  const diffY = (uv.v - closestY) * aspect;
+  const dist = Math.sqrt(diffX * diffX + diffY * diffY);
+
+  const sigma = Math.max(0.001, params.width * 0.5 + params.softness);
+  const profile = Math.exp(-(dist * dist) / (2.0 * sigma * sigma));
+  const taper = Math.sin(Math.PI * t);
+
+  return profile * taper * params.intensity;
+}
 
 export class LightStreakEffect implements EffectDefinition<LightStreakParams> {
   readonly id = 'light_streak';
