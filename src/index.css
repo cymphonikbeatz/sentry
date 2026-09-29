@@ -407,11 +407,15 @@ input[type="text"]:focus, input[type="number"]:focus,
 
 .brand-tag {
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
   background: var(--accent-dim);
+  border: 1px solid rgba(255, 138, 76, 0.3);
   color: var(--accent);
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  line-height: 12px;
 }
 
 .topbar-actions {
@@ -506,7 +510,7 @@ input[type="text"]:focus, input[type="number"]:focus,
   gap: 12px;
 }
 
-.image-status-pill {
+.image-status-badge {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -821,13 +825,13 @@ input[type="text"]:focus, input[type="number"]:focus,
   background-color: var(--bg-hover);
 }
 
-.preset-pill-grid {
+.preset-list {
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.preset-pill-btn {
+.preset-card-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -841,12 +845,12 @@ input[type="text"]:focus, input[type="number"]:focus,
   transition: border-color 0.1s, background-color 0.1s;
 }
 
-.preset-pill-btn:hover {
+.preset-card-btn:hover {
   border-color: var(--border-elevated);
   background-color: var(--bg-hover);
 }
 
-.preset-pill-btn.user-preset {
+.preset-card-btn.user-preset {
   border-left: 2px solid #38bdf8;
 }
 
@@ -926,10 +930,11 @@ input[type="text"]:focus, input[type="number"]:focus,
 .layers-counter {
   font-family: var(--font-mono);
   font-size: 10px;
+  font-weight: 600;
   background: var(--bg-control);
   border: 1px solid var(--border-color);
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 2px;
   color: var(--text-muted);
 }
 
@@ -1066,11 +1071,14 @@ input[type="text"]:focus, input[type="number"]:focus,
   gap: 3px;
   font-size: 9px;
   font-weight: 700;
+  letter-spacing: 0.5px;
   color: var(--text-muted);
   background: var(--bg-control);
+  border: 1px solid var(--border-color);
   padding: 1px 4px;
   border-radius: 2px;
   flex-shrink: 0;
+  line-height: 12px;
 }
 
 /* Inline Compact Layer Controls (Priority 1 Item 2: Prevents overflow!) */
@@ -1225,7 +1233,7 @@ input[type="text"]:focus, input[type="number"]:focus,
   color: var(--text-secondary);
 }
 
-.settings-value-pill {
+.settings-value-badge {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-primary);
@@ -1234,6 +1242,69 @@ input[type="text"]:focus, input[type="number"]:focus,
   padding: 1px 6px;
   border-radius: var(--radius-sm);
   font-variant-numeric: tabular-nums;
+}
+
+/* Settings Sections & Segmented Blend Space Control */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background-color: var(--bg-panel-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.settings-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-secondary);
+}
+
+.settings-section-desc {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+  margin-bottom: 2px;
+}
+
+.blend-space-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background-color: var(--bg-control);
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.blend-space-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.blend-space-btn:hover:not(.active) {
+  color: var(--text-primary);
+  background-color: var(--bg-hover);
+}
+
+.blend-space-btn.active {
+  color: var(--accent);
+  background-color: var(--bg-selected);
+  border-color: var(--border-elevated);
+  font-weight: 600;
 }
 
 .color-picker-wrap {

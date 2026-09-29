@@ -171,7 +171,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       <div className="topbar-center">
         {imageLoaded && imageDimensions ? (
-          <div className="image-status-pill">
+          <div className="image-status-badge">
             <span className="dot" />
             <ImageIcon size={12} />
             <span>
@@ -250,19 +250,19 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
         </div>
 
-        {/* Dev Tools: GPU Self-Test & Context Loss Simulation */}
-        <div className="dev-tools-group">
-          <button
-            className="topbar-btn dev-btn"
-            onClick={handleRunSelfTest}
-            disabled={isRunningTest}
-            title="GPU Self-Test: verifies all 6 blend modes against TypeScript reference math"
-          >
-            <FlaskConical size={13} style={{ color: 'var(--accent)' }} />
-            <span>{isRunningTest ? 'Testing...' : 'Self-Test'}</span>
-          </button>
+        {/* Dev Tools: GPU Self-Test & Context Loss Simulation (DEV ONLY) */}
+        {import.meta.env.DEV && (
+          <div className="dev-tools-group">
+            <button
+              className="topbar-btn dev-btn"
+              onClick={handleRunSelfTest}
+              disabled={isRunningTest}
+              title="GPU Self-Test: verifies all 6 blend modes against TypeScript reference math"
+            >
+              <FlaskConical size={13} style={{ color: 'var(--accent)' }} />
+              <span>{isRunningTest ? 'Testing...' : 'Self-Test'}</span>
+            </button>
 
-          {import.meta.env.DEV && (
             <button
               className="topbar-btn dev-btn"
               onClick={handleSimulateContextLoss}
@@ -272,8 +272,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               <Flame size={13} style={{ color: '#f59e0b' }} />
               <span>{contextLossTesting ? 'Losing...' : 'Test Loss'}</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         <button
           className="topbar-btn"

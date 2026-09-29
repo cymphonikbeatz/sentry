@@ -64,7 +64,7 @@ export const SettingsPanel: React.FC = () => {
           <div key={param.key} className="settings-control-group">
             <div className="settings-control-header">
               <label className="settings-label">{param.label}</label>
-              <span className="settings-value-pill">
+              <span className="settings-value-badge">
                 {formatSliderDisplayValue(param, val)}
               </span>
             </div>
@@ -230,9 +230,13 @@ export const SettingsPanel: React.FC = () => {
       <div className="settings-content">
         {/* Project Blend Space Setting */}
         <div className="settings-section">
-          <label className="settings-section-title">Compositor Color Space</label>
+          <label className="settings-section-title">Layer Blend Space</label>
+          <div className="settings-section-desc">
+            Defines blend mode equation space (Perceptual sRGB vs. Linear Light)
+          </div>
           <div className="blend-space-toggle">
             <button
+              type="button"
               className={`blend-space-btn ${blendSpace === 'perceptual' ? 'active' : ''}`}
               onClick={() => layerStore.setBlendSpace('perceptual')}
               title="Perceptual: encodes to sRGB before blending (matches Photoshop)"
@@ -240,11 +244,12 @@ export const SettingsPanel: React.FC = () => {
               Perceptual (sRGB)
             </button>
             <button
+              type="button"
               className={`blend-space-btn ${blendSpace === 'linear' ? 'active' : ''}`}
               onClick={() => layerStore.setBlendSpace('linear')}
               title="Linear: blends directly in physical linear light"
             >
-              Linear
+              Linear (Physical)
             </button>
           </div>
         </div>

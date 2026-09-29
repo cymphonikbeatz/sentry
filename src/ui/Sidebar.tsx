@@ -181,11 +181,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Wand2 size={12} style={{ color: 'var(--accent)' }} />
                 <span>Halation Looks (Built-in)</span>
               </div>
-              <div className="preset-pill-grid">
+              <div className="preset-list">
                 {HALATION_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
-                    className="preset-pill-btn"
+                    className="preset-card-btn"
                     onClick={() => layerStore.applyPreset(preset)}
                     title={preset.description}
                   >
@@ -226,11 +226,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="preset-pill-grid">
+                <div className="preset-list">
                   {userPresets.map((preset) => (
                     <button
                       key={preset.id}
-                      className="preset-pill-btn user-preset"
+                      className="preset-card-btn user-preset"
                       onClick={() => layerStore.applyPreset(preset)}
                       title={preset.description}
                     >
