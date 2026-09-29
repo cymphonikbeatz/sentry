@@ -6,6 +6,8 @@ import { compositor } from '../layers/compositor';
 import { createTextureFromSource } from '../gl';
 import { LineSegment } from '../layers/types';
 
+import { formatSliderDisplayValue } from './format';
+
 export const SettingsPanel: React.FC = () => {
   const activeLayerId = useLayerStore((s) => s.activeLayerId);
   const layers = useLayerStore((s) => s.layers);
@@ -63,7 +65,7 @@ export const SettingsPanel: React.FC = () => {
             <div className="settings-control-header">
               <label className="settings-label">{param.label}</label>
               <span className="settings-value-pill">
-                {val.toFixed(2)} {param.unit || ''}
+                {formatSliderDisplayValue(param, val)}
               </span>
             </div>
             <input
