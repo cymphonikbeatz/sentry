@@ -108,4 +108,37 @@ describe('SettingsPanel Component Tests (Tasks 2, 4, 5, 9)', () => {
     const badge = container.querySelector('.settings-value-badge');
     expect(badge?.textContent).toBe('(0.50, 0.50)');
   });
+
+  it('renders interactive Curves spline editor with channel switching and control points (Task 10: Curves)', () => {
+    layerStore.addEffectLayer('curves');
+    const { getByTestId } = render(<SettingsPanel />);
+
+    const editor = getByTestId('curves-editor');
+    expect(editor).not.toBeNull();
+
+    // Verify channel tabs
+    const redBtn = getByTestId('curves-channel-red');
+    expect(redBtn).not.toBeNull();
+    fireEvent.click(redBtn);
+
+    // Verify SVG and initial endpoints (x=0, x=1)
+    const svg = getByTestId('curves-svg');
+    expect(svg).not.toBeNull();
+    const p0 = getByTestId('curve-point-red-0');
+    const p1 = getByTestId('curve-point-red-1');
+    expect(p0).not.toBeNull();
+    expect(p1).not.toBeNull();
+
+    // Reset channel button
+    const resetBtn = getByTestId('curves-reset-channel');
+    expect(resetBtn).not.toBeNull();
+    fireEvent.click(resetBtn);
+
+    const curvesParams = layerStore.getState().layers[1].params as any;
+    expect(curvesParams.red).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+    ]);
+  });
 });
+
