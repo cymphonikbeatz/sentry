@@ -283,6 +283,7 @@ export function updateParams<P extends LayerParams>(
   return {
     ...state,
     layers: nextLayers,
+    activeLayerId: id,
   };
 }
 

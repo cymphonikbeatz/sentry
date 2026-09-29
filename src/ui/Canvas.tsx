@@ -62,6 +62,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     lastRenderDurationMs: 0,
     proxyResolution: { width: 0, height: 0 },
     prefixCacheHit: false,
+    renderedLayerIds: [],
+    skippedLayerIds: [],
     timingMethod: 'gl.finish + 1px readPixels',
   });
   const [hasImage, setHasImage] = useState<boolean>(false);
@@ -170,6 +172,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
    * Schedules exactly one render frame on the next animation tick.
    */
   const markDirty = useCallback(() => {
+    if ((window as unknown as { __PAUSE_CANVAS_RAF__?: boolean }).__PAUSE_CANVAS_RAF__) return;
     if (isDirtyRef.current) return;
     isDirtyRef.current = true;
 
