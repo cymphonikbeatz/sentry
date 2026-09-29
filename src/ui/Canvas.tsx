@@ -8,9 +8,10 @@ import {
 } from '../gl';
 import { runGpuSelfTest } from '../gl/selfTest';
 import { compositor, CompositorDiagnostics } from '../layers/compositor';
-import { useLayerStore, layerStore } from '../layers/store';
+import { useLayerStore, layerStore, useEditingMaskLayerId, useMaskBrushSettings } from '../layers/store';
 import { LineSegment } from '../layers/types';
-import { imageToScreenCoords, screenToImageCoords } from '../layers/coordinates';
+import { imageToScreenCoords, screenToImageCoords, calculateAspectFit } from '../layers/coordinates';
+import { paintStrokeSegment } from '../layers/mask';
 import { LineHandleDragController } from './lineHandleDrag';
 import { HALATION_PRESETS } from '../presets';
 import {
@@ -541,6 +542,33 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
   const effectiveZoom = isFit ? 1.0 : zoom;
 
+  const editingMaskLayerId = useEditingMaskLayerId();
+  const maskBrushSettings = useMaskBrushSettings();
+  const isEditingMask = Boolean(
+    editingMaskLayerId && activeLayer && editingMaskLayerId === activeLayer.id && activeLayer.mask
+  );
+  const isPaintingMaskRef = useRef<boolean>(false);
+  const lastMaskPointRef = useRef<{ x: number; y: number } | null>(null);
+  const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; visible: boolean }>({
+    x: 0,
+    y: 0,
+    visible: false,
+  });
+
+  let maskScreenRadius = 20;
+  if (imageDimensions && containerDimensions.width > 0 && containerDimensions.height > 0) {
+    const bounds = {
+      containerWidth: containerDimensions.width,
+      containerHeight: containerDimensions.height,
+      imageWidth: imageDimensions.width,
+      imageHeight: imageDimensions.height,
+      zoom: effectiveZoom,
+    };
+    const fitRect = calculateAspectFit(bounds);
+    const scale = fitRect.width / imageDimensions.width;
+    maskScreenRadius = Math.max(2, (maskBrushSettings.size / 2) * scale);
+  }
+
   let p1Screen = { x: 0, y: 0 };
   let p2Screen = { x: 0, y: 0 };
   if (
@@ -705,9 +733,115 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     dragControllerRef.current.onLostPointerCapture();
   };
 
+  const handleMaskPointerDown = (e: React.PointerEvent) => {
+    if (!isEditingMask || !activeLayer?.mask || !imageDimensions || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const screenX = e.clientX - rect.left;
+    const screenY = e.clientY - rect.top;
+    const bounds = {
+      containerWidth: containerDimensions.width,
+      containerHeight: containerDimensions.height,
+      imageWidth: imageDimensions.width,
+      imageHeight: imageDimensions.height,
+      zoom: effectiveZoom,
+    };
+    const { u, v } = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
+    if (u < 0 || u > 1 || v < 0 || v > 1) return;
+
+    try {
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    } catch {}
+
+    layerStore.beginTransaction();
+    isPaintingMaskRef.current = true;
+
+    const mask = activeLayer.mask;
+    const imgX = Math.round(u * mask.width);
+    const imgY = Math.round(v * mask.height);
+    lastMaskPointRef.current = { x: imgX, y: imgY };
+
+    const isReveal = maskBrushSettings.mode === 'reveal' ? !e.altKey : e.altKey;
+    paintStrokeSegment(
+      mask,
+      imgX,
+      imgY,
+      imgX,
+      imgY,
+      maskBrushSettings.size,
+      maskBrushSettings.hardness,
+      maskBrushSettings.flow,
+      isReveal
+    );
+    layerStore.setLayerMask(activeLayer.id, { ...mask, data: new Uint8Array(mask.data) });
+    markDirty();
+  };
+
+  const handleMaskPointerMove = (e: React.PointerEvent) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const screenX = e.clientX - rect.left;
+    const screenY = e.clientY - rect.top;
+
+    if (isEditingMask) {
+      setBrushCursor({ x: screenX, y: screenY, visible: true });
+    }
+
+    if (!isPaintingMaskRef.current || !activeLayer?.mask || !lastMaskPointRef.current || !imageDimensions) {
+      return;
+    }
+
+    const bounds = {
+      containerWidth: containerDimensions.width,
+      containerHeight: containerDimensions.height,
+      imageWidth: imageDimensions.width,
+      imageHeight: imageDimensions.height,
+      zoom: effectiveZoom,
+    };
+    const { u, v } = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
+    const mask = activeLayer.mask;
+    const currX = Math.round(u * mask.width);
+    const currY = Math.round(v * mask.height);
+
+    const isReveal = maskBrushSettings.mode === 'reveal' ? !e.altKey : e.altKey;
+    paintStrokeSegment(
+      mask,
+      lastMaskPointRef.current.x,
+      lastMaskPointRef.current.y,
+      currX,
+      currY,
+      maskBrushSettings.size,
+      maskBrushSettings.hardness,
+      maskBrushSettings.flow,
+      isReveal
+    );
+    lastMaskPointRef.current = { x: currX, y: currY };
+    layerStore.setLayerMask(activeLayer.id, { ...mask, data: new Uint8Array(mask.data) });
+    markDirty();
+  };
+
+  const handleMaskPointerEnd = (e?: React.PointerEvent) => {
+    if (isPaintingMaskRef.current) {
+      isPaintingMaskRef.current = false;
+      lastMaskPointRef.current = null;
+      if (e) {
+        try {
+          (e.currentTarget as Element).releasePointerCapture(e.pointerId);
+        } catch {}
+      }
+      layerStore.commit();
+      markDirty();
+    }
+  };
+
   useEffect(() => {
     const handleBlur = () => {
       dragControllerRef.current.onWindowBlur();
+      if (isPaintingMaskRef.current) {
+        isPaintingMaskRef.current = false;
+        lastMaskPointRef.current = null;
+        layerStore.commit();
+        markDirty();
+      }
     };
     window.addEventListener('blur', handleBlur);
     return () => {
@@ -787,6 +921,60 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             onPointerCancel={handlePointerCancel}
             onLostPointerCapture={handleLostPointerCapture}
           />
+        </svg>
+      )}
+
+      {/* On-Canvas Mask Painting & Brush Cursor Overlay */}
+      {isEditingMask && hasImage && imageDimensions && containerDimensions.width > 0 && (
+        <svg
+          className="canvas-mask-overlay"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: lineParam ? 'none' : 'auto',
+            cursor: 'none',
+            zIndex: 7,
+          }}
+          onPointerDown={handleMaskPointerDown}
+          onPointerMove={handleMaskPointerMove}
+          onPointerUp={handleMaskPointerEnd}
+          onPointerCancel={handleMaskPointerEnd}
+          onLostPointerCapture={handleMaskPointerEnd}
+          onPointerLeave={() => setBrushCursor((prev) => ({ ...prev, visible: false }))}
+        >
+          {brushCursor.visible && (
+            <g transform={`translate(${brushCursor.x}, ${brushCursor.y})`}>
+              <circle
+                r={maskScreenRadius}
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth={1.5}
+                strokeDasharray="3 3"
+                opacity={0.9}
+              />
+              <circle
+                r={maskScreenRadius}
+                fill="none"
+                stroke="#000000"
+                strokeWidth={1}
+                strokeDasharray="3 3"
+                strokeDashoffset={3}
+                opacity={0.6}
+              />
+              {maskBrushSettings.hardness < 0.98 && (
+                <circle
+                  r={maskScreenRadius * maskBrushSettings.hardness}
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth={1}
+                  opacity={0.6}
+                />
+              )}
+            </g>
+          )}
         </svg>
       )}
 

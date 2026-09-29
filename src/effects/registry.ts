@@ -21,6 +21,14 @@ import { VignetteEffect } from './light/vignette';
 import { GrainEffect } from './texture/grain';
 import { LightStreakEffect } from './light/lightStreak';
 import { ImageLayerEffect } from './composite/imageLayer';
+import { CurvesEffect } from './tone/curves';
+import { HslEffect } from './tone/hsl';
+import { WhiteBalanceEffect } from './tone/whiteBalance';
+import { GaussianBlurEffect } from './focus/gaussianBlur';
+import { SharpenEffect } from './focus/sharpen';
+import { DustAndScratchesEffect } from './texture/dustAndScratches';
+import { LightLeaksEffect } from './light/lightLeaks';
+import { PaperTextureEffect } from './texture/paperTexture';
 
 export type EffectCategory =
   | 'TONE'
@@ -111,7 +119,7 @@ export interface EffectDefinition<P extends LayerParams = LayerParams> {
   readonly description: string;
   readonly defaultParams: P;
   readonly paramSchema: readonly ParamSchemaItem[];
-  init(gl: WebGL2RenderingContext): void;
+  init?(gl: WebGL2RenderingContext): void;
   render(context: EffectRenderContext, params: P): void;
   dispose(): void;
 }
@@ -298,6 +306,14 @@ export const effectRegistry: Record<string, EffectDefinition<any>> = {
   light_streak: new LightStreakEffect(),
   image_layer: new ImageLayerEffect(),
   solid_color: new SolidColorEffect(),
+  curves: new CurvesEffect(),
+  hsl: new HslEffect(),
+  white_balance: new WhiteBalanceEffect(),
+  gaussian_blur: new GaussianBlurEffect(),
+  sharpen: new SharpenEffect(),
+  dust_and_scratches: new DustAndScratchesEffect(),
+  light_leaks: new LightLeaksEffect(),
+  paper_texture: new PaperTextureEffect(),
 };
 
 export function getEffect(id: string): EffectDefinition<any> | undefined {

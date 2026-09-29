@@ -64,4 +64,49 @@ describe('Image Layer Operations (Task 3)', () => {
     expect(state.layers.length).toBe(1);
     expect(state.layers[0].id).toBe(bgId);
   });
+
+  it('supports multiple simultaneous Image Layers with independent params (Task 2)', () => {
+    let state = createInitialStack();
+    const layer1 = createImageLayer('Texture A', 'asset-a');
+    const layer2 = createImageLayer('Texture B', 'asset-b');
+
+    state = addLayer(state, layer1);
+    state = addLayer(state, layer2);
+
+    expect(state.layers.length).toBe(3);
+    expect(state.layers[1].id).toBe(layer1.id);
+    expect(state.layers[2].id).toBe(layer2.id);
+
+    // Each layer has independent params
+    state = updateParams(state, layer1.id, {
+      kind: 'image_layer',
+      scale: 1.2,
+      offsetX: 0.1,
+      offsetY: 0.0,
+      rotation: 0,
+      fit: 'cover',
+      imageAssetId: 'asset-a',
+    });
+
+    state = updateParams(state, layer2.id, {
+      kind: 'image_layer',
+      scale: 0.8,
+      offsetX: -0.2,
+      offsetY: 0.1,
+      rotation: 90,
+      fit: 'cover',
+      imageAssetId: 'asset-b',
+    });
+
+    expect((state.layers[1].params as any).scale).toBe(1.2);
+    expect((state.layers[2].params as any).scale).toBe(0.8);
+    expect((state.layers[2].params as any).rotation).toBe(90);
+
+    // Removing layer 1 leaves layer 2 intact
+    state = removeLayer(state, layer1.id);
+    expect(state.layers.length).toBe(2);
+    expect(state.layers[1].id).toBe(layer2.id);
+    expect((state.layers[1].params as any).imageAssetId).toBe('asset-b');
+  });
 });
+

@@ -27,6 +27,9 @@ in vec2 v_texCoord;
 
 uniform sampler2D u_backdrop; // Current accumulation (linear light)
 uniform sampler2D u_source;   // Active layer output (linear light)
+uniform sampler2D u_mask;     // Optional layer mask (R8 single-channel)
+uniform bool u_hasMask;
+uniform bool u_maskInverted;
 uniform float u_opacity;     // 0.0 .. 1.0
 uniform int u_blendMode;     // 0: Normal, 1: Multiply, 2: Screen, 3: Overlay, 4: Lighten, 5: Soft Light
 uniform int u_blendSpace;    // 0: Perceptual (sRGB), 1: Linear
@@ -107,19 +110,26 @@ void main() {
   vec3 B_lin = B_raw.rgb;
   vec3 S_lin = S_raw.rgb;
 
+  float maskFactor = 1.0;
+  if (u_hasMask) {
+    float m = texture(u_mask, v_texCoord).r;
+    maskFactor = u_maskInverted ? (1.0 - m) : m;
+  }
+  float effectiveOpacity = clamp(u_opacity * maskFactor, 0.0, 1.0);
+
   if (u_blendSpace == 0) {
     // Perceptual space: convert to sRGB [0, 1], blend, interpolate opacity, convert to linear
     vec3 B_srgb = clamp(linearToSrgb(B_lin), 0.0, 1.0);
     vec3 S_srgb = clamp(linearToSrgb(S_lin), 0.0, 1.0);
 
     vec3 blended_srgb = applyBlend(u_blendMode, B_srgb, S_srgb);
-    vec3 mixed_srgb = mix(B_srgb, blended_srgb, u_opacity);
+    vec3 mixed_srgb = mix(B_srgb, blended_srgb, effectiveOpacity);
 
     fragColor = vec4(srgbToLinear(mixed_srgb), 1.0);
   } else {
     // Linear space: blend directly in linear light, values may exceed 1.0 (unclamped HDR)
     vec3 blended_lin = applyBlend(u_blendMode, B_lin, S_lin);
-    vec3 mixed_lin = mix(B_lin, blended_lin, u_opacity);
+    vec3 mixed_lin = mix(B_lin, blended_lin, effectiveOpacity);
 
     fragColor = vec4(mixed_lin, 1.0);
   }
@@ -152,6 +162,9 @@ export class BlendRenderer {
   // Cached uniform locations
   private uBackdropLoc: WebGLUniformLocation | null;
   private uSourceLoc: WebGLUniformLocation | null;
+  private uMaskLoc: WebGLUniformLocation | null;
+  private uHasMaskLoc: WebGLUniformLocation | null;
+  private uMaskInvertedLoc: WebGLUniformLocation | null;
   private uOpacityLoc: WebGLUniformLocation | null;
   private uBlendModeLoc: WebGLUniformLocation | null;
   private uBlendSpaceLoc: WebGLUniformLocation | null;
@@ -161,6 +174,9 @@ export class BlendRenderer {
     this.program = createProgram(gl, BLEND_VS, BLEND_FS);
     this.uBackdropLoc = gl.getUniformLocation(this.program, 'u_backdrop');
     this.uSourceLoc = gl.getUniformLocation(this.program, 'u_source');
+    this.uMaskLoc = gl.getUniformLocation(this.program, 'u_mask');
+    this.uHasMaskLoc = gl.getUniformLocation(this.program, 'u_hasMask');
+    this.uMaskInvertedLoc = gl.getUniformLocation(this.program, 'u_maskInverted');
     this.uOpacityLoc = gl.getUniformLocation(this.program, 'u_opacity');
     this.uBlendModeLoc = gl.getUniformLocation(this.program, 'u_blendMode');
     this.uBlendSpaceLoc = gl.getUniformLocation(this.program, 'u_blendSpace');
@@ -175,7 +191,9 @@ export class BlendRenderer {
     height: number,
     opacity: number,
     blendMode: BlendMode,
-    blendSpace: BlendSpace
+    blendSpace: BlendSpace,
+    maskTexture: WebGLTexture | null = null,
+    maskInverted: boolean = false
   ): void {
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, targetFramebuffer);
@@ -193,6 +211,17 @@ export class BlendRenderer {
     gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
     if (this.uSourceLoc !== null) {
       gl.uniform1i(this.uSourceLoc, 1);
+    }
+
+    if (maskTexture && this.uMaskLoc !== null) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, maskTexture);
+      gl.uniform1i(this.uMaskLoc, 2);
+      if (this.uHasMaskLoc) gl.uniform1i(this.uHasMaskLoc, 1);
+      if (this.uMaskInvertedLoc) gl.uniform1i(this.uMaskInvertedLoc, maskInverted ? 1 : 0);
+    } else {
+      if (this.uHasMaskLoc) gl.uniform1i(this.uHasMaskLoc, 0);
+      if (this.uMaskInvertedLoc) gl.uniform1i(this.uMaskInvertedLoc, 0);
     }
 
     if (this.uOpacityLoc !== null) {
@@ -214,3 +243,4 @@ export class BlendRenderer {
     this.gl.deleteProgram(this.program);
   }
 }
+

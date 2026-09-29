@@ -13,7 +13,15 @@ import {
   BlendSpace,
   Layer,
   LayerParams,
+  LayerMask,
 } from './types';
+
+export interface MaskBrushSettings {
+  size: number;
+  hardness: number;
+  flow: number;
+  mode: 'reveal' | 'hide';
+}
 import {
   addLayer,
   removeLayer,
@@ -28,6 +36,10 @@ import {
   generateId,
   replaceNonBackgroundLayers,
   renameLayer,
+  setLayerMask,
+  removeLayerMask,
+  toggleLayerMaskEnabled,
+  toggleLayerMaskInverted,
 } from './ops';
 import { LayerHistoryManager } from './history';
 import { getEffect } from '../effects/registry';
@@ -92,13 +104,27 @@ export class LayerStore {
   /**
    * Adds an effect layer to the stack.
    */
-  addEffectLayer(effectId: string): void {
+  addEffectLayer(effectId: string): Layer | undefined {
     const effectDef = getEffect(effectId);
-    if (!effectDef) return;
+    if (!effectDef) return undefined;
 
     const count = this.history.current.layers.filter((l) => l.effectId === effectId).length + 1;
-    const defaultBlend = effectId === 'solid_color' ? 'Multiply' : effectId === 'bloom' || effectId === 'image_layer' ? 'Screen' : 'Normal';
-    const defaultOpacity = effectId === 'image_layer' ? 0.55 : 1.0;
+    let defaultBlend: BlendMode = 'Normal';
+    let defaultOpacity = 1.0;
+    if (effectId === 'solid_color' || effectId === 'paper_texture') {
+      defaultBlend = 'Multiply';
+      if (effectId === 'paper_texture') defaultOpacity = 0.6;
+    } else if (
+      effectId === 'bloom' ||
+      effectId === 'image_layer' ||
+      effectId === 'light_leaks' ||
+      effectId === 'dust_and_scratches'
+    ) {
+      defaultBlend = 'Screen';
+      if (effectId === 'image_layer') defaultOpacity = 0.55;
+      if (effectId === 'light_leaks') defaultOpacity = 0.85;
+      if (effectId === 'dust_and_scratches') defaultOpacity = 0.8;
+    }
 
     const newLayer: Layer = {
       id: generateId(),
@@ -116,6 +142,7 @@ export class LayerStore {
     const next = addLayer(this.history.current, newLayer);
     this.history.push(next);
     this.notify();
+    return newLayer;
   }
 
   /**
@@ -272,6 +299,69 @@ export class LayerStore {
     }
   }
 
+  private editingMaskLayerId: string | null = null;
+  private brushSettings: MaskBrushSettings = {
+    size: 80,
+    hardness: 0.8,
+    flow: 1.0,
+    mode: 'hide',
+  };
+
+  get currentEditingMaskLayerId(): string | null {
+    return this.editingMaskLayerId;
+  }
+
+  setEditingMaskLayerId(id: string | null): void {
+    if (this.editingMaskLayerId !== id) {
+      this.editingMaskLayerId = id;
+      this.notify(false);
+    }
+  }
+
+  getBrushSettings(): MaskBrushSettings {
+    return this.brushSettings;
+  }
+
+  setBrushSettings(settings: Partial<MaskBrushSettings>): void {
+    this.brushSettings = { ...this.brushSettings, ...settings };
+    this.notify(false);
+  }
+
+  setLayerMask(id: string, mask: LayerMask): void {
+    const next = setLayerMask(this.history.current, id, mask);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  removeLayerMask(id: string): void {
+    const next = removeLayerMask(this.history.current, id);
+    if (next !== this.history.current) {
+      if (this.editingMaskLayerId === id) {
+        this.editingMaskLayerId = null;
+      }
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  toggleLayerMaskEnabled(id: string): void {
+    const next = toggleLayerMaskEnabled(this.history.current, id);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  toggleLayerMaskInverted(id: string): void {
+    const next = toggleLayerMaskInverted(this.history.current, id);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
   get isComparingOriginal(): boolean {
     return this.priorVisibilityMap !== null;
   }
@@ -369,5 +459,19 @@ export function useLayerStore<T = LayerStackState>(
   return useSyncExternalStore(
     (callback) => layerStore.subscribe(callback),
     () => selector(layerStore.getState())
+  );
+}
+
+export function useEditingMaskLayerId(): string | null {
+  return useSyncExternalStore(
+    (callback) => layerStore.subscribe(callback),
+    () => layerStore.currentEditingMaskLayerId
+  );
+}
+
+export function useMaskBrushSettings(): MaskBrushSettings {
+  return useSyncExternalStore(
+    (callback) => layerStore.subscribe(callback),
+    () => layerStore.getBrushSettings()
   );
 }

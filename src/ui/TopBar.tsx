@@ -134,7 +134,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="brand">
           <div className="brand-icon">S</div>
           <span>Sentry</span>
-          <span className="brand-tag">Phase 3</span>
+          <span className="brand-tag">Phase 4</span>
         </div>
 
         <div className="topbar-actions">

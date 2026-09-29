@@ -8,7 +8,7 @@
  * - Effects can be reordered, duplicated, removed, or have params updated.
  */
 
-import { Layer, LayerStackState, LayerParams, BlendMode, BlendSpace } from './types';
+import { Layer, LayerStackState, LayerParams, BlendMode, BlendSpace, LayerMask } from './types';
 
 /**
  * Generate a stable UUID
@@ -408,6 +408,123 @@ export function renameLayer(
   const updatedLayer: Layer = {
     ...state.layers[index],
     name: trimmed,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Attaches or updates a mask on a layer.
+ */
+export function setLayerMask(
+  state: LayerStackState,
+  id: string,
+  mask: LayerMask
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1) return state;
+
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    mask,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Removes a mask from a layer.
+ */
+export function removeLayerMask(
+  state: LayerStackState,
+  id: string
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || state.layers[index].mask === null) return state;
+
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    mask: null,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Toggles mask enabled / disabled state without deleting it.
+ */
+export function toggleLayerMaskEnabled(
+  state: LayerStackState,
+  id: string
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || !state.layers[index].mask) return state;
+
+  const currentMask = state.layers[index].mask!;
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    mask: {
+      ...currentMask,
+      enabled: !currentMask.enabled,
+    },
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Toggles mask inversion (black <-> white polarity).
+ */
+export function toggleLayerMaskInverted(
+  state: LayerStackState,
+  id: string
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || !state.layers[index].mask) return state;
+
+  const currentMask = state.layers[index].mask!;
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    mask: {
+      ...currentMask,
+      inverted: !currentMask.inverted,
+    },
   };
 
   const nextLayers = [

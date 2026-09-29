@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
+import { render, fireEvent } from '@testing-library/react';
 import { LayersPanel } from '../LayersPanel';
 import { layerStore } from '../../layers/store';
 
@@ -110,5 +109,43 @@ describe('LayersPanel Component - Layer Name & Rename Regression Tests (Task 0a)
 
     // Store should remain untouched
     expect(layerStore.getState().layers[0].name).toBe(originalName);
+  });
+
+  it('renders dual thumbnail when layer has a mask and supports toggle/invert', () => {
+    // Add effect layer and attach a mask
+    layerStore.addEffectLayer('exposure');
+    const state = layerStore.getState();
+    const effectLayer = state.layers.find((l) => l.effectId === 'exposure')!;
+    
+    // Add mask to this layer
+    const mask = {
+      id: 'test-mask-1',
+      width: 64,
+      height: 64,
+      data: new Uint8Array(64 * 64).fill(255),
+      enabled: true,
+      inverted: false,
+    };
+    layerStore.setLayerMask(effectLayer.id, mask);
+
+    const { container } = render(<LayersPanel />);
+
+    // Check layer thumbnail and mask thumbnail exist
+    const layerThumb = container.querySelector(`[data-testid="layer-thumb-${effectLayer.id}"]`);
+    const maskThumb = container.querySelector(`[data-testid="mask-thumb-${effectLayer.id}"]`);
+    expect(layerThumb).not.toBeNull();
+    expect(maskThumb).not.toBeNull();
+
+    // Invert mask
+    const invertBtn = container.querySelector(`[data-testid="mask-invert-${effectLayer.id}"]`);
+    expect(invertBtn).not.toBeNull();
+    fireEvent.click(invertBtn!);
+    expect(layerStore.getState().layers.find((l) => l.id === effectLayer.id)?.mask?.inverted).toBe(true);
+
+    // Toggle mask enabled/disabled
+    const toggleBtn = container.querySelector(`[data-testid="mask-toggle-${effectLayer.id}"]`);
+    expect(toggleBtn).not.toBeNull();
+    fireEvent.click(toggleBtn!);
+    expect(layerStore.getState().layers.find((l) => l.id === effectLayer.id)?.mask?.enabled).toBe(false);
   });
 });

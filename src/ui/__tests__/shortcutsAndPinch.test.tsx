@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
-import React from 'react';
+import { render } from '@testing-library/react';
 import { Canvas } from '../Canvas';
 import { layerStore } from '../../layers/store';
 
@@ -17,7 +16,7 @@ describe('Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom', 
     layerStore.addEffectLayer('exposure');
     layerStore.addEffectLayer('solid_color');
 
-    const { container } = render(
+    render(
       <Canvas
         openFileDialogTrigger={0}
         onImageDimensionsChange={vi.fn()}

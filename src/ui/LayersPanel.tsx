@@ -12,9 +12,14 @@ import {
   Image as ImageIcon,
   Lock,
   Layers as LayersIcon,
+  SquareDot,
+  RotateCcw,
 } from 'lucide-react';
-import { useLayerStore, layerStore } from '../layers/store';
+import { useLayerStore, layerStore, useEditingMaskLayerId } from '../layers/store';
 import { BlendMode } from '../layers/types';
+import { MaskThumbnail } from './MaskThumbnail';
+import { createEmptyMask } from '../layers/mask';
+import { compositor } from '../layers/compositor';
 
 export const BLEND_MODES: BlendMode[] = [
   'Normal',
@@ -29,6 +34,7 @@ export const LayersPanel: React.FC = () => {
   const layers = useLayerStore((s) => s.layers);
   const activeLayerId = useLayerStore((s) => s.activeLayerId);
   const isComparing = useLayerStore(() => layerStore.isComparingOriginal);
+  const editingMaskLayerId = useEditingMaskLayerId();
 
   // Inline rename state
   const [editingLayerId, setEditingLayerId] = useState<string | null>(null);
@@ -157,8 +163,64 @@ export const LayersPanel: React.FC = () => {
                   {layer.visible ? <Eye size={13} /> : <EyeOff size={13} />}
                 </button>
 
-                <div className="layer-type-badge">
-                  {getLayerIcon(layer.effectId, layer.type)}
+                <div className="layer-thumbnails-group">
+                  <div
+                    className={`layer-type-badge ${isSelected && !editingMaskLayerId ? 'active-target' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelectLayer(layer.id);
+                      layerStore.setEditingMaskLayerId(null);
+                    }}
+                    title="Layer content (click to edit)"
+                    data-testid={`layer-thumb-${layer.id}`}
+                  >
+                    {getLayerIcon(layer.effectId, layer.type)}
+                  </div>
+
+                  {layer.mask && (
+                    <div className="layer-mask-thumb-group">
+                      <div
+                        className={`mask-thumb-box ${isSelected && editingMaskLayerId === layer.id ? 'active-target' : ''} ${
+                          !layer.mask.enabled ? 'disabled' : ''
+                        }`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectLayer(layer.id);
+                          layerStore.setEditingMaskLayerId(layer.id);
+                        }}
+                        title={`Layer mask (${layer.mask.enabled ? (layer.mask.inverted ? 'inverted' : 'normal') : 'disabled'}). Click to paint mask.`}
+                        data-testid={`mask-thumb-${layer.id}`}
+                      >
+                        <MaskThumbnail mask={layer.mask} />
+                        {!layer.mask.enabled && <div className="mask-disabled-strike" />}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="mask-mini-action-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          layerStore.toggleLayerMaskInverted(layer.id);
+                        }}
+                        title="Invert mask"
+                        data-testid={`mask-invert-${layer.id}`}
+                      >
+                        <RotateCcw size={9} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`mask-mini-action-btn ${!layer.mask.enabled ? 'disabled' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          layerStore.toggleLayerMaskEnabled(layer.id);
+                        }}
+                        title={layer.mask.enabled ? 'Disable mask' : 'Enable mask'}
+                        data-testid={`mask-toggle-${layer.id}`}
+                      >
+                        {layer.mask.enabled ? <Eye size={9} /> : <EyeOff size={9} />}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="layer-name-container">
@@ -283,6 +345,25 @@ export const LayersPanel: React.FC = () => {
                   data-testid="footer-move-down"
                 >
                   <ChevronDown size={12} />
+                </button>
+                <button
+                  className="footer-action-btn"
+                  disabled={!activeLayerId || !layers.find((l) => l.id === activeLayerId) || !!layers.find((l) => l.id === activeLayerId)?.mask}
+                  onClick={() => {
+                    if (!activeLayerId) return;
+                    const l = layers.find((layer) => layer.id === activeLayerId);
+                    if (!l || l.mask) return;
+                    const dims = compositor.baseDimensions;
+                    const w = dims.width > 0 ? dims.width : 2048;
+                    const h = dims.height > 0 ? dims.height : 2048;
+                    const mask = createEmptyMask(w, h, 255);
+                    layerStore.setLayerMask(l.id, mask);
+                    layerStore.setEditingMaskLayerId(l.id);
+                  }}
+                  title="Add Layer Mask to Selected Layer"
+                  data-testid="footer-add-mask"
+                >
+                  <SquareDot size={12} />
                 </button>
                 <button
                   className="footer-action-btn"

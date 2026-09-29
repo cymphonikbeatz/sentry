@@ -13,7 +13,8 @@
  * - Live dev counters for GPU resources and call tracking
  */
 
-import { LayerStackState, Layer } from './types';
+import { LayerStackState, Layer, LayerMask } from './types';
+import { downsampleMask } from './mask';
 import { RenderTargetPool } from '../gl/renderTargetPool';
 import { RenderTarget, createRenderTarget } from '../gl/framebuffer';
 import { QuadGeometry, createFullscreenQuad, drawFullscreenQuad } from '../gl/quad';
@@ -234,6 +235,103 @@ export class LayerCompositor {
     this.imageLayerTextures.clear();
   }
 
+  private maskTextures: Map<
+    string,
+    { texture: WebGLTexture; width: number; height: number; dataRef: Uint8Array }
+  > = new Map();
+
+  getOrCreateMaskTexture(
+    gl: WebGL2RenderingContext,
+    mask: LayerMask,
+    targetWidth: number,
+    targetHeight: number
+  ): WebGLTexture {
+    const existing = this.maskTextures.get(mask.id);
+    if (
+      existing &&
+      existing.width === targetWidth &&
+      existing.height === targetHeight &&
+      existing.dataRef === mask.data
+    ) {
+      return existing.texture;
+    }
+
+    if (existing) {
+      try { gl.deleteTexture(existing.texture); } catch {}
+      this.maskTextures.delete(mask.id);
+    }
+
+    const tex = gl.createTexture();
+    if (!tex) throw new Error('Failed to create WebGL mask texture');
+
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    // Single-channel R8 unpack alignment
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+    if (mask.width === targetWidth && mask.height === targetHeight) {
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.R8,
+        targetWidth,
+        targetHeight,
+        0,
+        gl.RED,
+        gl.UNSIGNED_BYTE,
+        mask.data
+      );
+    } else {
+      // Scale between export resolution and interactive proxy
+      const downsampled = downsampleMask(mask, targetWidth, targetHeight);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.R8,
+        targetWidth,
+        targetHeight,
+        0,
+        gl.RED,
+        gl.UNSIGNED_BYTE,
+        downsampled
+      );
+    }
+
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+
+    this.maskTextures.set(mask.id, {
+      texture: tex,
+      width: targetWidth,
+      height: targetHeight,
+      dataRef: mask.data,
+    });
+
+    return tex;
+  }
+
+  removeMaskTexture(maskId: string): void {
+    const existing = this.maskTextures.get(maskId);
+    if (existing && this.gl) {
+      try { this.gl.deleteTexture(existing.texture); } catch {}
+    }
+    this.maskTextures.delete(maskId);
+    this.invalidatePrefixCache();
+  }
+
+  disposeAllMaskTextures(): void {
+    if (this.gl) {
+      for (const entry of this.maskTextures.values()) {
+        try { this.gl.deleteTexture(entry.texture); } catch {}
+      }
+    }
+    this.maskTextures.clear();
+  }
+
+
   handleContextLost(): void {
     this.invalidatePrefixCache();
     if (this.pool) {
@@ -265,6 +363,7 @@ export class LayerCompositor {
     for (const entry of this.imageLayerTextures.values()) {
       entry.texture = null;
     }
+    this.disposeAllMaskTextures();
     this.baseTexture = null;
     this.gl = null;
   }
@@ -288,6 +387,10 @@ export class LayerCompositor {
         bitmap.close();
       }
     }
+  }
+
+  get baseDimensions(): { width: number; height: number } {
+    return { width: this.baseWidth || 1920, height: this.baseHeight || 1080 };
   }
 
   /**
@@ -336,7 +439,8 @@ export class LayerCompositor {
     let s = `${blendSpace}:${w}x${h}`;
     for (let i = 0; i <= upToIndex; i++) {
       const l = layers[i];
-      s += `|${l.id}:${l.visible}:${l.opacity}:${l.blendMode}:${JSON.stringify(l.params)}`;
+      const maskKey = l.mask ? `${l.mask.id}:${l.mask.enabled}:${l.mask.inverted}` : 'none';
+      s += `|${l.id}:${l.visible}:${l.opacity}:${l.blendMode}:${JSON.stringify(l.params)}:${maskKey}`;
     }
     return s;
   }
@@ -362,6 +466,15 @@ export class LayerCompositor {
     }
     drawFullscreenQuad(gl, quad);
     this._glCallCount += 4;
+  }
+
+  /**
+   * Releases an acquired RenderTarget back to the pool.
+   */
+  releaseTarget(target: RenderTarget | null): void {
+    if (this.pool && target) {
+      this.pool.release(target);
+    }
   }
 
   /**
@@ -499,6 +612,13 @@ export class LayerCompositor {
           this._glCallCount += 4;
 
           // 2. Blend pass: blends accumulation and effectTarget into nextAccumulation
+          let maskTex: WebGLTexture | null = null;
+          let maskInverted = false;
+          if (layer.mask && layer.mask.enabled) {
+            maskTex = this.getOrCreateMaskTexture(gl, layer.mask, targetWidth, targetHeight);
+            maskInverted = layer.mask.inverted;
+          }
+
           const nextAccumulation = pool.acquire(targetWidth, targetHeight);
           blendRenderer.blend(
             accumulation.texture,
@@ -509,7 +629,9 @@ export class LayerCompositor {
             targetHeight,
             layer.opacity,
             layer.blendMode,
-            stack.blendSpace
+            stack.blendSpace,
+            maskTex,
+            maskInverted
           );
           this._glCallCount += 6;
 
