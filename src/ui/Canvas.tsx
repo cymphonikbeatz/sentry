@@ -140,7 +140,10 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
    * Driven exclusively by markDirty()
    */
   const executeRender = useCallback(() => {
-    rafIdRef.current = null;
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
     isDirtyRef.current = false;
 
     const gl = glRef.current;
@@ -272,22 +275,36 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         }
 
         bitmap.close();
-        markDirty();
-        // Request an additional frame to guarantee render after React commits DOM state changes
-        requestAnimationFrame(() => markDirty());
+        // Execute immediate synchronous render so texture is drawn to canvas right away
+        executeRender();
+        // Also schedule follow-up animation frames to guarantee presentation after React commits DOM changes
+        requestAnimationFrame(() => {
+          executeRender();
+          requestAnimationFrame(() => {
+            executeRender();
+          });
+        });
       } catch (err) {
         console.error('Failed to decode and upload image:', err);
       }
     },
-    [markDirty, onImageDimensionsChange]
+    [executeRender, onImageDimensionsChange]
   );
 
   // Automatically trigger render whenever hasImage or image dimensions change
   useEffect(() => {
     if (hasImage) {
-      markDirty();
+      executeRender();
+      const id1 = requestAnimationFrame(() => {
+        executeRender();
+        const id2 = requestAnimationFrame(() => {
+          executeRender();
+        });
+        return () => cancelAnimationFrame(id2);
+      });
+      return () => cancelAnimationFrame(id1);
     }
-  }, [hasImage, imageDimensions, markDirty]);
+  }, [hasImage, imageDimensions, executeRender]);
 
   /**
    * File open handling via Rust command `read_image_bytes` (desktop) or file input (browser)
@@ -407,6 +424,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       depth: false,
       stencil: false,
       premultipliedAlpha: false,
+      preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
 
@@ -495,7 +513,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       if (blob) {
         await decodeAndUploadBlob(blob);
       } else {
-        markDirty();
+        executeRender();
       }
     };
 
@@ -523,9 +541,12 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             height: entry.contentRect.height,
           });
         }
-        markDirty();
+        executeRender();
       });
       resizeObserver.observe(containerRef.current);
+      if (canvasRef.current) {
+        resizeObserver.observe(canvasRef.current);
+      }
     }
 
     const handleWindowResize = () => {
@@ -535,7 +556,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
           height: containerRef.current.clientHeight,
         });
       }
-      markDirty();
+      executeRender();
     };
     window.addEventListener('resize', handleWindowResize);
 
@@ -557,7 +578,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       }
       compositor.dispose();
     };
-  }, [decodeAndUploadBlob, markDirty]);
+  }, [decodeAndUploadBlob, executeRender, markDirty]);
 
   // Interactive On-Canvas Handles for 'line' parameters
   const activeLayer = stack.layers.find((l) => l.id === stack.activeLayerId);
