@@ -1,7 +1,18 @@
 import React, { useState } from 'react';
-import { ChevronRight, Sparkles, Sun, Palette, Plus } from 'lucide-react';
+import {
+  ChevronRight,
+  Sparkles,
+  Sun,
+  Palette,
+  Plus,
+  Flame,
+  Wand2,
+  Eye,
+  Sliders,
+} from 'lucide-react';
 import { layerStore } from '../layers/store';
-import { EffectCategory } from '../effects/registry';
+import { EffectCategory, getEffectsByCategory } from '../effects/registry';
+import { HALATION_PRESETS } from '../presets';
 
 export const EFFECT_CATEGORIES: EffectCategory[] = [
   'TONE',
@@ -16,10 +27,30 @@ export const EFFECT_CATEGORIES: EffectCategory[] = [
   'GLITCH',
 ];
 
+function getCategoryIcon(cat: EffectCategory) {
+  switch (cat) {
+    case 'TONE':
+      return <Sun size={13} style={{ color: 'var(--accent)' }} />;
+    case 'LIGHT':
+      return <Flame size={13} style={{ color: '#ffb238' }} />;
+    case 'FOCUS':
+      return <Eye size={13} style={{ color: '#38bdf8' }} />;
+    case 'TEXTURE':
+      return <Sliders size={13} style={{ color: '#a78bfa' }} />;
+    case 'COMPOSITE':
+      return <Palette size={13} style={{ color: '#ec4899' }} />;
+    default:
+      return <Sparkles size={13} style={{ color: 'var(--accent)' }} />;
+  }
+}
+
 export const Sidebar: React.FC = () => {
-  // Keep TONE and COMPOSITE expanded by default so user can immediately see available effects
+  // Keep active categories expanded by default
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
     TONE: true,
+    LIGHT: true,
+    FOCUS: true,
+    TEXTURE: true,
     COMPOSITE: true,
   });
 
@@ -30,27 +61,40 @@ export const Sidebar: React.FC = () => {
     }));
   };
 
-  const handleAddExposure = () => {
-    layerStore.addEffectLayer('exposure');
-  };
-
-  const handleAddSolidColor = () => {
-    layerStore.addEffectLayer('solid_color');
-  };
-
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <span>Effects Library</span>
+        <span>Effects & Presets</span>
         <Sparkles size={14} style={{ color: 'var(--accent)' }} />
       </div>
 
       <div className="sidebar-content">
+        {/* Halation Stack Presets */}
+        <div className="sidebar-presets-section">
+          <div className="sidebar-section-title">
+            <Wand2 size={12} style={{ color: 'var(--accent)' }} />
+            <span>Halation Looks</span>
+          </div>
+          <div className="preset-pill-grid">
+            {HALATION_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                className="preset-pill-btn"
+                onClick={() => layerStore.applyPreset(preset)}
+                title={preset.description}
+              >
+                <span>{preset.name}</span>
+                <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>6 layers</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Dynamic Category Engine */}
         {EFFECT_CATEGORIES.map((cat) => {
           const isExpanded = !!expandedCategories[cat];
-          const isTone = cat === 'TONE';
-          const isComposite = cat === 'COMPOSITE';
-          const count = isTone || isComposite ? 1 : 0;
+          const effects = getEffectsByCategory(cat);
+          const count = effects.length;
 
           return (
             <div key={cat} className="category-group">
@@ -71,36 +115,23 @@ export const Sidebar: React.FC = () => {
 
               {isExpanded && (
                 <div className="category-items">
-                  {isTone && (
+                  {effects.map((eff) => (
                     <button
+                      key={eff.id}
                       className="effect-item real-effect"
-                      onClick={handleAddExposure}
-                      title="Add physical Exposure adjustment in linear light"
+                      onClick={() => layerStore.addEffectLayer(eff.id)}
+                      title={eff.description}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Sun size={13} style={{ color: 'var(--accent)' }} />
-                        <span>Exposure</span>
+                        {getCategoryIcon(cat)}
+                        <span>{eff.label}</span>
                       </div>
                       <Plus size={13} className="effect-add-icon" />
                     </button>
-                  )}
+                  ))}
 
-                  {isComposite && (
-                    <button
-                      className="effect-item real-effect"
-                      onClick={handleAddSolidColor}
-                      title="Add Solid Color fill layer to test blend modes"
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Palette size={13} style={{ color: '#ff8a4c' }} />
-                        <span>Solid Color</span>
-                      </div>
-                      <Plus size={13} className="effect-add-icon" />
-                    </button>
-                  )}
-
-                  {!isTone && !isComposite && (
-                    <div className="empty-category-hint">No effects available (Phase 3+)</div>
+                  {count === 0 && (
+                    <div className="empty-category-hint">No effects available (Phase 4+)</div>
                   )}
                 </div>
               )}

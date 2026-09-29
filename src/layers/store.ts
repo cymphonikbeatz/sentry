@@ -26,9 +26,11 @@ import {
   setActiveLayer,
   setBlendSpace,
   generateId,
+  replaceNonBackgroundLayers,
 } from './ops';
 import { LayerHistoryManager } from './history';
 import { getEffect } from '../effects/registry';
+import { StackPreset, PresetLayer } from '../presets';
 
 export class LayerStore {
   private history: LayerHistoryManager;
@@ -88,19 +90,22 @@ export class LayerStore {
   /**
    * Adds an effect layer to the stack.
    */
-  addEffectLayer(effectId: 'exposure' | 'solid_color'): void {
+  addEffectLayer(effectId: string): void {
     const effectDef = getEffect(effectId);
     if (!effectDef) return;
 
     const count = this.history.current.layers.filter((l) => l.effectId === effectId).length + 1;
+    const defaultBlend = effectId === 'solid_color' ? 'Multiply' : effectId === 'bloom' || effectId === 'image_layer' ? 'Screen' : 'Normal';
+    const defaultOpacity = effectId === 'image_layer' ? 0.55 : 1.0;
+
     const newLayer: Layer = {
       id: generateId(),
-      type: 'effect',
+      type: effectId === 'image_layer' ? 'image_layer' : 'effect',
       effectId,
       name: `${effectDef.label} ${count}`,
       visible: true,
-      opacity: 1.0,
-      blendMode: effectId === 'solid_color' ? 'Multiply' : 'Normal',
+      opacity: defaultOpacity,
+      blendMode: defaultBlend,
       params: effectDef.defaultParams,
       seed: Math.floor(Math.random() * 100000),
       mask: null,
@@ -108,6 +113,79 @@ export class LayerStore {
 
     const next = addLayer(this.history.current, newLayer);
     this.history.push(next);
+    this.notify();
+  }
+
+  /**
+   * Adds a secondary Image Layer (default blend Screen, opacity 0.55).
+   */
+  addImageLayer(name?: string, imageAssetId?: string): Layer {
+    const count = this.history.current.layers.filter((l) => l.type === 'image_layer').length + 1;
+    const newLayer: Layer = {
+      id: generateId(),
+      type: 'image_layer',
+      effectId: 'image_layer',
+      name: name || `Image Layer ${count}`,
+      visible: true,
+      opacity: 0.55,
+      blendMode: 'Screen',
+      params: {
+        kind: 'image_layer',
+        imageAssetId,
+        scale: 1.0,
+        offsetX: 0.0,
+        offsetY: 0.0,
+        rotation: 0,
+        fit: 'cover',
+      },
+      seed: 0,
+      mask: null,
+    };
+
+    const next = addLayer(this.history.current, newLayer);
+    this.history.push(next);
+    this.notify();
+    return newLayer;
+  }
+
+  /**
+   * Applies a preset stack in ONE undo step, replacing all non-background layers.
+   */
+  applyPreset(presetOrLayers: StackPreset | readonly Layer[]): void {
+    const rawLayers: readonly Layer[] =
+      'layers' in presetOrLayers
+        ? presetOrLayers.layers.map((l: PresetLayer) => ({
+            seed: l.seed ?? Math.floor(Math.random() * 1000000),
+            mask: l.mask ?? null,
+            ...l,
+            id: generateId(),
+          }))
+        : presetOrLayers;
+    const next = replaceNonBackgroundLayers(this.history.current, rawLayers);
+    this.history.push(next);
+    this.notify();
+  }
+
+  /**
+   * Reseeds a layer in ONE undo step (used for "New Grain").
+   */
+  reseedLayer(id: string): void {
+    const layer = this.history.current.layers.find((l) => l.id === id);
+    if (!layer) return;
+    const newSeed = Math.floor(Math.random() * 1000000);
+    const updatedParams = { ...layer.params, seed: newSeed } as any;
+    const updatedLayer: Layer = {
+      ...layer,
+      seed: newSeed,
+      params: updatedParams,
+    };
+    const idx = this.history.current.layers.indexOf(layer);
+    const nextLayers = [
+      ...this.history.current.layers.slice(0, idx),
+      updatedLayer,
+      ...this.history.current.layers.slice(idx + 1),
+    ];
+    this.history.push({ ...this.history.current, layers: nextLayers });
     this.notify();
   }
 

@@ -3,11 +3,16 @@ import {
   TextureInfo,
   createTextureFromSource,
   probeGpuCapabilities,
+  drawFullscreenQuad,
   GpuCaps,
 } from '../gl';
 import { runGpuSelfTest } from '../gl/selfTest';
 import { compositor, CompositorDiagnostics } from '../layers/compositor';
-import { layerStore } from '../layers/store';
+import { useLayerStore, layerStore } from '../layers/store';
+import { LineSegment } from '../layers/types';
+import { imageToScreenCoords, screenToImageCoords } from '../layers/coordinates';
+import { LineHandleDragController } from './lineHandleDrag';
+import { HALATION_PRESETS } from '../presets';
 import {
   Image as ImageIcon,
   UploadCloud,
@@ -51,11 +56,17 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     lastRenderDurationMs: 0,
     proxyResolution: { width: 0, height: 0 },
     prefixCacheHit: false,
+    timingMethod: 'gl.finish + 1px readPixels',
   });
   const [hasImage, setHasImage] = useState<boolean>(false);
+  const [imageDimensions, setImageDimensions] = useState<{ width: number; height: number } | null>(null);
+  const [containerDimensions, setContainerDimensions] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
   const [isContextLost, setIsContextLost] = useState<boolean>(false);
   const [gpuCaps, setGpuCaps] = useState<GpuCaps | null>(null);
   const [downscaleNotice, setDownscaleNotice] = useState<string | null>(null);
+
+  const dragControllerRef = useRef<LineHandleDragController>(new LineHandleDragController());
+  const stack = useLayerStore();
 
   // Expose WebGL context via ref for dev tools (self-test & context-loss simulation)
   useImperativeHandle(ref, () => ({
@@ -183,6 +194,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
         const width = bitmap.width;
         const height = bitmap.height;
+        setImageDimensions({ width, height });
 
         compositor.setBaseTexture(tex.texture, width, height);
 
@@ -334,6 +346,26 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     // Initialize Layer Compositor engine
     compositor.initialize(gl);
 
+    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+      (async () => {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          const selfTest = await runGpuSelfTest(gl);
+          const timingDiag = compositor.diagnostics;
+          await invoke('log_telemetry', {
+            payload: JSON.stringify({
+              caps,
+              selfTest,
+              timingDiag,
+              userAgent: navigator.userAgent,
+            }, null, 2),
+          });
+        } catch (e) {
+          console.error('Failed to log Tauri telemetry:', e);
+        }
+      })();
+    }
+
     if (import.meta.env.DEV) {
       (window as unknown as Record<string, unknown>).__SENTRY_DEV__ = {
         gl,
@@ -342,6 +374,10 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         probeGpuCapabilities: () => probeGpuCapabilities(gl),
         runGpuSelfTest: () => runGpuSelfTest(gl),
         loadSample: handleLoadSample,
+        presets: HALATION_PRESETS,
+        decodeAndUploadBlob,
+        createTextureFromSource,
+        drawFullscreenQuad,
       };
     }
 
@@ -363,22 +399,23 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       setRenderStatus('idle');
 
       textureRef.current = null;
-      compositor.dispose();
+      compositor.handleContextLost();
 
       console.warn('WebGL context lost! Rendering suspended until recovery.');
     };
 
-    const handleContextRestored = () => {
+    const handleContextRestored = async () => {
       console.info('WebGL context restored! Rebuilding GPU pipelines and textures...');
       setIsContextLost(false);
 
       if (gl) {
         compositor.initialize(gl);
+        await compositor.restoreImageLayerTextures(gl);
       }
 
       const blob = currentBlobRef.current;
       if (blob) {
-        decodeAndUploadBlob(blob);
+        await decodeAndUploadBlob(blob);
       } else {
         markDirty();
       }
@@ -390,16 +427,36 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     // Initial render trigger
     markDirty();
 
+    // Measure initial container bounds
+    if (containerRef.current) {
+      setContainerDimensions({
+        width: containerRef.current.clientWidth,
+        height: containerRef.current.clientHeight,
+      });
+    }
+
     // ResizeObserver for canvas resize
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
-      resizeObserver = new ResizeObserver(() => {
+      resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          setContainerDimensions({
+            width: entry.contentRect.width,
+            height: entry.contentRect.height,
+          });
+        }
         markDirty();
       });
       resizeObserver.observe(containerRef.current);
     }
 
     const handleWindowResize = () => {
+      if (containerRef.current) {
+        setContainerDimensions({
+          width: containerRef.current.clientWidth,
+          height: containerRef.current.clientHeight,
+        });
+      }
       markDirty();
     };
     window.addEventListener('resize', handleWindowResize);
@@ -424,6 +481,98 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     };
   }, [decodeAndUploadBlob, markDirty]);
 
+  // Interactive On-Canvas Handles for 'line' parameters
+  const activeLayer = stack.layers.find((l) => l.id === stack.activeLayerId);
+  const lineParam: LineSegment | null =
+    activeLayer?.params &&
+    'line' in activeLayer.params &&
+    typeof (activeLayer.params as any).line === 'object'
+      ? (activeLayer.params as { line: LineSegment }).line
+      : null;
+
+  let p1Screen = { x: 0, y: 0 };
+  let p2Screen = { x: 0, y: 0 };
+  if (
+    lineParam &&
+    imageDimensions &&
+    containerDimensions.width > 0 &&
+    containerDimensions.height > 0
+  ) {
+    const bounds = {
+      containerWidth: containerDimensions.width,
+      containerHeight: containerDimensions.height,
+      imageWidth: imageDimensions.width,
+      imageHeight: imageDimensions.height,
+    };
+    p1Screen = imageToScreenCoords({ u: lineParam.x1, v: lineParam.y1 }, bounds);
+    p2Screen = imageToScreenCoords({ u: lineParam.x2, v: lineParam.y2 }, bounds);
+  }
+
+  const handlePointerDown = (e: React.PointerEvent, handle: 'p1' | 'p2') => {
+    e.stopPropagation();
+    try {
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    } catch {}
+    dragControllerRef.current.start(handle);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (
+      !dragControllerRef.current.isDragging ||
+      !activeLayer ||
+      !lineParam ||
+      !imageDimensions ||
+      !containerRef.current
+    )
+      return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const screenX = e.clientX - rect.left;
+    const screenY = e.clientY - rect.top;
+    const bounds = {
+      containerWidth: containerDimensions.width,
+      containerHeight: containerDimensions.height,
+      imageWidth: imageDimensions.width,
+      imageHeight: imageDimensions.height,
+    };
+    const normalized = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
+    dragControllerRef.current.move(
+      normalized.u,
+      normalized.v,
+      activeLayer.id,
+      activeLayer.params,
+      lineParam
+    );
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    try {
+      (e.currentTarget as Element).releasePointerCapture(e.pointerId);
+    } catch {}
+    dragControllerRef.current.onPointerUp();
+  };
+
+  const handlePointerCancel = (e: React.PointerEvent) => {
+    try {
+      (e.currentTarget as Element).releasePointerCapture(e.pointerId);
+    } catch {}
+    dragControllerRef.current.onPointerCancel();
+  };
+
+  const handleLostPointerCapture = () => {
+    dragControllerRef.current.onLostPointerCapture();
+  };
+
+  useEffect(() => {
+    const handleBlur = () => {
+      dragControllerRef.current.onWindowBlur();
+    };
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('blur', handleBlur);
+      dragControllerRef.current.onComponentUnmount();
+    };
+  }, []);
+
   return (
     <div
       ref={containerRef}
@@ -440,6 +589,61 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       />
 
       <canvas ref={canvasRef} className="gl-canvas" />
+
+      {/* On-Canvas Drag Handles Overlay for 'line' parameters */}
+      {hasImage && lineParam && imageDimensions && containerDimensions.width > 0 && (
+        <svg
+          className="canvas-line-handles-overlay"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            zIndex: 8,
+          }}
+        >
+          <line
+            x1={p1Screen.x}
+            y1={p1Screen.y}
+            x2={p2Screen.x}
+            y2={p2Screen.y}
+            stroke="var(--accent)"
+            strokeWidth={2}
+            strokeDasharray="4 4"
+            opacity={0.85}
+          />
+          <circle
+            cx={p1Screen.x}
+            cy={p1Screen.y}
+            r={8}
+            fill="var(--accent)"
+            stroke="#ffffff"
+            strokeWidth={2}
+            style={{ cursor: 'crosshair', pointerEvents: 'auto' }}
+            onPointerDown={(e) => handlePointerDown(e, 'p1')}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            onLostPointerCapture={handleLostPointerCapture}
+          />
+          <circle
+            cx={p2Screen.x}
+            cy={p2Screen.y}
+            r={8}
+            fill="var(--accent)"
+            stroke="#ffffff"
+            strokeWidth={2}
+            style={{ cursor: 'crosshair', pointerEvents: 'auto' }}
+            onPointerDown={(e) => handlePointerDown(e, 'p2')}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            onLostPointerCapture={handleLostPointerCapture}
+          />
+        </svg>
+      )}
 
       {/* Non-blocking GPU context lost notification */}
       {isContextLost && (

@@ -1,14 +1,25 @@
 /**
- * Sentry Effect Registry & Schema-Driven Parameter Engine (Phase 2)
+ * Sentry Effect Registry & Schema-Driven Parameter Engine (Phase 2 & Phase 3)
  *
  * Implements the extensible effect definition system.
  * Effects declare a paramSchema that the Settings UI consumes dynamically.
  * Spatial params are stored normalized to long edge and converted at render time.
  */
 
-import { LayerParams, ExposureParams, SolidColorParams } from '../layers/types';
+import { LayerParams, ExposureParams, SolidColorParams, LineSegment } from '../layers/types';
 import { QuadGeometry, drawFullscreenQuad } from '../gl/quad';
 import { createProgram } from '../gl/shader';
+import { RenderTargetPool } from '../gl/renderTargetPool';
+import { BlurRenderer } from '../gl/blur';
+
+import { SplitToneEffect } from './tone/splitTone';
+import { BloomEffect } from './light/bloom';
+import { SoftFocusEffect } from './focus/softFocus';
+import { FringingEffect } from './focus/fringing';
+import { VignetteEffect } from './light/vignette';
+import { GrainEffect } from './texture/grain';
+import { LightStreakEffect } from './light/lightStreak';
+import { ImageLayerEffect } from './composite/imageLayer';
 
 export type EffectCategory =
   | 'TONE'
@@ -56,11 +67,27 @@ export interface ColorParamSchema {
   readonly default: string;
 }
 
+export interface LineParamSchema {
+  readonly type: 'line';
+  readonly key: string;
+  readonly label: string;
+  readonly default: LineSegment;
+}
+
+export interface ImageParamSchema {
+  readonly type: 'image';
+  readonly key: string;
+  readonly label: string;
+  readonly default?: string;
+}
+
 export type ParamSchemaItem =
   | SliderParamSchema
   | ToggleParamSchema
   | SelectParamSchema
-  | ColorParamSchema;
+  | ColorParamSchema
+  | LineParamSchema
+  | ImageParamSchema;
 
 export interface EffectRenderContext {
   gl: WebGL2RenderingContext;
@@ -71,6 +98,9 @@ export interface EffectRenderContext {
   height: number;
   longEdge: number;
   seed: number;
+  pool: RenderTargetPool;
+  blurRenderer: BlurRenderer;
+  layerTexture?: { texture: WebGLTexture; width: number; height: number } | null;
 }
 
 export interface EffectDefinition<P extends LayerParams = LayerParams> {
@@ -129,7 +159,7 @@ out vec4 fragColor;
 
 void main() {
   vec4 src = texture(u_source, v_texCoord);
-  fragColor = vec4(src.rgb * u_multiplier, 1.0);
+  fragColor = vec4(src.rgb * u_multiplier, src.a);
 }
 `;
 
@@ -181,7 +211,6 @@ class ExposureEffect implements EffectDefinition<ExposureParams> {
       gl.uniform1i(this.uSourceLoc, 0);
     }
 
-    // Physical linear light EV scaling
     const multiplier = Math.pow(2.0, params.ev);
     if (this.uMultiplierLoc !== null) {
       gl.uniform1f(this.uMultiplierLoc, multiplier);
@@ -191,14 +220,12 @@ class ExposureEffect implements EffectDefinition<ExposureParams> {
   }
 
   dispose(): void {
-    // Program cleanup handled when context destroyed or explicit
     this.program = null;
   }
 }
 
 // ============================================================================
 // 2. Solid Color Effect (Category: COMPOSITE)
-// Generates a uniform linear color fill to test all blend modes against photos
 // ============================================================================
 
 const SOLID_COLOR_VS = `#version 300 es
@@ -256,7 +283,6 @@ class SolidColorEffect implements EffectDefinition<SolidColorParams> {
     gl.viewport(0, 0, width, height);
     gl.useProgram(this.program);
 
-    // Convert sRGB hex input to exact linear light RGB
     const [r, g, b] = hexToLinearRgb(params.color);
     if (this.uColorLoc !== null) {
       gl.uniform3f(this.uColorLoc, r, g, b);
@@ -276,6 +302,14 @@ class SolidColorEffect implements EffectDefinition<SolidColorParams> {
 
 export const effectRegistry: Record<string, EffectDefinition<any>> = {
   exposure: new ExposureEffect(),
+  split_tone: new SplitToneEffect(),
+  bloom: new BloomEffect(),
+  soft_focus: new SoftFocusEffect(),
+  fringing: new FringingEffect(),
+  vignette: new VignetteEffect(),
+  grain: new GrainEffect(),
+  light_streak: new LightStreakEffect(),
+  image_layer: new ImageLayerEffect(),
   solid_color: new SolidColorEffect(),
 };
 
@@ -289,4 +323,10 @@ export function getEffectsByCategory(category: EffectCategory): EffectDefinition
 
 export function getAllEffects(): EffectDefinition<any>[] {
   return Object.values(effectRegistry);
+}
+
+export function disposeAllEffects(): void {
+  for (const effect of Object.values(effectRegistry)) {
+    effect.dispose();
+  }
 }
