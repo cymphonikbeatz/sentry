@@ -30,6 +30,111 @@ export const BLEND_MODES: BlendMode[] = [
   'Soft Light',
 ];
 
+// Opacity Slider with Trackpad / Mouse Wheel Scrubbing
+interface LayerOpacitySliderProps {
+  layerId: string;
+  opacity: number;
+  onChange: (value: number) => void;
+}
+
+export const LayerOpacitySlider: React.FC<LayerOpacitySliderProps> = ({
+  layerId,
+  opacity,
+  onChange,
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isWheelActiveRef = useRef<boolean>(false);
+  const wheelTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const opacityPercent = Math.round(opacity * 100);
+
+  const latestOpacityRef = useRef(opacity);
+  latestOpacityRef.current = opacity;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const handleWheelAction = (deltaX: number, deltaY: number) => {
+    // macOS trackpad horizontal swipe or vertical swipe
+    const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : -deltaY;
+    if (Math.abs(delta) < 0.1) return;
+
+    const current = Math.round(latestOpacityRef.current * 100);
+    // Smooth scrub: ~200px finger movement covers full 0-100% range
+    const change = (delta / 200) * 100;
+    const nextPercent = Math.max(0, Math.min(100, Math.round(current + change)));
+
+    if (nextPercent !== current) {
+      if (!isWheelActiveRef.current) {
+        isWheelActiveRef.current = true;
+        layerStore.beginTransaction();
+      }
+      if (wheelTimeoutRef.current) {
+        clearTimeout(wheelTimeoutRef.current);
+      }
+      wheelTimeoutRef.current = setTimeout(() => {
+        isWheelActiveRef.current = false;
+        layerStore.commit();
+      }, 200);
+
+      onChangeRef.current(nextPercent);
+    }
+  };
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const onNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      handleWheelAction(e.deltaX, e.deltaY);
+    };
+
+    el.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onNativeWheel);
+      if (wheelTimeoutRef.current) {
+        clearTimeout(wheelTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      className="opacity-control compact"
+      onPointerDown={(e) => e.stopPropagation()}
+      onWheel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handleWheelAction(e.deltaX, e.deltaY);
+      }}
+      title={`Opacity: ${opacityPercent}% (Scroll or swipe trackpad to adjust)`}
+      data-testid={`layer-opacity-container-${layerId}`}
+    >
+      <input
+        type="range"
+        min="0"
+        max="100"
+        value={opacityPercent}
+        className="opacity-slider"
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          layerStore.beginTransaction();
+        }}
+        onPointerUp={(e) => {
+          e.stopPropagation();
+          layerStore.commit();
+        }}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        title={`Opacity: ${opacityPercent}%`}
+        data-testid={`layer-opacity-${layerId}`}
+      />
+      <span className="opacity-val">{opacityPercent}%</span>
+    </div>
+  );
+};
+
 export const LayersPanel: React.FC = () => {
   const layers = useLayerStore((s) => s.layers);
   const activeLayerId = useLayerStore((s) => s.activeLayerId);
@@ -44,12 +149,34 @@ export const LayersPanel: React.FC = () => {
   const [editingName, setEditingName] = useState<string>('');
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  // Drag and drop reordering state
+  // Pointer-based Drag and Drop Reordering State
   const [dropTarget, setDropTarget] = useState<{
-    targetStackIndex: number;
+    targetLayerId: string;
     position: 'above' | 'below';
   } | null>(null);
-  const draggedIdsRef = useRef<readonly string[]>([]);
+  const [activeDragIds, setActiveDragIds] = useState<readonly string[] | null>(null);
+
+  const dragStateRef = useRef<{
+    isPointerDown: boolean;
+    isDragging: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    layerId: string;
+    targetElement: HTMLElement | null;
+    movingIds: readonly string[];
+  }>({
+    isPointerDown: false,
+    isDragging: false,
+    pointerId: -1,
+    startX: 0,
+    startY: 0,
+    layerId: '',
+    targetElement: null,
+    movingIds: [],
+  });
+
+  const wasJustDraggedRef = useRef(false);
 
   useEffect(() => {
     if (editingLayerId && renameInputRef.current) {
@@ -72,49 +199,220 @@ export const LayersPanel: React.FC = () => {
     }
   };
 
-  const handleDragStart = (e: React.DragEvent, id: string) => {
-    let ids = selectedLayerIds;
-    if (!selectedLayerIds.includes(id)) {
-      layerStore.selectLayer(id, 'single');
-      ids = [id];
+  const handleRowPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    layerId: string,
+    isBackground: boolean
+  ) => {
+    if (e.button !== 0 || isBackground || editingLayerId === layerId) return;
+
+    // Do not initiate drag if pointer down originated on interactive controls
+    const target = e.target as HTMLElement;
+    if (
+      target.closest(
+        'button, input, select, textarea, .mask-thumb-box, .opacity-control'
+      )
+    ) {
+      return;
     }
-    // Filter out background layer
-    ids = ids.filter((lId) => {
-      const l = layers.find((layer) => layer.id === lId);
-      return l && l.type !== 'image' && layers.indexOf(l) !== 0;
-    });
 
-    draggedIdsRef.current = ids;
-    e.dataTransfer.setData('text/plain', JSON.stringify(ids));
-    e.dataTransfer.effectAllowed = 'move';
+    let movingIds: string[];
+    if (selectedLayerIds.includes(layerId)) {
+      movingIds = selectedLayerIds.filter((id) => {
+        const l = layers.find((item) => item.id === id);
+        return l && l.type !== 'image' && layers.indexOf(l) !== 0;
+      });
+    } else {
+      movingIds = [layerId];
+    }
+
+    if (movingIds.length === 0) return;
+
+    dragStateRef.current = {
+      isPointerDown: true,
+      isDragging: false,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      layerId,
+      targetElement: e.currentTarget,
+      movingIds,
+    };
   };
 
-  const handleDragOver = (e: React.DragEvent, stackIndex: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    const rect = e.currentTarget.getBoundingClientRect();
-    const isTopHalf = e.clientY < rect.top + rect.height / 2;
-    setDropTarget({
-      targetStackIndex: stackIndex,
-      position: isTopHalf ? 'above' : 'below',
-    });
+  const handleRowPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragStateRef.current;
+    if (!state.isPointerDown) return;
+
+    if (!state.isDragging) {
+      const dist = Math.hypot(e.clientX - state.startX, e.clientY - state.startY);
+      if (dist > 4) {
+        state.isDragging = true;
+        wasJustDraggedRef.current = true;
+        if (state.targetElement && typeof state.targetElement.setPointerCapture === 'function') {
+          try {
+            state.targetElement.setPointerCapture(state.pointerId);
+          } catch {
+            // Ignore if pointer capture fails in test environment
+          }
+        }
+        setActiveDragIds(state.movingIds);
+      }
+    }
+
+    if (state.isDragging) {
+      const elem = document.elementFromPoint(e.clientX, e.clientY);
+      let rowUnder = elem?.closest('.layer-row') as HTMLElement | null;
+
+      // If pointer is in the gap between rows or slightly offset
+      if (!rowUnder && elem) {
+        const list = elem.closest('.layers-list');
+        if (list) {
+          rowUnder =
+            (document.elementFromPoint(e.clientX, e.clientY - 3)?.closest('.layer-row') as HTMLElement | null) ||
+            (document.elementFromPoint(e.clientX, e.clientY + 3)?.closest('.layer-row') as HTMLElement | null);
+        }
+      }
+
+      if (rowUnder) {
+        const targetId = rowUnder.getAttribute('data-layer-id');
+        const targetStackIdxStr = rowUnder.getAttribute('data-stack-index');
+        if (targetId && targetStackIdxStr !== null) {
+          const targetStackIndex = parseInt(targetStackIdxStr, 10);
+          const rect = rowUnder.getBoundingClientRect();
+          const isTopHalf = e.clientY < rect.top + rect.height / 2;
+          let pos: 'above' | 'below' = isTopHalf ? 'above' : 'below';
+
+          // Background layer is at stack index 0; nothing can be dropped below Background
+          if (targetStackIndex === 0 && pos === 'below') {
+            pos = 'above';
+          }
+
+          setDropTarget({
+            targetLayerId: targetId,
+            position: pos,
+          });
+          return;
+        }
+      }
+
+      // If cursor is near top or bottom of .layers-list
+      if (elem) {
+        const listElem = elem.closest('.layers-list') as HTMLElement | null;
+        if (listElem) {
+          const allRows = Array.from(listElem.querySelectorAll('.layer-row')) as HTMLElement[];
+          if (allRows.length > 0) {
+            const firstRow = allRows[0];
+            const lastRow = allRows[allRows.length - 1];
+            const firstRect = firstRow.getBoundingClientRect();
+            const lastRect = lastRow.getBoundingClientRect();
+            if (e.clientY <= firstRect.top) {
+              const targetId = firstRow.getAttribute('data-layer-id');
+              if (targetId) {
+                setDropTarget({ targetLayerId: targetId, position: 'above' });
+                return;
+              }
+            } else if (e.clientY >= lastRect.bottom) {
+              const targetId = lastRow.getAttribute('data-layer-id');
+              if (targetId) {
+                setDropTarget({ targetLayerId: targetId, position: 'above' });
+                return;
+              }
+            }
+          }
+        }
+      }
+
+      setDropTarget(null);
+    }
   };
 
-  const handleDrop = (e: React.DragEvent, stackIndex: number) => {
-    e.preventDefault();
-    const movingIds = draggedIdsRef.current;
-    const target = dropTarget;
+  const handleRowPointerUp = () => {
+    const state = dragStateRef.current;
+    if (!state.isPointerDown) return;
+
+    const wasDragging = state.isDragging;
+    const movingIds = state.movingIds;
+    const currentDrop = dropTarget;
+    const draggedLayerId = state.layerId;
+
+    if (state.targetElement && wasDragging && typeof state.targetElement.releasePointerCapture === 'function') {
+      try {
+        if (state.targetElement.hasPointerCapture?.(state.pointerId)) {
+          state.targetElement.releasePointerCapture(state.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
+    dragStateRef.current = {
+      isPointerDown: false,
+      isDragging: false,
+      pointerId: -1,
+      startX: 0,
+      startY: 0,
+      layerId: '',
+      targetElement: null,
+      movingIds: [],
+    };
+    setActiveDragIds(null);
     setDropTarget(null);
-    if (!movingIds || movingIds.length === 0) return;
 
-    // Visual 'above' in top-to-bottom list corresponds to higher stackIndex
-    const destIndex = target?.position === 'above' ? stackIndex + 1 : stackIndex;
-    layerStore.moveLayers(movingIds, destIndex);
+    if (wasDragging) {
+      if (currentDrop && movingIds.length > 0) {
+        const { targetLayerId, position } = currentDrop;
+        if (!movingIds.includes(targetLayerId)) {
+          const remainingLayers = layers.filter((l) => !movingIds.includes(l.id));
+          const targetIdxInRemaining = remainingLayers.findIndex((l) => l.id === targetLayerId);
+          if (targetIdxInRemaining !== -1) {
+            const insertIdx = position === 'above' ? targetIdxInRemaining + 1 : targetIdxInRemaining;
+            const clampedIdx = Math.max(1, Math.min(insertIdx, remainingLayers.length));
+            layerStore.moveLayers(movingIds, clampedIdx);
+            layerStore.selectLayer(draggedLayerId, 'single');
+          }
+        }
+      }
+      setTimeout(() => {
+        wasJustDraggedRef.current = false;
+      }, 50);
+    } else {
+      wasJustDraggedRef.current = false;
+    }
   };
 
-  const handleDragEnd = () => {
+  const handleRowPointerCancel = () => {
+    const state = dragStateRef.current;
+    if (state.targetElement && state.isDragging && typeof state.targetElement.releasePointerCapture === 'function') {
+      try {
+        if (state.targetElement.hasPointerCapture?.(state.pointerId)) {
+          state.targetElement.releasePointerCapture(state.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+    dragStateRef.current = {
+      isPointerDown: false,
+      isDragging: false,
+      pointerId: -1,
+      startX: 0,
+      startY: 0,
+      layerId: '',
+      targetElement: null,
+      movingIds: [],
+    };
+    setActiveDragIds(null);
     setDropTarget(null);
-    draggedIdsRef.current = [];
+    wasJustDraggedRef.current = false;
+  };
+
+  const handleRowClick = (e: React.MouseEvent, id: string) => {
+    if (wasJustDraggedRef.current) {
+      e.stopPropagation();
+      return;
+    }
+    handleSelectLayer(e, id);
   };
 
   const handleToggleVisibility = (id: string, current: boolean) => {
@@ -199,22 +497,23 @@ export const LayersPanel: React.FC = () => {
           const isSelected = selectedLayerIds.includes(layer.id);
           const isActive = layer.id === activeLayerId;
           const isBackground = layer.type === 'image' || stackIndex === 0;
-          const opacityPercent = Math.round(layer.opacity * 100);
           const isEditing = editingLayerId === layer.id;
-          const isDropHovered = dropTarget?.targetStackIndex === stackIndex;
+          const isDropHovered = dropTarget?.targetLayerId === layer.id;
+          const isDraggingRow = activeDragIds?.includes(layer.id) ?? false;
 
           return (
             <div
               key={layer.id}
               className={`layer-row ${isSelected ? 'selected' : ''} ${isActive ? 'active-selected' : ''} ${
                 !layer.visible ? 'hidden-layer' : ''
-              } ${isBackground ? 'background-row' : ''}`}
-              draggable={!isBackground && !isEditing}
-              onDragStart={(e) => handleDragStart(e, layer.id)}
-              onDragOver={(e) => handleDragOver(e, stackIndex)}
-              onDrop={(e) => handleDrop(e, stackIndex)}
-              onDragEnd={handleDragEnd}
-              onClick={(e) => handleSelectLayer(e, layer.id)}
+              } ${isBackground ? 'background-row' : ''} ${isDraggingRow ? 'is-dragging' : ''}`}
+              data-layer-id={layer.id}
+              data-stack-index={stackIndex}
+              onPointerDown={(e) => handleRowPointerDown(e, layer.id, isBackground)}
+              onPointerMove={handleRowPointerMove}
+              onPointerUp={handleRowPointerUp}
+              onPointerCancel={handleRowPointerCancel}
+              onClick={(e) => handleRowClick(e, layer.id)}
               data-testid={`layer-row-${layer.id}`}
             >
               {isDropHovered && (
@@ -353,23 +652,11 @@ export const LayersPanel: React.FC = () => {
                     ))}
                   </select>
 
-                  <div className="opacity-control compact">
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={opacityPercent}
-                      className="opacity-slider"
-                      onPointerDown={() => layerStore.beginTransaction()}
-                      onPointerUp={() => layerStore.commit()}
-                      onChange={(e) =>
-                        handleOpacityChange(layer.id, parseFloat(e.target.value))
-                      }
-                      title={`Opacity: ${opacityPercent}%`}
-                      data-testid={`layer-opacity-${layer.id}`}
-                    />
-                    <span className="opacity-val">{opacityPercent}%</span>
-                  </div>
+                  <LayerOpacitySlider
+                    layerId={layer.id}
+                    opacity={layer.opacity}
+                    onChange={(val) => handleOpacityChange(layer.id, val)}
+                  />
 
                   <button
                     className="layer-row-delete-btn"

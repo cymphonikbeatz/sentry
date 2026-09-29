@@ -148,4 +148,92 @@ describe('LayersPanel Component - Layer Name & Rename Regression Tests (Task 0a)
     fireEvent.click(toggleBtn!);
     expect(layerStore.getState().layers.find((l) => l.id === effectLayer.id)?.mask?.enabled).toBe(false);
   });
+
+  it('adjusts layer opacity when swiping on the opacity slider using trackpad gestures (wheel)', () => {
+    layerStore.addEffectLayer('exposure');
+    const state = layerStore.getState();
+    const effectLayer = state.layers.find((l) => l.effectId === 'exposure')!;
+    // Default opacity is 1 (100%)
+    expect(effectLayer.opacity).toBe(1);
+
+    const { container } = render(<LayersPanel />);
+    const opacityContainer = container.querySelector(`[data-testid="layer-opacity-container-${effectLayer.id}"]`);
+    expect(opacityContainer).not.toBeNull();
+
+    // Swipe down / decrease opacity (deltaY > 0 -> delta = -deltaY)
+    fireEvent.wheel(opacityContainer!, { deltaX: 0, deltaY: 50 });
+    const midState = layerStore.getState();
+    const updatedLayer = midState.layers.find((l) => l.id === effectLayer.id)!;
+    expect(updatedLayer.opacity).toBeLessThan(1);
+    expect(updatedLayer.opacity).toBeGreaterThan(0);
+
+    // Swipe right / increase opacity (deltaX > 0)
+    fireEvent.wheel(opacityContainer!, { deltaX: 100, deltaY: 0 });
+    const afterSwipeRight = layerStore.getState().layers.find((l) => l.id === effectLayer.id)!;
+    expect(afterSwipeRight.opacity).toBeGreaterThan(updatedLayer.opacity);
+  });
+
+  it('supports click and drag reordering of layers using pointer events', () => {
+    // Add two effect layers so we have: Background (index 0), exposure (index 1), curves (index 2)
+    layerStore.addEffectLayer('exposure');
+    layerStore.addEffectLayer('curves');
+
+    const initialState = layerStore.getState();
+    const bgLayer = initialState.layers[0];
+    const expLayer = initialState.layers[1];
+    const curvesLayer = initialState.layers[2];
+    expect(curvesLayer.effectId).toBe('curves');
+    expect(expLayer.effectId).toBe('exposure');
+
+    const { container } = render(<LayersPanel />);
+
+    const expRow = container.querySelector(`[data-testid="layer-row-${expLayer.id}"]`) as HTMLElement;
+    const curvesRow = container.querySelector(`[data-testid="layer-row-${curvesLayer.id}"]`) as HTMLElement;
+    expect(expRow).not.toBeNull();
+    expect(curvesRow).not.toBeNull();
+
+    // Mock getBoundingClientRect and document.elementFromPoint
+    curvesRow.getBoundingClientRect = () => ({
+      top: 10,
+      bottom: 40,
+      left: 0,
+      right: 200,
+      width: 200,
+      height: 30,
+      x: 0,
+      y: 10,
+      toJSON: () => {},
+    });
+
+    const origElementFromPoint = document.elementFromPoint;
+    document.elementFromPoint = (_x: number, y: number) => {
+      if (y >= 10 && y <= 40) {
+        return curvesRow;
+      }
+      return null;
+    };
+
+    try {
+      // 1. Pointer down on expRow
+      fireEvent.pointerDown(expRow, { button: 0, pointerId: 1, clientX: 50, clientY: 50 });
+
+      // 2. Pointer move > 4px to initiate drag
+      fireEvent.pointerMove(expRow, { button: 0, pointerId: 1, clientX: 50, clientY: 20 });
+
+      // In happy-dom, curvesRow is returned by elementFromPoint
+      // Top half of curvesRow (y=20 < 10 + 15=25) -> 'above' curvesRow
+      // 3. Pointer up to drop
+      fireEvent.pointerUp(expRow, { button: 0, pointerId: 1, clientX: 50, clientY: 20 });
+
+      // After dropping above curvesLayer:
+      // stackIndex should be: [Background, curves, exposure]
+      const finalState = layerStore.getState();
+      expect(finalState.layers[0].id).toBe(bgLayer.id);
+      expect(finalState.layers[1].id).toBe(curvesLayer.id);
+      expect(finalState.layers[2].id).toBe(expLayer.id);
+    } finally {
+      document.elementFromPoint = origElementFromPoint;
+    }
+  });
 });
+

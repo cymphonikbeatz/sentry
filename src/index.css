@@ -987,10 +987,21 @@ input[type="text"]:focus, input[type="number"]:focus,
   background-color: var(--bg-panel-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   transition: background-color 0.1s, border-color 0.1s;
   overflow: visible;
   user-select: none;
+}
+
+.layer-row.background-row {
+  cursor: default;
+}
+
+.layer-row.is-dragging {
+  opacity: 0.55;
+  background-color: var(--bg-hover);
+  cursor: grabbing;
 }
 
 .layer-row:hover {
@@ -1224,6 +1235,7 @@ input[type="text"]:focus, input[type="number"]:focus,
   flex-shrink: 1;
   min-width: 0;
   overflow: hidden;
+  cursor: ew-resize;
 }
 
 .opacity-slider {
