@@ -43,32 +43,107 @@ float uintToFloat(uint m) {
   return float(m) * (1.0 / 4294967296.0);
 }
 
+// Generates a standard normal Gaussian random variable N(0, 1) using Box-Muller transform
+float gaussianNoise(vec2 uv, float cellSize, uint seedOffset) {
+  uvec2 cell = uvec2(uv / cellSize);
+  float u1 = max(0.000001, uintToFloat(pcgHash(cell, u_seed + seedOffset)));
+  float u2 = uintToFloat(pcgHash(cell + uvec2(1917u, 3783u), u_seed + seedOffset));
+  return sqrt(-2.0 * log(u1)) * cos(6.28318530718 * u2);
+}
+
 void main() {
   vec4 src = texture(u_source, v_texCoord);
 
-  // Discrete cells defined in normalized image space: constant size regardless of preview vs export
+  // Base cell size defined in normalized image UV space
   float cellSize = max(0.0005, u_size);
-  uvec2 cell = uvec2(v_texCoord / cellSize);
 
-  // Generate 2 independent uniform random floats for Box-Muller Gaussian transform
-  float u1 = max(0.00001, uintToFloat(pcgHash(cell, u_seed)));
-  float u2 = uintToFloat(pcgHash(cell + uvec2(1917u, 3783u), u_seed));
+  // 1. Multi-Octave Gaussian Noise (Priority 5: clumping variation toward finer detail)
+  // Octave 0: fine grain (scale 1.0, weight 0.58)
+  // Octave 1: medium emulsion clump (scale 1.85, weight 0.28)
+  // Octave 2: coarse emulsion cluster (scale 3.4, weight 0.14)
+  float g0 = gaussianNoise(v_texCoord, cellSize, 0u);
+  float g1 = gaussianNoise(v_texCoord, cellSize * 1.85, 1013904223u);
+  float g2 = gaussianNoise(v_texCoord, cellSize * 3.40, 2027808446u);
+  float lumaNoise = g0 * 0.58 + g1 * 0.28 + g2 * 0.14;
 
-  // Box-Muller transform producing true standard normal Gaussian distribution N(0, 1)
-  float gaussian = sqrt(-2.0 * log(u1)) * cos(6.28318530718 * u2);
+  // 2. Subtle Per-Channel Chromatic Noise (Priority 5: dye-cloud micro-variation)
+  float gR = gaussianNoise(v_texCoord, cellSize * 1.15, 3041712669u);
+  float gG = gaussianNoise(v_texCoord, cellSize * 1.15, 4055616892u);
+  float gB = gaussianNoise(v_texCoord, cellSize * 1.15, 5069521115u);
+  vec3 chromaNoise = vec3(gR, gG, gB);
+  vec3 totalNoise = mix(vec3(lumaNoise), chromaNoise, 0.15);
 
-  // Luminance response curve: strongest in midtones
-  float lum = dot(src.rgb, vec3(0.2126, 0.7152, 0.0722));
-  float midtoneWeight = 4.0 * lum * (1.0 - lum);
-  float response = mix(1.0, clamp(midtoneWeight, 0.0, 1.0), u_luminanceResponse);
+  // 3. Film Luminance Response Curve (Priority 5: suppresses grain in deep blacks and blown whites)
+  float lum = clamp(dot(src.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+  float shadowFactor = smoothstep(0.01, 0.22, lum);
+  float highlightFactor = 1.0 - smoothstep(0.78, 0.99, lum);
+  float midtoneResponse = shadowFactor * highlightFactor;
+  float response = mix(1.0, midtoneResponse, u_luminanceResponse);
 
   // Apply grain perturbation in linear light
-  float delta = gaussian * u_amount * response * 0.25;
+  vec3 delta = totalNoise * (u_amount * response * 0.25);
   vec3 result = clamp(src.rgb + delta, 0.0, 1.0);
 
   fragColor = vec4(result, src.a);
 }
 `;
+
+/**
+ * Pure reference evaluation of upgraded multi-octave chromatic grain for tests and parity checks
+ */
+export function evaluateGrainNoise(
+  uv: { u: number; v: number },
+  sourceRgb: [number, number, number],
+  params: { amount: number; size: number; seed: number; luminanceResponse: number }
+): [number, number, number] {
+  function pcgHashTs(x: number, y: number, seed: number): number {
+    let state = (Math.imul(x >>> 0, 747796405) + Math.imul(y >>> 0, 2891336453) + Math.imul(seed >>> 0, 1013904223) + 2891336453) >>> 0;
+    let word = (Math.imul(((state >>> ((state >>> 28) + 4)) ^ state) >>> 0, 277803737)) >>> 0;
+    return ((word >>> 22) ^ word) >>> 0;
+  }
+
+  function uintToFloatTs(m: number): number {
+    return (m >>> 0) * (1.0 / 4294967296.0);
+  }
+
+  function gaussianTs(u: number, v: number, cellSize: number, seedOffset: number): number {
+    const cx = Math.floor(u / cellSize) >>> 0;
+    const cy = Math.floor(v / cellSize) >>> 0;
+    const seed = (params.seed + seedOffset) >>> 0;
+    const u1 = Math.max(0.000001, uintToFloatTs(pcgHashTs(cx, cy, seed)));
+    const u2 = uintToFloatTs(pcgHashTs((cx + 1917) >>> 0, (cy + 3783) >>> 0, seed));
+    return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(6.28318530718 * u2);
+  }
+
+  const cellSize = Math.max(0.0005, params.size);
+
+  const g0 = gaussianTs(uv.u, uv.v, cellSize, 0);
+  const g1 = gaussianTs(uv.u, uv.v, cellSize * 1.85, 1013904223);
+  const g2 = gaussianTs(uv.u, uv.v, cellSize * 3.4, 2027808446);
+  const lumaNoise = g0 * 0.58 + g1 * 0.28 + g2 * 0.14;
+
+  const gR = gaussianTs(uv.u, uv.v, cellSize * 1.15, 3041712669);
+  const gG = gaussianTs(uv.u, uv.v, cellSize * 1.15, 4055616892);
+  const gB = gaussianTs(uv.u, uv.v, cellSize * 1.15, 5069521115);
+
+  const totalR = lumaNoise * 0.85 + gR * 0.15;
+  const totalG = lumaNoise * 0.85 + gG * 0.15;
+  const totalB = lumaNoise * 0.85 + gB * 0.15;
+
+  const lum = Math.max(0, Math.min(1, sourceRgb[0] * 0.2126 + sourceRgb[1] * 0.7152 + sourceRgb[2] * 0.0722));
+  const shadowFactor = Math.max(0, Math.min(1, (lum - 0.01) / (0.22 - 0.01)));
+  const highlightFactor = 1.0 - Math.max(0, Math.min(1, (lum - 0.78) / (0.99 - 0.78)));
+  const midtoneResponse = shadowFactor * highlightFactor;
+  const response = 1.0 * (1.0 - params.luminanceResponse) + midtoneResponse * params.luminanceResponse;
+
+  const scale = params.amount * response * 0.25;
+  return [
+    Math.max(0, Math.min(1, sourceRgb[0] + totalR * scale)),
+    Math.max(0, Math.min(1, sourceRgb[1] + totalG * scale)),
+    Math.max(0, Math.min(1, sourceRgb[2] + totalB * scale)),
+  ];
+}
+
 
 export class GrainEffect implements EffectDefinition<GrainParams> {
   readonly id = 'grain';
