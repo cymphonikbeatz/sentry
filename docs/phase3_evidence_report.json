@@ -4,38 +4,38 @@
     "vendor": "WebKit",
     "proxyResolution": "2048 × 1152",
     "baseline": {
-      "dispatchTimeMs": 0.06,
-      "syncTimeMs": 12.59,
+      "dispatchTimeMs": 0.05,
+      "syncTimeMs": 11.68,
       "timerQuery": "Available"
     },
     "sceneA": {
       "layerCount": 8,
       "settled": {
-        "dispatchTimeMs": 0.14,
-        "syncTimeMs": 44.95,
+        "dispatchTimeMs": 6.8,
+        "syncTimeMs": 36.1,
         "timerQuery": "Available",
-        "syncMinusBaselineMs": 32.36
+        "syncMinusBaselineMs": 24.42
       },
       "drag": {
-        "dispatchTimeMs": 0.99,
-        "syncTimeMs": 49.53,
+        "dispatchTimeMs": 1.73,
+        "syncTimeMs": 39.96,
         "timerQuery": "Available",
-        "syncMinusBaselineMs": 36.94
+        "syncMinusBaselineMs": 28.28
       }
     },
     "sceneB": {
       "layerCount": 8,
       "settled": {
-        "dispatchTimeMs": 18.53,
-        "syncTimeMs": 53.44,
+        "dispatchTimeMs": 3.69,
+        "syncTimeMs": 97.02,
         "timerQuery": "Available",
-        "syncMinusBaselineMs": 40.85
+        "syncMinusBaselineMs": 85.34
       },
       "drag": {
-        "dispatchTimeMs": 3.96,
-        "syncTimeMs": 48.93,
+        "dispatchTimeMs": 8.25,
+        "syncTimeMs": 119.15,
         "timerQuery": "Available",
-        "syncMinusBaselineMs": 36.34
+        "syncMinusBaselineMs": 107.47
       }
     }
   },
@@ -49,15 +49,15 @@
       "fbos": 61
     },
     "afterRestore": {
-      "textures": 7,
+      "textures": 6,
       "fbos": 6
     },
     "leakFree": true
   },
   "idle": {
-    "elapsedMs": 5069.6,
-    "initialCallCount": 124,
-    "finalCallCount": 124,
+    "elapsedMs": 5031.6,
+    "initialCallCount": 122,
+    "finalCallCount": 122,
     "callDifference": 0,
     "isZeroIdle": true
   },
@@ -72,7 +72,7 @@
     "proxyResolution": "2048x1152",
     "exportResolution": "4096x2304",
     "grainNormalizedUV": "Consistent (v_texCoord / cellSize in [0, 1])",
-    "avgDitherNoise": 5.1,
+    "avgDitherNoise": 4.089,
     "ditherConfirmed": true
   },
   "deviations": [

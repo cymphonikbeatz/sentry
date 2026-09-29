@@ -69,7 +69,7 @@ void main() {
   // 2. Subtle Per-Channel Chromatic Noise (Priority 5: dye-cloud micro-variation)
   float gR = gaussianNoise(v_texCoord, cellSize * 1.15, 3041712669u);
   float gG = gaussianNoise(v_texCoord, cellSize * 1.15, 4055616892u);
-  float gB = gaussianNoise(v_texCoord, cellSize * 1.15, 5069521115u);
+  float gB = gaussianNoise(v_texCoord, cellSize * 1.15, 774553819u);
   vec3 chromaNoise = vec3(gR, gG, gB);
   vec3 totalNoise = mix(vec3(lumaNoise), chromaNoise, 0.15);
 
@@ -124,7 +124,7 @@ export function evaluateGrainNoise(
 
   const gR = gaussianTs(uv.u, uv.v, cellSize * 1.15, 3041712669);
   const gG = gaussianTs(uv.u, uv.v, cellSize * 1.15, 4055616892);
-  const gB = gaussianTs(uv.u, uv.v, cellSize * 1.15, 5069521115);
+  const gB = gaussianTs(uv.u, uv.v, cellSize * 1.15, 774553819);
 
   const totalR = lumaNoise * 0.85 + gR * 0.15;
   const totalG = lumaNoise * 0.85 + gG * 0.15;
