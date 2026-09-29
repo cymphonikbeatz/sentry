@@ -150,4 +150,42 @@ describe('Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom', 
     const lastCall = onZoomChange.mock.calls[onZoomChange.mock.calls.length - 1];
     expect(lastCall[0]).toBeGreaterThan(100); // Zoomed in > 100%
   });
+
+  it('handles trackpad two-finger canvas panning and prevents browser window scroll', () => {
+    const canvasRef = { current: null as any };
+    const { container } = render(
+      <Canvas
+        ref={canvasRef}
+        openFileDialogTrigger={0}
+        onImageDimensionsChange={vi.fn()}
+        onZoomChange={vi.fn()}
+      />
+    );
+
+    const canvasArea = container.querySelector('.canvas-area')!;
+    expect(canvasArea).not.toBeNull();
+
+    // Two-finger trackpad scroll has ctrlKey = false and metaKey = false
+    const wheelEvent = new WheelEvent('wheel', {
+      deltaX: 25,
+      deltaY: 40,
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(wheelEvent, 'ctrlKey', { value: false });
+    Object.defineProperty(wheelEvent, 'metaKey', { value: false });
+
+    const defaultPrevented = !canvasArea.dispatchEvent(wheelEvent);
+    expect(defaultPrevented).toBe(true); // Must call e.preventDefault() to stop page scroll
+
+    const pan = canvasRef.current.getPan();
+    expect(pan.x).toBe(-25);
+    expect(pan.y).toBe(-40);
+
+    // Calling zoomFit resets pan
+    canvasRef.current.zoomFit();
+    const resetPan = canvasRef.current.getPan();
+    expect(resetPan.x).toBe(0);
+    expect(resetPan.y).toBe(0);
+  });
 });

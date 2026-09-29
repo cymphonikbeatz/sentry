@@ -676,7 +676,8 @@ export class LayerCompositor {
     stack: LayerStackState,
     canvasWidth: number,
     canvasHeight: number,
-    zoom: number = 1.0
+    zoom: number = 1.0,
+    panOffset: { x: number; y: number } = { x: 0, y: 0 }
   ): Promise<{
     elapsedNs: number;
     durationMs: number;
@@ -726,7 +727,8 @@ export class LayerCompositor {
         proxy.width,
         proxy.height,
         null,
-        zoom
+        zoom,
+        panOffset
       );
       this._glCallCount += 4;
       pool.release(resultTarget);
@@ -798,7 +800,8 @@ export class LayerCompositor {
     stack: LayerStackState,
     canvasWidth: number,
     canvasHeight: number,
-    zoom: number = 1.0
+    zoom: number = 1.0,
+    panOffset: { x: number; y: number } = { x: 0, y: 0 }
   ): {
     durationMs: number;
     width: number;
@@ -842,7 +845,8 @@ export class LayerCompositor {
         proxy.width,
         proxy.height,
         null,
-        zoom
+        zoom,
+        panOffset
       );
       this._glCallCount += 4;
       pool.release(resultTarget);
@@ -875,7 +879,8 @@ export class LayerCompositor {
     stack: LayerStackState,
     canvasWidth: number,
     canvasHeight: number,
-    zoom: number = 1.0
+    zoom: number = 1.0,
+    panOffset: { x: number; y: number } = { x: 0, y: 0 }
   ): { renderTimeMs: number; width: number; height: number } {
     const gl = this.gl;
     const pool = this.pool;
@@ -921,7 +926,8 @@ export class LayerCompositor {
         proxy.width,
         proxy.height,
         null,
-        zoom
+        zoom,
+        panOffset
       );
       this._glCallCount += 4;
 

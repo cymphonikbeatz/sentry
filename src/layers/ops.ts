@@ -46,6 +46,7 @@ export function addLayer(
     ...state,
     layers: nextLayers,
     activeLayerId: layer.id,
+    selectedLayerIds: [layer.id],
   };
 }
 
@@ -76,10 +77,19 @@ export function removeLayer(
     nextActiveId = nextLayers[fallbackIndex]?.id ?? null;
   }
 
+  const remainingSelected = (state.selectedLayerIds || []).filter((selId) => selId !== id);
+  const nextSelected =
+    remainingSelected.length > 0
+      ? remainingSelected
+      : nextActiveId
+        ? [nextActiveId]
+        : [];
+
   return {
     ...state,
     layers: nextLayers,
     activeLayerId: nextActiveId,
+    selectedLayerIds: nextSelected,
   };
 }
 
@@ -120,6 +130,7 @@ export function duplicateLayer(
     ...state,
     layers: nextLayers,
     activeLayerId: duplicate.id,
+    selectedLayerIds: [duplicate.id],
   };
 }
 
@@ -133,29 +144,40 @@ export function moveLayer(
   id: string,
   targetIndex: number
 ): LayerStackState {
-  if (state.layers.length > 0 && state.layers[0].id === id) {
+  return moveLayers(state, [id], targetIndex);
+}
+
+/**
+ * Moves multiple layers to targetIndex, preserving their relative stack order.
+ * Background layer (index 0) cannot be moved.
+ * No layer can be moved below index 1 (above Background).
+ */
+export function moveLayers(
+  state: LayerStackState,
+  ids: readonly string[],
+  targetStackIndex: number
+): LayerStackState {
+  // Exclude background layer from moving (index 0 is locked)
+  const validMovingIds = ids.filter((id) => {
+    const l = state.layers.find((layer) => layer.id === id);
+    return l && l.type !== 'image' && state.layers.indexOf(l) !== 0;
+  });
+
+  if (validMovingIds.length === 0) {
     return state;
   }
 
-  const currentIndex = state.layers.findIndex((l) => l.id === id);
-  if (currentIndex <= 0) {
-    return state;
-  }
+  const movingSet = new Set(validMovingIds);
+  const movingLayers = state.layers.filter((l) => movingSet.has(l.id));
+  const remainingLayers = state.layers.filter((l) => !movingSet.has(l.id));
 
-  // Clamped target index: minimum 1 (above Background)
-  const maxIndex = state.layers.length - 1;
-  const clampedTarget = Math.max(1, Math.min(targetIndex, maxIndex));
+  // Clamped target index: cannot be <= 0 (cannot displace Background)
+  const clampedTarget = Math.max(1, Math.min(targetStackIndex, remainingLayers.length));
 
-  if (currentIndex === clampedTarget) {
-    return state;
-  }
-
-  const layer = state.layers[currentIndex];
-  const remaining = state.layers.filter((_, i) => i !== currentIndex);
   const nextLayers = [
-    ...remaining.slice(0, clampedTarget),
-    layer,
-    ...remaining.slice(clampedTarget),
+    ...remainingLayers.slice(0, clampedTarget),
+    ...movingLayers,
+    ...remainingLayers.slice(clampedTarget),
   ];
 
   return {
@@ -294,13 +316,91 @@ export function setActiveLayer(
   state: LayerStackState,
   id: string | null
 ): LayerStackState {
-  if (state.activeLayerId === id) {
+  if (
+    state.activeLayerId === id &&
+    state.selectedLayerIds?.length === 1 &&
+    state.selectedLayerIds[0] === id
+  ) {
     return state;
   }
   return {
     ...state,
     activeLayerId: id,
+    selectedLayerIds: id ? [id] : [],
   };
+}
+
+/**
+ * Handles layer selection with support for single, toggle (Cmd/Ctrl), and contiguous range (Shift).
+ */
+export function selectLayer(
+  state: LayerStackState,
+  id: string,
+  mode: 'single' | 'toggle' | 'range' = 'single'
+): LayerStackState {
+  const layerExists = state.layers.some((l) => l.id === id);
+  if (!layerExists) return state;
+
+  const currentSelected = state.selectedLayerIds || (state.activeLayerId ? [state.activeLayerId] : []);
+
+  if (mode === 'single') {
+    if (state.activeLayerId === id && currentSelected.length === 1 && currentSelected[0] === id) {
+      return state;
+    }
+    return {
+      ...state,
+      activeLayerId: id,
+      selectedLayerIds: [id],
+    };
+  }
+
+  if (mode === 'toggle') {
+    if (currentSelected.includes(id)) {
+      if (currentSelected.length === 1) {
+        // Maintain at least one selected layer
+        return state;
+      }
+      const nextSelected = currentSelected.filter((sid) => sid !== id);
+      const nextActive = state.activeLayerId === id ? nextSelected[nextSelected.length - 1] : state.activeLayerId;
+      return {
+        ...state,
+        activeLayerId: nextActive,
+        selectedLayerIds: nextSelected,
+      };
+    } else {
+      return {
+        ...state,
+        activeLayerId: id,
+        selectedLayerIds: [...currentSelected, id],
+      };
+    }
+  }
+
+  if (mode === 'range') {
+    const anchorId = state.activeLayerId || state.layers[0].id;
+    const idx1 = state.layers.findIndex((l) => l.id === anchorId);
+    const idx2 = state.layers.findIndex((l) => l.id === id);
+    if (idx1 === -1 || idx2 === -1) {
+      return {
+        ...state,
+        activeLayerId: id,
+        selectedLayerIds: [id],
+      };
+    }
+
+    const minIdx = Math.min(idx1, idx2);
+    const maxIdx = Math.max(idx1, idx2);
+    const rangeIds = state.layers.slice(minIdx, maxIdx + 1).map((l) => l.id);
+    const nextSelected = Array.from(new Set([...currentSelected, ...rangeIds]));
+
+    return {
+      ...state,
+      activeLayerId: id,
+      selectedLayerIds: nextSelected,
+    };
+  }
+
+  return state;
 }
 
 /**
@@ -381,10 +481,12 @@ export function replaceNonBackgroundLayers(
 ): LayerStackState {
   const bg = state.layers[0];
   const nextLayers = bg ? [bg, ...newLayers] : [...newLayers];
+  const activeId = newLayers.length > 0 ? newLayers[newLayers.length - 1].id : bg?.id ?? null;
   return {
     ...state,
     layers: nextLayers,
-    activeLayerId: newLayers.length > 0 ? newLayers[newLayers.length - 1].id : bg?.id ?? null,
+    activeLayerId: activeId,
+    selectedLayerIds: activeId ? [activeId] : [],
   };
 }
 

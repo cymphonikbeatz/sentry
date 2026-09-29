@@ -977,6 +977,7 @@ input[type="text"]:focus, input[type="number"]:focus,
 
 /* Compact Layer Row */
 .layer-row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -988,7 +989,8 @@ input[type="text"]:focus, input[type="number"]:focus,
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color 0.1s, border-color 0.1s;
-  overflow: hidden;
+  overflow: visible;
+  user-select: none;
 }
 
 .layer-row:hover {
@@ -997,8 +999,31 @@ input[type="text"]:focus, input[type="number"]:focus,
 }
 
 .layer-row.selected {
-  border-color: var(--accent);
+  border-color: rgba(56, 189, 248, 0.5);
   background-color: var(--bg-selected);
+}
+
+.layer-row.active-selected {
+  border-left: 3px solid var(--accent);
+}
+
+.layer-drop-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.layer-drop-indicator.above {
+  top: -1px;
+}
+
+.layer-drop-indicator.below {
+  bottom: -1px;
 }
 
 .layer-row.hidden-layer {
@@ -1502,6 +1527,146 @@ input[type="text"]:focus, input[type="number"]:focus,
   background-color: var(--bg-hover);
 }
 
+/* Direct Numeric Input in Settings Header */
+.settings-numeric-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--bg-control);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 1px 4px;
+  transition: border-color 0.15s;
+}
+
+.settings-numeric-input-wrapper:focus-within {
+  border-color: var(--accent);
+}
+
+.settings-numeric-input {
+  width: 52px;
+  height: 18px;
+  padding: 0 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  text-align: right;
+  outline: none;
+}
+
+.settings-numeric-input:focus {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+.settings-numeric-unit {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+/* Effect Header with Reset Button */
+.effect-meta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.effect-meta-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.effect-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  height: 22px;
+  background-color: var(--bg-control);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.effect-reset-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background-color: var(--bg-hover);
+}
+
+/* 2D Coordinate Pad */
+.coordinate-pad-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.coordinate-pad-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.coordinate-pad-canvas {
+  position: relative;
+  width: 100%;
+  height: 130px;
+  background: #060a0f;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.coordinate-pad-canvas:hover {
+  border-color: var(--border-elevated);
+}
+
+.coordinate-pad-grid-x {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.coordinate-pad-grid-y {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.coordinate-pad-pin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 /* ==========================================================================
    Modals (Preset Manager & GPU Self-Test Report)
    ========================================================================== */
@@ -1867,6 +2032,54 @@ input[type="text"]:focus, input[type="number"]:focus,
   background-color: rgba(9, 13, 19, 0.88);
   pointer-events: none;
   z-index: 5;
+}
+
+.canvas-empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background-color: var(--bg-canvas);
+  z-index: 10;
+  padding: 32px;
+  text-align: center;
+}
+
+.canvas-empty-state .empty-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.canvas-empty-state .canvas-empty-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.canvas-empty-state .canvas-empty-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  max-width: 440px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.canvas-empty-state .empty-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 .canvas-drop-hint .hint-box {

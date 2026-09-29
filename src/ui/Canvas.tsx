@@ -77,11 +77,15 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const dragControllerRef = useRef<LineHandleDragController>(new LineHandleDragController());
   const stack = useLayerStore();
 
-  // Canvas Zoom State (Priority 2 Item 10)
+  // Canvas Zoom & Pan State (Priority 2 Item 10 & Phase 4 Item 3)
   const [zoom, setZoom] = useState<number>(1.0);
   const [isFit, setIsFit] = useState<boolean>(true);
   const zoomRef = useRef<number>(1.0);
   const isFitRef = useRef<boolean>(true);
+
+  // Canvas Pan State
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const panRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const applyZoom = useCallback(
     (newZoom: number, newIsFit: boolean) => {
@@ -108,6 +112,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   }, [applyZoom]);
 
   const zoomFit = useCallback(() => {
+    panRef.current = { x: 0, y: 0 };
+    setPan({ x: 0, y: 0 });
     applyZoom(1.0, true);
   }, [applyZoom]);
 
@@ -119,6 +125,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     zoomFit,
     getZoom: () => zoomRef.current,
     isFit: () => isFitRef.current,
+    getPan: () => panRef.current,
   }));
 
   // Track file open triggers from topbar
@@ -143,6 +150,12 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       return;
     }
 
+    if (canvas.clientWidth <= 0 || canvas.clientHeight <= 0) {
+      // Re-schedule render if canvas layout has not completed reflow yet
+      rafIdRef.current = requestAnimationFrame(executeRender);
+      return;
+    }
+
     setRenderStatus('rendering');
 
     // Resize canvas buffer dimensions to physical display pixels
@@ -160,10 +173,16 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     gl.clearColor(0.043, 0.063, 0.090, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    // Execute multi-pass layer composition with zoom factor
+    // Compute physical pan offset in canvas pixels
+    const physicalPan = {
+      x: panRef.current.x * dpr,
+      y: panRef.current.y * dpr,
+    };
+
+    // Execute multi-pass layer composition with zoom factor and pan offset
     const stack = layerStore.getState();
     const effectiveZoom = isFitRef.current ? 1.0 : zoomRef.current;
-    compositor.render(stack, canvas.width, canvas.height, effectiveZoom);
+    compositor.render(stack, canvas.width, canvas.height, effectiveZoom, physicalPan);
 
     setDiagnostics(compositor.diagnostics);
     setRenderStatus('idle');
@@ -254,12 +273,21 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
         bitmap.close();
         markDirty();
+        // Request an additional frame to guarantee render after React commits DOM state changes
+        requestAnimationFrame(() => markDirty());
       } catch (err) {
         console.error('Failed to decode and upload image:', err);
       }
     },
     [markDirty, onImageDimensionsChange]
   );
+
+  // Automatically trigger render whenever hasImage or image dimensions change
+  useEffect(() => {
+    if (hasImage) {
+      markDirty();
+    }
+  }, [hasImage, imageDimensions, markDirty]);
 
   /**
    * File open handling via Rust command `read_image_bytes` (desktop) or file input (browser)
@@ -555,6 +583,11 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     visible: false,
   });
 
+  const isSpacePressedRef = useRef<boolean>(false);
+  const isDraggingCanvasRef = useRef<boolean>(false);
+  const dragStartPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragStartPanRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
   let maskScreenRadius = 20;
   if (imageDimensions && containerDimensions.width > 0 && containerDimensions.height > 0) {
     const bounds = {
@@ -563,6 +596,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       imageWidth: imageDimensions.width,
       imageHeight: imageDimensions.height,
       zoom: effectiveZoom,
+      panX: pan.x,
+      panY: pan.y,
     };
     const fitRect = calculateAspectFit(bounds);
     const scale = fitRect.width / imageDimensions.width;
@@ -583,28 +618,38 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       imageWidth: imageDimensions.width,
       imageHeight: imageDimensions.height,
       zoom: effectiveZoom,
+      panX: pan.x,
+      panY: pan.y,
     };
     p1Screen = imageToScreenCoords({ u: lineParam.x1, v: lineParam.y1 }, bounds);
     p2Screen = imageToScreenCoords({ u: lineParam.x2, v: lineParam.y2 }, bounds);
   }
 
-  // Cmd/Ctrl + Wheel and keyboard shortcuts for canvas zoom
+  // Cmd/Ctrl + Wheel, Trackpad Panning & Zoom, and Keyboard Shortcuts
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    // Trackpad pinch-to-zoom and wheel zoom
+    // Trackpad pinch-to-zoom, two-finger panning, and mouse wheel zoom
     const handleWheel = (e: WheelEvent) => {
-      // Trackpad pinch-to-zoom emits wheel events with e.ctrlKey === true on macOS (WebKit/Chromium)
-      // and Windows (WebView2/Chromium). Mouse wheel zoom uses Cmd+wheel (macOS) or Ctrl+wheel (Windows/Linux).
-      if (!e.ctrlKey && !e.metaKey) return;
-
+      // Prevent unintended browser/page scrolling or bounce while interacting with the canvas
       e.preventDefault();
-      const clampedDelta = Math.max(-100, Math.min(100, e.deltaY));
-      const zoomDelta = Math.exp(-clampedDelta * 0.005);
-      const current = isFitRef.current ? 1.0 : zoomRef.current;
-      const next = Math.max(0.125, Math.min(8.0, parseFloat((current * zoomDelta).toFixed(3))));
-      applyZoom(next, false);
+
+      if (e.ctrlKey || e.metaKey) {
+        // Trackpad pinch-to-zoom emits wheel events with e.ctrlKey === true on macOS (WebKit/Chromium)
+        // and Windows (WebView2/Chromium). Mouse wheel zoom uses Cmd+wheel (macOS) or Ctrl+wheel (Windows/Linux).
+        const clampedDelta = Math.max(-100, Math.min(100, e.deltaY));
+        const zoomDelta = Math.exp(-clampedDelta * 0.005);
+        const current = isFitRef.current ? 1.0 : zoomRef.current;
+        const next = Math.max(0.125, Math.min(8.0, parseFloat((current * zoomDelta).toFixed(3))));
+        applyZoom(next, false);
+      } else {
+        // Two-finger trackpad panning or mouse wheel panning
+        panRef.current.x -= e.deltaX;
+        panRef.current.y -= e.deltaY;
+        setPan({ x: panRef.current.x, y: panRef.current.y });
+        markDirty();
+      }
     };
 
     // Native WebKit gesture events for macOS WKWebView pinch gestures
@@ -622,6 +667,22 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        const target = e.target;
+        const isInputActive =
+          target instanceof Element && (
+            target instanceof HTMLInputElement ||
+            target instanceof HTMLTextAreaElement ||
+            (target as HTMLElement).isContentEditable ||
+            target.getAttribute('role') === 'textbox' ||
+            target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA'
+          );
+        if (!isInputActive) {
+          isSpacePressedRef.current = true;
+        }
+      }
+
       // Do not hijack shortcuts when user is typing in a text field
       const target = e.target;
       const isInputActive =
@@ -665,18 +726,59 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       }
     };
 
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        isSpacePressedRef.current = false;
+      }
+    };
+
     container.addEventListener('wheel', handleWheel, { passive: false });
     container.addEventListener('gesturestart', handleGestureStart, { passive: false });
     container.addEventListener('gesturechange', handleGestureChange, { passive: false });
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
 
     return () => {
       container.removeEventListener('wheel', handleWheel);
       container.removeEventListener('gesturestart', handleGestureStart);
       container.removeEventListener('gesturechange', handleGestureChange);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [applyZoom, zoomIn, zoomOut, zoomFit]);
+  }, [applyZoom, zoomIn, zoomOut, zoomFit, markDirty]);
+
+  const handleContainerPointerDown = (e: React.PointerEvent) => {
+    if (e.button === 1 || isSpacePressedRef.current) {
+      e.preventDefault();
+      isDraggingCanvasRef.current = true;
+      dragStartPosRef.current = { x: e.clientX, y: e.clientY };
+      dragStartPanRef.current = { ...panRef.current };
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    }
+  };
+
+  const handleContainerPointerMove = (e: React.PointerEvent) => {
+    if (isDraggingCanvasRef.current) {
+      e.preventDefault();
+      const dx = e.clientX - dragStartPosRef.current.x;
+      const dy = e.clientY - dragStartPosRef.current.y;
+      panRef.current = {
+        x: dragStartPanRef.current.x + dx,
+        y: dragStartPanRef.current.y + dy,
+      };
+      setPan({ x: panRef.current.x, y: panRef.current.y });
+      markDirty();
+    }
+  };
+
+  const handleContainerPointerUp = (e: React.PointerEvent) => {
+    if (isDraggingCanvasRef.current) {
+      isDraggingCanvasRef.current = false;
+      try {
+        (e.currentTarget as Element).releasePointerCapture(e.pointerId);
+      } catch {}
+    }
+  };
 
   const handlePointerDown = (e: React.PointerEvent, handle: 'p1' | 'p2') => {
     e.stopPropagation();
@@ -704,6 +806,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       imageWidth: imageDimensions.width,
       imageHeight: imageDimensions.height,
       zoom: effectiveZoom,
+      panX: pan.x,
+      panY: pan.y,
     };
     const normalized = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
     dragControllerRef.current.move(
@@ -744,6 +848,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       imageWidth: imageDimensions.width,
       imageHeight: imageDimensions.height,
       zoom: effectiveZoom,
+      panX: pan.x,
+      panY: pan.y,
     };
     const { u, v } = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
     if (u < 0 || u > 1 || v < 0 || v > 1) return;
@@ -796,6 +902,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       imageWidth: imageDimensions.width,
       imageHeight: imageDimensions.height,
       zoom: effectiveZoom,
+      panX: pan.x,
+      panY: pan.y,
     };
     const { u, v } = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
     const mask = activeLayer.mask;
@@ -856,6 +964,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       className="canvas-area"
       onDragOver={handleDragOver}
       onDrop={handleDrop}
+      onPointerDown={handleContainerPointerDown}
+      onPointerMove={handleContainerPointerMove}
+      onPointerUp={handleContainerPointerUp}
     >
       <input
         ref={fileInputRef}

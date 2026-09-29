@@ -70,6 +70,8 @@ export interface VignetteParams {
   readonly strength: number; // 0..1, default 0.38
   readonly size: number; // 0..1, default 0.72
   readonly feather: number; // 0..1, default 0.47
+  readonly centerX?: number; // 0..1, default 0.5
+  readonly centerY?: number; // 0..1, default 0.5
 }
 
 export interface GrainParams {
@@ -208,6 +210,7 @@ export interface Layer {
 export interface LayerStackState {
   readonly layers: readonly Layer[]; // Bottom to top: layers[0] is Background
   readonly activeLayerId: string | null;
+  readonly selectedLayerIds: readonly string[];
   readonly blendSpace: BlendSpace;
 }
 
@@ -236,6 +239,7 @@ export function createInitialStack(backgroundId?: string): LayerStackState {
   return {
     layers: [bg],
     activeLayerId: bg.id,
+    selectedLayerIds: [bg.id],
     blendSpace: 'perceptual',
   };
 }

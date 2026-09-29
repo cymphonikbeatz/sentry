@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useLayerStore, layerStore, useEditingMaskLayerId, useMaskBrushSettings } from '../layers/store';
-import { getEffect, ParamSchemaItem } from '../effects/registry';
+import { getEffect, ParamSchemaItem, SliderParamSchema } from '../effects/registry';
 import {
   Sliders,
   Image as ImageIcon,
@@ -19,7 +19,212 @@ import { createTextureFromSource } from '../gl';
 import { LineSegment } from '../layers/types';
 import { createEmptyMask, createMaskFromRgba } from '../layers/mask';
 
-import { formatSliderDisplayValue } from './format';
+
+function getDecimalPlaces(step: number): number {
+  const str = step.toString();
+  const dot = str.indexOf('.');
+  return dot === -1 ? 0 : str.length - dot - 1;
+}
+
+function roundToStep(val: number, step: number): number {
+  const inv = 1 / step;
+  return Math.round(val * inv) / inv;
+}
+
+interface NumericSliderControlProps {
+  param: SliderParamSchema;
+  value: number;
+  onChange: (val: number) => void;
+}
+
+export const NumericSliderControl: React.FC<NumericSliderControlProps> = ({
+  param,
+  value,
+  onChange,
+}) => {
+  const decimals = getDecimalPlaces(param.step);
+  const [draftValue, setDraftValue] = useState<string>(value.toFixed(decimals));
+  const [isFocused, setIsFocused] = useState<boolean>(false);
+
+  const isWheelActiveRef = useRef<boolean>(false);
+  const wheelTimeoutRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (!isFocused) {
+      setDraftValue(value.toFixed(decimals));
+    }
+  }, [value, decimals, isFocused]);
+
+  const handleWheel = (e: React.WheelEvent) => {
+    // Intercept trackpad gestures over slider control
+    e.stopPropagation();
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY;
+    if (Math.abs(delta) < 0.2) return;
+    e.preventDefault();
+
+    const range = param.max - param.min;
+    const step = param.step || 0.01;
+    // Two-finger scrub: moving ~250px across covers full range
+    const change = (delta / 250) * range;
+    const rawNew = value + change;
+    const clamped = Math.max(param.min, Math.min(param.max, roundToStep(rawNew, step)));
+
+    if (!isWheelActiveRef.current) {
+      isWheelActiveRef.current = true;
+      layerStore.beginTransaction();
+    }
+    if (wheelTimeoutRef.current) {
+      clearTimeout(wheelTimeoutRef.current);
+    }
+    wheelTimeoutRef.current = setTimeout(() => {
+      isWheelActiveRef.current = false;
+      layerStore.commit();
+    }, 200);
+
+    onChange(clamped);
+  };
+
+  const handleCommitTyped = (str: string) => {
+    const parsed = parseFloat(str);
+    if (isNaN(parsed)) {
+      setDraftValue(value.toFixed(decimals));
+    } else {
+      const clamped = Math.max(param.min, Math.min(param.max, roundToStep(parsed, param.step)));
+      setDraftValue(clamped.toFixed(decimals));
+      layerStore.beginTransaction();
+      onChange(clamped);
+      layerStore.commit();
+    }
+  };
+
+  return (
+    <div key={param.key} className="settings-control-group" onWheel={handleWheel}>
+      <div className="settings-control-header">
+        <label className="settings-label">{param.label}</label>
+        <div className="settings-numeric-input-wrapper">
+          <input
+            type="text"
+            inputMode="decimal"
+            className="settings-numeric-input"
+            value={isFocused ? draftValue : value.toFixed(decimals)}
+            onFocus={() => {
+              setIsFocused(true);
+              setDraftValue(value.toFixed(decimals));
+            }}
+            onChange={(e) => {
+              setDraftValue(e.target.value);
+              const parsed = parseFloat(e.target.value);
+              if (!isNaN(parsed) && parsed >= param.min && parsed <= param.max) {
+                onChange(roundToStep(parsed, param.step));
+              }
+            }}
+            onBlur={() => {
+              setIsFocused(false);
+              handleCommitTyped(draftValue);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                (e.target as HTMLElement).blur();
+              } else if (e.key === 'Escape') {
+                setIsFocused(false);
+                setDraftValue(value.toFixed(decimals));
+                (e.target as HTMLElement).blur();
+              }
+            }}
+            data-testid={`param-input-${param.key}`}
+            title={`Direct numeric input (min: ${param.min}, max: ${param.max}, step: ${param.step})`}
+          />
+          {param.unit && <span className="settings-numeric-unit">{param.unit}</span>}
+        </div>
+      </div>
+      <input
+        type="range"
+        min={param.min}
+        max={param.max}
+        step={param.step}
+        value={value}
+        className="settings-slider"
+        onPointerDown={() => layerStore.beginTransaction()}
+        onPointerUp={() => layerStore.commit()}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        data-testid={`param-slider-${param.key}`}
+      />
+    </div>
+  );
+};
+
+interface CoordinatePad2DProps {
+  centerX: number;
+  centerY: number;
+  onChange: (cx: number, cy: number) => void;
+}
+
+export const CoordinatePad2D: React.FC<CoordinatePad2DProps> = ({ centerX, centerY, onChange }) => {
+  const padRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef<boolean>(false);
+
+  const updateFromPointer = (e: React.PointerEvent) => {
+    if (!padRef.current) return;
+    const rect = padRef.current.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / rect.height));
+    onChange(parseFloat(nx.toFixed(2)), parseFloat(ny.toFixed(2)));
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    isDraggingRef.current = true;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    layerStore.beginTransaction();
+    updateFromPointer(e);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (isDraggingRef.current) {
+      updateFromPointer(e);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      try {
+        (e.currentTarget as Element).releasePointerCapture(e.pointerId);
+      } catch {}
+      layerStore.commit();
+    }
+  };
+
+  return (
+    <div className="coordinate-pad-container">
+      <div className="coordinate-pad-header">
+        <label className="settings-label">Vignette Center (X/Y)</label>
+        <span className="settings-value-badge">
+          ({centerX.toFixed(2)}, {centerY.toFixed(2)})
+        </span>
+      </div>
+      <div
+        ref={padRef}
+        className="coordinate-pad-canvas"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        data-testid="vignette-coordinate-pad"
+        title="Click and drag to reposition the vignette center"
+      >
+        <div className="coordinate-pad-grid-x" />
+        <div className="coordinate-pad-grid-y" />
+        <div
+          className="coordinate-pad-pin"
+          style={{
+            left: `${centerX * 100}%`,
+            top: `${(1 - centerY) * 100}%`,
+          }}
+        />
+      </div>
+    </div>
+  );
+};
 
 export const SettingsPanel: React.FC = () => {
   const activeLayerId = useLayerStore((s) => s.activeLayerId);
@@ -68,6 +273,15 @@ export const SettingsPanel: React.FC = () => {
     } as any);
   };
 
+  const handleResetEffect = () => {
+    if (!activeLayer || !effectDef) return;
+    layerStore.beginTransaction();
+    layerStore.updateParams(activeLayer.id, {
+      ...effectDef.defaultParams,
+    } as any);
+    layerStore.commit();
+  };
+
   const renderParamControl = (param: ParamSchemaItem) => {
     if (!activeLayer) return null;
     const params = activeLayer.params as unknown as Record<string, unknown>;
@@ -77,25 +291,12 @@ export const SettingsPanel: React.FC = () => {
       case 'slider': {
         const val = typeof currentValue === 'number' ? currentValue : param.default;
         return (
-          <div key={param.key} className="settings-control-group">
-            <div className="settings-control-header">
-              <label className="settings-label">{param.label}</label>
-              <span className="settings-value-badge">
-                {formatSliderDisplayValue(param, val)}
-              </span>
-            </div>
-            <input
-              type="range"
-              min={param.min}
-              max={param.max}
-              step={param.step}
-              value={val}
-              className="settings-slider"
-              onPointerDown={() => layerStore.beginTransaction()}
-              onPointerUp={() => layerStore.commit()}
-              onChange={(e) => handleSliderChange(param.key, parseFloat(e.target.value))}
-            />
-          </div>
+          <NumericSliderControl
+            key={param.key}
+            param={param}
+            value={val}
+            onChange={(newVal) => handleSliderChange(param.key, newVal)}
+          />
         );
       }
 
@@ -285,10 +486,44 @@ export const SettingsPanel: React.FC = () => {
             ) : effectDef ? (
               <div className="settings-section">
                 <div className="effect-meta-header">
-                  <span className="effect-tag">{effectDef.category}</span>
-                  <span className="effect-name-title">{effectDef.label}</span>
+                  <div className="effect-meta-title-wrap">
+                    <span className="effect-tag">{effectDef.category}</span>
+                    <span className="effect-name-title">{effectDef.label}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="effect-reset-btn"
+                    onClick={handleResetEffect}
+                    title={`Reset ${effectDef.label} parameters to defaults`}
+                    data-testid="effect-reset-btn"
+                  >
+                    <RotateCcw size={12} />
+                    <span>Reset</span>
+                  </button>
                 </div>
                 <p className="effect-description">{effectDef.description}</p>
+
+                {activeLayer.effectId === 'vignette' && (
+                  <CoordinatePad2D
+                    centerX={
+                      typeof (activeLayer.params as any).centerX === 'number'
+                        ? (activeLayer.params as any).centerX
+                        : 0.5
+                    }
+                    centerY={
+                      typeof (activeLayer.params as any).centerY === 'number'
+                        ? (activeLayer.params as any).centerY
+                        : 0.5
+                    }
+                    onChange={(cx, cy) => {
+                      layerStore.updateParams(activeLayer.id, {
+                        ...(activeLayer.params as any),
+                        centerX: cx,
+                        centerY: cy,
+                      });
+                    }}
+                  />
+                )}
 
                 <div className="schema-controls-list">
                   {effectDef.paramSchema.map(renderParamControl)}

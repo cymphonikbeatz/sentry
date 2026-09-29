@@ -27,11 +27,13 @@ import {
   removeLayer,
   duplicateLayer,
   moveLayer,
+  moveLayers,
   setVisible,
   setOpacity,
   setBlendMode,
   updateParams,
   setActiveLayer,
+  selectLayer,
   setBlendSpace,
   generateId,
   replaceNonBackgroundLayers,
@@ -242,6 +244,14 @@ export class LayerStore {
     }
   }
 
+  moveLayers(ids: readonly string[], targetIndex: number): void {
+    const next = moveLayers(this.history.current, ids, targetIndex);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify();
+    }
+  }
+
   setVisible(id: string, visible: boolean): void {
     const next = setVisible(this.history.current, id, visible);
     if (next !== this.history.current) {
@@ -276,6 +286,15 @@ export class LayerStore {
 
   setActiveLayer(id: string | null): void {
     const next = setActiveLayer(this.history.current, id);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      // Changing selection does NOT need GL re-render
+      this.notify(false);
+    }
+  }
+
+  selectLayer(id: string, mode: 'single' | 'toggle' | 'range' = 'single'): void {
+    const next = selectLayer(this.history.current, id, mode);
     if (next !== this.history.current) {
       this.history.push(next);
       // Changing selection does NOT need GL re-render
@@ -411,6 +430,7 @@ export class LayerStore {
     const initialStack: LayerStackState = {
       layers: [bg || createInitialStack().layers[0]],
       activeLayerId: bg?.id ?? 'layer-bg',
+      selectedLayerIds: [bg?.id ?? 'layer-bg'],
       blendSpace: 'perceptual',
     };
     this.history.push(initialStack);

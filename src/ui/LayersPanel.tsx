@@ -33,6 +33,9 @@ export const BLEND_MODES: BlendMode[] = [
 export const LayersPanel: React.FC = () => {
   const layers = useLayerStore((s) => s.layers);
   const activeLayerId = useLayerStore((s) => s.activeLayerId);
+  const selectedLayerIds = useLayerStore(
+    (s) => s.selectedLayerIds || (s.activeLayerId ? [s.activeLayerId] : [])
+  );
   const isComparing = useLayerStore(() => layerStore.isComparingOriginal);
   const editingMaskLayerId = useEditingMaskLayerId();
 
@@ -40,6 +43,13 @@ export const LayersPanel: React.FC = () => {
   const [editingLayerId, setEditingLayerId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState<string>('');
   const renameInputRef = useRef<HTMLInputElement>(null);
+
+  // Drag and drop reordering state
+  const [dropTarget, setDropTarget] = useState<{
+    targetStackIndex: number;
+    position: 'above' | 'below';
+  } | null>(null);
+  const draggedIdsRef = useRef<readonly string[]>([]);
 
   useEffect(() => {
     if (editingLayerId && renameInputRef.current) {
@@ -52,8 +62,59 @@ export const LayersPanel: React.FC = () => {
   // The stack array is bottom-to-top (layers[0] is Background)
   const displayLayers = [...layers].map((layer, index) => ({ layer, stackIndex: index })).reverse();
 
-  const handleSelectLayer = (id: string) => {
-    layerStore.setActiveLayer(id);
+  const handleSelectLayer = (e: React.MouseEvent, id: string) => {
+    if (e.metaKey || e.ctrlKey) {
+      layerStore.selectLayer(id, 'toggle');
+    } else if (e.shiftKey) {
+      layerStore.selectLayer(id, 'range');
+    } else {
+      layerStore.selectLayer(id, 'single');
+    }
+  };
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    let ids = selectedLayerIds;
+    if (!selectedLayerIds.includes(id)) {
+      layerStore.selectLayer(id, 'single');
+      ids = [id];
+    }
+    // Filter out background layer
+    ids = ids.filter((lId) => {
+      const l = layers.find((layer) => layer.id === lId);
+      return l && l.type !== 'image' && layers.indexOf(l) !== 0;
+    });
+
+    draggedIdsRef.current = ids;
+    e.dataTransfer.setData('text/plain', JSON.stringify(ids));
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, stackIndex: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const rect = e.currentTarget.getBoundingClientRect();
+    const isTopHalf = e.clientY < rect.top + rect.height / 2;
+    setDropTarget({
+      targetStackIndex: stackIndex,
+      position: isTopHalf ? 'above' : 'below',
+    });
+  };
+
+  const handleDrop = (e: React.DragEvent, stackIndex: number) => {
+    e.preventDefault();
+    const movingIds = draggedIdsRef.current;
+    const target = dropTarget;
+    setDropTarget(null);
+    if (!movingIds || movingIds.length === 0) return;
+
+    // Visual 'above' in top-to-bottom list corresponds to higher stackIndex
+    const destIndex = target?.position === 'above' ? stackIndex + 1 : stackIndex;
+    layerStore.moveLayers(movingIds, destIndex);
+  };
+
+  const handleDragEnd = () => {
+    setDropTarget(null);
+    draggedIdsRef.current = [];
   };
 
   const handleToggleVisibility = (id: string, current: boolean) => {
@@ -135,20 +196,30 @@ export const LayersPanel: React.FC = () => {
 
       <div className="layers-list">
         {displayLayers.map(({ layer, stackIndex }) => {
-          const isSelected = layer.id === activeLayerId;
+          const isSelected = selectedLayerIds.includes(layer.id);
+          const isActive = layer.id === activeLayerId;
           const isBackground = layer.type === 'image' || stackIndex === 0;
           const opacityPercent = Math.round(layer.opacity * 100);
           const isEditing = editingLayerId === layer.id;
+          const isDropHovered = dropTarget?.targetStackIndex === stackIndex;
 
           return (
             <div
               key={layer.id}
-              className={`layer-row ${isSelected ? 'selected' : ''} ${
+              className={`layer-row ${isSelected ? 'selected' : ''} ${isActive ? 'active-selected' : ''} ${
                 !layer.visible ? 'hidden-layer' : ''
               } ${isBackground ? 'background-row' : ''}`}
-              onClick={() => handleSelectLayer(layer.id)}
+              draggable={!isBackground && !isEditing}
+              onDragStart={(e) => handleDragStart(e, layer.id)}
+              onDragOver={(e) => handleDragOver(e, stackIndex)}
+              onDrop={(e) => handleDrop(e, stackIndex)}
+              onDragEnd={handleDragEnd}
+              onClick={(e) => handleSelectLayer(e, layer.id)}
               data-testid={`layer-row-${layer.id}`}
             >
+              {isDropHovered && (
+                <div className={`layer-drop-indicator ${dropTarget.position}`} />
+              )}
               {/* Row Left: Eye, Type Icon, Name */}
               <div className="layer-row-main">
                 <button
@@ -168,7 +239,7 @@ export const LayersPanel: React.FC = () => {
                     className={`layer-type-badge ${isSelected && !editingMaskLayerId ? 'active-target' : ''}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleSelectLayer(layer.id);
+                      layerStore.selectLayer(layer.id, 'single');
                       layerStore.setEditingMaskLayerId(null);
                     }}
                     title="Layer content (click to edit)"
@@ -185,7 +256,7 @@ export const LayersPanel: React.FC = () => {
                         }`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSelectLayer(layer.id);
+                          layerStore.selectLayer(layer.id, 'single');
                           layerStore.setEditingMaskLayerId(layer.id);
                         }}
                         title={`Layer mask (${layer.mask.enabled ? (layer.mask.inverted ? 'inverted' : 'normal') : 'disabled'}). Click to paint mask.`}
@@ -326,6 +397,11 @@ export const LayersPanel: React.FC = () => {
             const canActiveMoveUp = !isBg && activeIndex > 0 && activeIndex < layers.length - 1;
             const canActiveMoveDown = !isBg && activeIndex > 1;
 
+            const nonBgSelected = selectedLayerIds.filter((id) => {
+              const l = layers.find((layer) => layer.id === id);
+              return l && l.type !== 'image' && layers.indexOf(l) !== 0;
+            });
+
             return (
               <>
                 <button
@@ -376,9 +452,15 @@ export const LayersPanel: React.FC = () => {
                 </button>
                 <button
                   className="footer-action-btn delete"
-                  disabled={!activeLayerId || isBg}
-                  onClick={() => activeLayerId && handleRemove(activeLayerId)}
-                  title="Delete Selected Layer"
+                  disabled={nonBgSelected.length === 0}
+                  onClick={() => {
+                    layerStore.beginTransaction();
+                    for (const id of nonBgSelected) {
+                      layerStore.removeLayer(id);
+                    }
+                    layerStore.commit();
+                  }}
+                  title={nonBgSelected.length > 1 ? `Delete ${nonBgSelected.length} Selected Layers` : 'Delete Selected Layer'}
                   data-testid="footer-delete"
                 >
                   <Trash2 size={12} />

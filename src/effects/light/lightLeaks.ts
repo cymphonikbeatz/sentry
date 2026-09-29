@@ -124,13 +124,13 @@ export class LightLeaksEffect implements EffectDefinition<LightLeaksParams> {
   private getOriginCoords(pos: string): [number, number] {
     switch (pos) {
       case 'top-left':
-        return [0.0, 0.0];
-      case 'top-right':
-        return [1.0, 0.0];
-      case 'bottom-left':
         return [0.0, 1.0];
-      case 'bottom-right':
+      case 'top-right':
         return [1.0, 1.0];
+      case 'bottom-left':
+        return [0.0, 0.0];
+      case 'bottom-right':
+        return [1.0, 0.0];
       case 'center':
       default:
         return [0.5, 0.5];
