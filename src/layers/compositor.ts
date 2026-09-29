@@ -493,7 +493,8 @@ export class LayerCompositor {
   render(
     stack: LayerStackState,
     canvasWidth: number,
-    canvasHeight: number
+    canvasHeight: number,
+    zoom: number = 1.0
   ): { renderTimeMs: number; width: number; height: number } {
     const gl = this.gl;
     const pool = this.pool;
@@ -532,7 +533,9 @@ export class LayerCompositor {
         canvasWidth,
         canvasHeight,
         proxy.width,
-        proxy.height
+        proxy.height,
+        null,
+        zoom
       );
       this._glCallCount += 4;
 

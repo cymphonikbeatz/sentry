@@ -16,6 +16,7 @@ import {
 } from '../layers/types';
 
 export * from './types';
+export * from './userPresets';
 
 export const PORTRAIT_GLOW: StackPreset = {
   id: 'portrait_glow',

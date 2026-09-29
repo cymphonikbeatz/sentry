@@ -11,6 +11,7 @@ import { QuadGeometry, drawFullscreenQuad } from '../gl/quad';
 import { createProgram } from '../gl/shader';
 import { RenderTargetPool } from '../gl/renderTargetPool';
 import { BlurRenderer } from '../gl/blur';
+import { hexToLinearRgb } from '../gl/color';
 
 import { SplitToneEffect } from './tone/splitTone';
 import { BloomEffect } from './light/bloom';

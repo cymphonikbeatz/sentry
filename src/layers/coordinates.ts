@@ -10,6 +10,7 @@ export interface ViewportBounds {
   containerHeight: number;
   imageWidth: number;
   imageHeight: number;
+  zoom?: number;
 }
 
 export interface FittedRect {
@@ -31,10 +32,11 @@ export interface NormalizedCoord {
 }
 
 /**
- * Calculates the exact aspect-fit bounding rectangle for an image within a container.
+ * Calculates the exact aspect-fit bounding rectangle for an image within a container,
+ * accounting for optional zoom scaling centered in the viewport.
  */
 export function calculateAspectFit(bounds: ViewportBounds): FittedRect {
-  const { containerWidth, containerHeight, imageWidth, imageHeight } = bounds;
+  const { containerWidth, containerHeight, imageWidth, imageHeight, zoom = 1.0 } = bounds;
 
   if (containerWidth <= 0 || containerHeight <= 0 || imageWidth <= 0 || imageHeight <= 0) {
     return { x: 0, y: 0, width: 0, height: 0, scale: 1.0 };
@@ -63,6 +65,16 @@ export function calculateAspectFit(bounds: ViewportBounds): FittedRect {
     x = 0.0;
     y = (containerHeight - height) / 2.0;
     scale = width / imageWidth;
+  }
+
+  if (zoom !== 1.0) {
+    const cx = x + width / 2.0;
+    const cy = y + height / 2.0;
+    width = width * zoom;
+    height = height * zoom;
+    scale = scale * zoom;
+    x = cx - width / 2.0;
+    y = cy - height / 2.0;
   }
 
   return { x, y, width, height, scale };

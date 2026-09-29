@@ -14,4 +14,6 @@ export interface StackPreset {
   readonly name: string;
   readonly description?: string;
   readonly layers: readonly PresetLayer[];
+  readonly isUserPreset?: boolean;
 }
+
