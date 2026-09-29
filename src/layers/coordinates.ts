@@ -70,6 +70,8 @@ export function calculateAspectFit(bounds: ViewportBounds): FittedRect {
 
 /**
  * Transforms normalized image coordinate (u, v) in [0, 1] to screen/container pixel coordinates.
+ * In normalized image UV space, v = 1.0 is the top edge and v = 0.0 is the bottom edge,
+ * while in screen coordinates y = 0 is the top edge and increases downwards.
  */
 export function imageToScreenCoords(
   coord: NormalizedCoord,
@@ -78,12 +80,13 @@ export function imageToScreenCoords(
   const rect = calculateAspectFit(bounds);
   return {
     x: rect.x + coord.u * rect.width,
-    y: rect.y + coord.v * rect.height,
+    y: rect.y + (1.0 - coord.v) * rect.height,
   };
 }
 
 /**
  * Transforms screen/container pixel coordinate (x, y) to normalized image coordinate (u, v).
+ * In normalized image UV space, v = 1.0 is the top edge and v = 0.0 is the bottom edge.
  * Clamps result to [0, 1] when clamp is true (default).
  */
 export function screenToImageCoords(
@@ -97,7 +100,7 @@ export function screenToImageCoords(
   }
 
   let u = (screen.x - rect.x) / rect.width;
-  let v = (screen.y - rect.y) / rect.height;
+  let v = 1.0 - (screen.y - rect.y) / rect.height;
 
   if (clamp) {
     u = Math.max(0.0, Math.min(1.0, u));
