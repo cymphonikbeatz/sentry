@@ -565,22 +565,65 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     const container = containerRef.current;
     if (!container) return;
 
+    // Trackpad pinch-to-zoom and wheel zoom
     const handleWheel = (e: WheelEvent) => {
-      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-      const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
-      if (!isCmdOrCtrl) return;
+      // Trackpad pinch-to-zoom emits wheel events with e.ctrlKey === true on macOS (WebKit/Chromium)
+      // and Windows (WebView2/Chromium). Mouse wheel zoom uses Cmd+wheel (macOS) or Ctrl+wheel (Windows/Linux).
+      if (!e.ctrlKey && !e.metaKey) return;
 
       e.preventDefault();
-      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+      const clampedDelta = Math.max(-100, Math.min(100, e.deltaY));
+      const zoomDelta = Math.exp(-clampedDelta * 0.005);
       const current = isFitRef.current ? 1.0 : zoomRef.current;
-      const next = Math.max(0.125, Math.min(8.0, parseFloat((current * zoomFactor).toFixed(2))));
+      const next = Math.max(0.125, Math.min(8.0, parseFloat((current * zoomDelta).toFixed(3))));
       applyZoom(next, false);
     };
 
+    // Native WebKit gesture events for macOS WKWebView pinch gestures
+    let gestureStartZoom = 1.0;
+    const handleGestureStart = (e: Event) => {
+      e.preventDefault();
+      gestureStartZoom = isFitRef.current ? 1.0 : zoomRef.current;
+    };
+    const handleGestureChange = (e: any) => {
+      e.preventDefault();
+      if (typeof e.scale === 'number') {
+        const next = Math.max(0.125, Math.min(8.0, parseFloat((gestureStartZoom * e.scale).toFixed(3))));
+        applyZoom(next, false);
+      }
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-      const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+      // Do not hijack shortcuts when user is typing in a text field
+      const target = e.target;
+      const isInputActive =
+        target instanceof Element && (
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement ||
+          (target as HTMLElement).isContentEditable ||
+          target.getAttribute('role') === 'textbox' ||
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA'
+        );
+      if (isInputActive) return;
+
+      const isCmdOrCtrl = e.metaKey || e.ctrlKey;
       if (!isCmdOrCtrl) return;
+
+      // Cmd/Ctrl + 1..9: Toggle visibility of layers by position (Task 0c)
+      // Display order is top-to-bottom: position 1 is the topmost layer
+      const digitMatch = e.code.match(/^Digit([1-9])$/) || e.key.match(/^([1-9])$/);
+      if (digitMatch && !e.shiftKey && !e.altKey) {
+        const digit = parseInt(digitMatch[1], 10);
+        const layers = layerStore.getState().layers;
+        const displayLayers = [...layers].reverse();
+        const targetLayer = displayLayers[digit - 1];
+        if (targetLayer) {
+          e.preventDefault();
+          layerStore.setVisible(targetLayer.id, !targetLayer.visible);
+          return;
+        }
+      }
 
       if (e.key === '=' || e.key === '+') {
         e.preventDefault();
@@ -595,10 +638,14 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     };
 
     container.addEventListener('wheel', handleWheel, { passive: false });
+    container.addEventListener('gesturestart', handleGestureStart, { passive: false });
+    container.addEventListener('gesturechange', handleGestureChange, { passive: false });
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       container.removeEventListener('wheel', handleWheel);
+      container.removeEventListener('gesturestart', handleGestureStart);
+      container.removeEventListener('gesturechange', handleGestureChange);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [applyZoom, zoomIn, zoomOut, zoomFit]);
@@ -711,6 +758,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             opacity={0.85}
           />
           <circle
+            className="line-handle-point line-handle-p1"
             cx={p1Screen.x}
             cy={p1Screen.y}
             r={8}
@@ -725,6 +773,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             onLostPointerCapture={handleLostPointerCapture}
           />
           <circle
+            className="line-handle-point line-handle-p2"
             cx={p2Screen.x}
             cy={p2Screen.y}
             r={8}

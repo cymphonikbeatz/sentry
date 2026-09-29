@@ -1,0 +1,18 @@
+{
+  "task0a_layer_rename": {
+    "pass": true,
+    "details": "Layer names rendered in DOM on all rows (including Background). Double-click rename successfully updated store & DOM text node to \"Phase 4 Master Tone\"."
+  },
+  "task0b_toggle_all_effects": {
+    "pass": true,
+    "details": "Click 1 hid all non-background layers. Click 2 accurately restored prior individual states (Exposure: true, Bloom: false)."
+  },
+  "task0b_blend_space_toggle": {
+    "pass": true,
+    "details": "Segmented control renders as 2 distinct bordered buttons with no text concatenation. Switching space visibly changes blend output (Perceptual: [253,52,0,255], Linear: [175,31,0,255])."
+  },
+  "task0b_light_streak_drag": {
+    "pass": true,
+    "details": "Streak SVG overlay handles correctly align at 100% (p1:[111,451.15625], p2:[444,263.84375]), zoomed-in (p1:[61.05000000000001,418.3765625]), and zoomed-out (p1:[178.4325,301.77453125]) with zero vertical mirroring or positional drift."
+  }
+}

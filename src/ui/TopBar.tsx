@@ -225,7 +225,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             className={`panel-toggle-btn ${showSidebar ? 'active' : ''}`}
             onClick={onToggleSidebar}
-            title={`${showSidebar ? 'Hide' : 'Show'} Effects & Presets Sidebar (Cmd+1)`}
+            title={`${showSidebar ? 'Hide' : 'Show'} Effects & Presets Sidebar`}
           >
             <PanelLeft size={13} />
             <span>Sidebar</span>
@@ -234,7 +234,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             className={`panel-toggle-btn ${showLayers ? 'active' : ''}`}
             onClick={onToggleLayers}
-            title={`${showLayers ? 'Hide' : 'Show'} Layers Panel (Cmd+2)`}
+            title={`${showLayers ? 'Hide' : 'Show'} Layers Panel`}
           >
             <LayersIcon size={13} />
             <span>Layers</span>
@@ -243,7 +243,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             className={`panel-toggle-btn ${showSettings ? 'active' : ''}`}
             onClick={onToggleSettings}
-            title={`${showSettings ? 'Hide' : 'Show'} Settings Inspector (Cmd+3)`}
+            title={`${showSettings ? 'Hide' : 'Show'} Settings Inspector`}
           >
             <Sliders size={13} />
             <span>Settings</span>

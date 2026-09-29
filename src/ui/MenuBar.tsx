@@ -192,7 +192,6 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                 <span className="menu-check">{showSidebar && <Check size={12} />}</span>
                 <span>Sidebar (Effects & Presets)</span>
               </div>
-              <span className="menu-shortcut">Cmd+1</span>
             </button>
 
             <button className="menu-action" onClick={() => handleItemClick(onToggleLayers)}>
@@ -200,7 +199,6 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                 <span className="menu-check">{showLayers && <Check size={12} />}</span>
                 <span>Layers Panel</span>
               </div>
-              <span className="menu-shortcut">Cmd+2</span>
             </button>
 
             <button className="menu-action" onClick={() => handleItemClick(onToggleSettings)}>
@@ -208,7 +206,6 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                 <span className="menu-check">{showSettings && <Check size={12} />}</span>
                 <span>Inspector (Settings)</span>
               </div>
-              <span className="menu-shortcut">Cmd+3</span>
             </button>
 
             <div className="menu-divider" />

@@ -132,8 +132,6 @@ export const LayersPanel: React.FC = () => {
           const isSelected = layer.id === activeLayerId;
           const isBackground = layer.type === 'image' || stackIndex === 0;
           const opacityPercent = Math.round(layer.opacity * 100);
-          const canMoveUp = !isBackground && stackIndex < layers.length - 1;
-          const canMoveDown = !isBackground && stackIndex > 1;
           const isEditing = editingLayerId === layer.id;
 
           return (
@@ -143,6 +141,7 @@ export const LayersPanel: React.FC = () => {
                 !layer.visible ? 'hidden-layer' : ''
               } ${isBackground ? 'background-row' : ''}`}
               onClick={() => handleSelectLayer(layer.id)}
+              data-testid={`layer-row-${layer.id}`}
             >
               {/* Row Left: Eye, Type Icon, Name */}
               <div className="layer-row-main">
@@ -153,6 +152,7 @@ export const LayersPanel: React.FC = () => {
                     handleToggleVisibility(layer.id, layer.visible);
                   }}
                   title={layer.visible ? 'Hide layer' : 'Show layer'}
+                  data-testid={`layer-eye-${layer.id}`}
                 >
                   {layer.visible ? <Eye size={13} /> : <EyeOff size={13} />}
                 </button>
@@ -168,6 +168,7 @@ export const LayersPanel: React.FC = () => {
                       type="text"
                       className="layer-rename-input"
                       value={editingName}
+                      data-testid={`layer-rename-input-${layer.id}`}
                       onChange={(e) => setEditingName(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') handleCommitRename(layer.id);
@@ -175,15 +176,17 @@ export const LayersPanel: React.FC = () => {
                       }}
                       onBlur={() => handleCommitRename(layer.id)}
                       onClick={(e) => e.stopPropagation()}
+                      autoFocus
                     />
                   ) : (
                     <span
                       className="layer-name"
+                      data-testid={`layer-name-${layer.id}`}
                       onDoubleClick={(e) => {
                         e.stopPropagation();
                         handleStartRename(layer.id, layer.name);
                       }}
-                      title="Double-click to rename"
+                      title={layer.name}
                     >
                       {layer.name}
                     </span>
@@ -208,6 +211,7 @@ export const LayersPanel: React.FC = () => {
                       handleBlendModeChange(layer.id, e.target.value as BlendMode)
                     }
                     title={`Blend Mode: ${layer.blendMode}`}
+                    data-testid={`layer-blend-${layer.id}`}
                   >
                     {BLEND_MODES.map((mode) => (
                       <option key={mode} value={mode}>
@@ -229,42 +233,19 @@ export const LayersPanel: React.FC = () => {
                         handleOpacityChange(layer.id, parseFloat(e.target.value))
                       }
                       title={`Opacity: ${opacityPercent}%`}
+                      data-testid={`layer-opacity-${layer.id}`}
                     />
                     <span className="opacity-val">{opacityPercent}%</span>
                   </div>
 
-                  <div className="layer-row-actions">
-                    <button
-                      className="layer-action-btn"
-                      disabled={!canMoveUp}
-                      onClick={() => handleMoveUp(layer.id, stackIndex)}
-                      title="Move Up"
-                    >
-                      <ChevronUp size={11} />
-                    </button>
-                    <button
-                      className="layer-action-btn"
-                      disabled={!canMoveDown}
-                      onClick={() => handleMoveDown(layer.id, stackIndex)}
-                      title="Move Down"
-                    >
-                      <ChevronDown size={11} />
-                    </button>
-                    <button
-                      className="layer-action-btn"
-                      onClick={() => handleDuplicate(layer.id)}
-                      title="Duplicate Layer"
-                    >
-                      <Copy size={11} />
-                    </button>
-                    <button
-                      className="layer-action-btn delete"
-                      onClick={() => handleRemove(layer.id)}
-                      title="Delete Layer"
-                    >
-                      <Trash2 size={11} />
-                    </button>
-                  </div>
+                  <button
+                    className="layer-row-delete-btn"
+                    onClick={() => handleRemove(layer.id)}
+                    title="Delete Layer"
+                    data-testid={`layer-delete-${layer.id}`}
+                  >
+                    <Trash2 size={11} />
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -273,9 +254,58 @@ export const LayersPanel: React.FC = () => {
       </div>
 
       <div className="layers-footer">
-        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+        <span className="layers-footer-info">
           {layers.length} layers • Bottom to Top
         </span>
+        <div className="layers-footer-actions">
+          {(() => {
+            const activeIndex = layers.findIndex((l) => l.id === activeLayerId);
+            const isBg = activeIndex === 0;
+            const canActiveMoveUp = !isBg && activeIndex > 0 && activeIndex < layers.length - 1;
+            const canActiveMoveDown = !isBg && activeIndex > 1;
+
+            return (
+              <>
+                <button
+                  className="footer-action-btn"
+                  disabled={!canActiveMoveUp}
+                  onClick={() => activeLayerId && handleMoveUp(activeLayerId, activeIndex)}
+                  title="Move Selected Layer Up"
+                  data-testid="footer-move-up"
+                >
+                  <ChevronUp size={12} />
+                </button>
+                <button
+                  className="footer-action-btn"
+                  disabled={!canActiveMoveDown}
+                  onClick={() => activeLayerId && handleMoveDown(activeLayerId, activeIndex)}
+                  title="Move Selected Layer Down"
+                  data-testid="footer-move-down"
+                >
+                  <ChevronDown size={12} />
+                </button>
+                <button
+                  className="footer-action-btn"
+                  disabled={!activeLayerId || isBg}
+                  onClick={() => activeLayerId && handleDuplicate(activeLayerId)}
+                  title="Duplicate Selected Layer"
+                  data-testid="footer-duplicate"
+                >
+                  <Copy size={12} />
+                </button>
+                <button
+                  className="footer-action-btn delete"
+                  disabled={!activeLayerId || isBg}
+                  onClick={() => activeLayerId && handleRemove(activeLayerId)}
+                  title="Delete Selected Layer"
+                  data-testid="footer-delete"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </>
+            );
+          })()}
+        </div>
       </div>
     </aside>
   );

@@ -1165,7 +1165,80 @@ input[type="text"]:focus, input[type="number"]:focus,
   border-top: 1px solid var(--border-color);
   background-color: var(--bg-panel-subtle);
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
+
+.layers-footer-info {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.layers-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.footer-action-btn {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.1s ease;
+}
+
+.footer-action-btn:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-elevated);
+}
+
+.footer-action-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.footer-action-btn.delete:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.layer-row-delete-btn {
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 2px;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.layer-row:hover .layer-row-delete-btn {
+  opacity: 0.6;
+}
+
+.layer-row-delete-btn:hover {
+  opacity: 1 !important;
+  color: var(--danger);
+  background-color: var(--bg-hover);
+}
+
 
 /* ==========================================================================
    Settings Inspector Panel
@@ -1682,6 +1755,7 @@ input[type="text"]:focus, input[type="number"]:focus,
   position: relative;
   overflow: hidden;
   background-color: var(--bg-canvas);
+  touch-action: none;
 }
 
 .gl-canvas {
