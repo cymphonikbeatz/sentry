@@ -23,15 +23,21 @@ import {
 
 export interface CanvasHandle {
   getGlContext: () => WebGL2RenderingContext | null;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  zoomFit: () => void;
+  getZoom: () => number;
+  isFit: () => boolean;
 }
 
 interface CanvasProps {
   onImageDimensionsChange?: (dim: { width: number; height: number } | undefined) => void;
+  onZoomChange?: (zoomPercent: number, isFit: boolean) => void;
   openFileDialogTrigger: number;
 }
 
 export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
-  { onImageDimensionsChange, openFileDialogTrigger },
+  { onImageDimensionsChange, onZoomChange, openFileDialogTrigger },
   ref
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -56,6 +62,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     lastRenderDurationMs: 0,
     proxyResolution: { width: 0, height: 0 },
     prefixCacheHit: false,
+    renderedLayerIds: [],
+    skippedLayerIds: [],
     timingMethod: 'gl.finish + 1px readPixels',
   });
   const [hasImage, setHasImage] = useState<boolean>(false);
@@ -68,9 +76,48 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const dragControllerRef = useRef<LineHandleDragController>(new LineHandleDragController());
   const stack = useLayerStore();
 
-  // Expose WebGL context via ref for dev tools (self-test & context-loss simulation)
+  // Canvas Zoom State (Priority 2 Item 10)
+  const [zoom, setZoom] = useState<number>(1.0);
+  const [isFit, setIsFit] = useState<boolean>(true);
+  const zoomRef = useRef<number>(1.0);
+  const isFitRef = useRef<boolean>(true);
+
+  const applyZoom = useCallback(
+    (newZoom: number, newIsFit: boolean) => {
+      zoomRef.current = newZoom;
+      isFitRef.current = newIsFit;
+      setZoom(newZoom);
+      setIsFit(newIsFit);
+      onZoomChange?.(Math.round(newZoom * 100), newIsFit);
+      markDirty();
+    },
+    [onZoomChange]
+  );
+
+  const zoomIn = useCallback(() => {
+    const current = isFitRef.current ? 1.0 : zoomRef.current;
+    const next = Math.min(8.0, parseFloat((current * 1.25).toFixed(2)));
+    applyZoom(next, false);
+  }, [applyZoom]);
+
+  const zoomOut = useCallback(() => {
+    const current = isFitRef.current ? 1.0 : zoomRef.current;
+    const next = Math.max(0.125, parseFloat((current / 1.25).toFixed(2)));
+    applyZoom(next, false);
+  }, [applyZoom]);
+
+  const zoomFit = useCallback(() => {
+    applyZoom(1.0, true);
+  }, [applyZoom]);
+
+  // Expose WebGL context & zoom controls via ref
   useImperativeHandle(ref, () => ({
     getGlContext: () => glRef.current,
+    zoomIn,
+    zoomOut,
+    zoomFit,
+    getZoom: () => zoomRef.current,
+    isFit: () => isFitRef.current,
   }));
 
   // Track file open triggers from topbar
@@ -112,9 +159,10 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     gl.clearColor(0.043, 0.063, 0.090, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    // Execute multi-pass layer composition
+    // Execute multi-pass layer composition with zoom factor
     const stack = layerStore.getState();
-    compositor.render(stack, canvas.width, canvas.height);
+    const effectiveZoom = isFitRef.current ? 1.0 : zoomRef.current;
+    compositor.render(stack, canvas.width, canvas.height, effectiveZoom);
 
     setDiagnostics(compositor.diagnostics);
     setRenderStatus('idle');
@@ -124,6 +172,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
    * Schedules exactly one render frame on the next animation tick.
    */
   const markDirty = useCallback(() => {
+    if ((window as unknown as { __PAUSE_CANVAS_RAF__?: boolean }).__PAUSE_CANVAS_RAF__) return;
     if (isDirtyRef.current) return;
     isDirtyRef.current = true;
 
@@ -490,6 +539,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       ? (activeLayer.params as { line: LineSegment }).line
       : null;
 
+  const effectiveZoom = isFit ? 1.0 : zoom;
+
   let p1Screen = { x: 0, y: 0 };
   let p2Screen = { x: 0, y: 0 };
   if (
@@ -503,10 +554,54 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       containerHeight: containerDimensions.height,
       imageWidth: imageDimensions.width,
       imageHeight: imageDimensions.height,
+      zoom: effectiveZoom,
     };
     p1Screen = imageToScreenCoords({ u: lineParam.x1, v: lineParam.y1 }, bounds);
     p2Screen = imageToScreenCoords({ u: lineParam.x2, v: lineParam.y2 }, bounds);
   }
+
+  // Cmd/Ctrl + Wheel and keyboard shortcuts for canvas zoom
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+      if (!isCmdOrCtrl) return;
+
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+      const current = isFitRef.current ? 1.0 : zoomRef.current;
+      const next = Math.max(0.125, Math.min(8.0, parseFloat((current * zoomFactor).toFixed(2))));
+      applyZoom(next, false);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+      if (!isCmdOrCtrl) return;
+
+      if (e.key === '=' || e.key === '+') {
+        e.preventDefault();
+        zoomIn();
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        zoomOut();
+      } else if (e.key === '0') {
+        e.preventDefault();
+        zoomFit();
+      }
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [applyZoom, zoomIn, zoomOut, zoomFit]);
 
   const handlePointerDown = (e: React.PointerEvent, handle: 'p1' | 'p2') => {
     e.stopPropagation();
@@ -533,6 +628,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       containerHeight: containerDimensions.height,
       imageWidth: imageDimensions.width,
       imageHeight: imageDimensions.height,
+      zoom: effectiveZoom,
     };
     const normalized = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
     dragControllerRef.current.move(

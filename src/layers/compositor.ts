@@ -60,8 +60,11 @@ export interface CompositorDiagnostics {
   activeTexturesCount: number;
   activeFboCount: number;
   lastRenderDurationMs: number;
+  lastRenderDurationNs?: number;
   proxyResolution: { width: number; height: number };
   prefixCacheHit: boolean;
+  renderedLayerIds: string[];
+  skippedLayerIds: string[];
   timingMethod: 'EXT_disjoint_timer_query_webgl2' | 'gl.finish + 1px readPixels';
 }
 
@@ -97,10 +100,16 @@ export class LayerCompositor {
   // Diagnostics
   private _glCallCount = 0;
   private _lastRenderDurationMs = 0;
+  private _lastRenderDurationNs: number | undefined = undefined;
   private _lastProxyResolution = { width: 0, height: 0 };
   private _lastPrefixCacheHit = false;
+  private _lastRenderedLayerIds: string[] = [];
+  private _lastSkippedLayerIds: string[] = [];
   private _timingMethod: 'EXT_disjoint_timer_query_webgl2' | 'gl.finish + 1px readPixels' = 'gl.finish + 1px readPixels';
   private syncBuffer: Uint8Array = new Uint8Array(4);
+  private timerExt: any = null;
+  private isQueryActive = false;
+  private pendingTimerQueries: { query: WebGLQuery; startTime: number }[] = [];
 
   get isInitialized(): boolean {
     return this.gl !== null && !this.gl.isContextLost();
@@ -116,10 +125,43 @@ export class LayerCompositor {
         this.imageLayerTextures.size,
       activeFboCount: poolStats?.allocatedCount ?? 0,
       lastRenderDurationMs: this._lastRenderDurationMs,
+      lastRenderDurationNs: this._lastRenderDurationNs,
       proxyResolution: this._lastProxyResolution,
       prefixCacheHit: this._lastPrefixCacheHit,
+      renderedLayerIds: [...this._lastRenderedLayerIds],
+      skippedLayerIds: [...this._lastSkippedLayerIds],
       timingMethod: this._timingMethod,
     };
+  }
+
+  /**
+   * Polls any pending EXT_disjoint_timer_query_webgl2 queries across animation frames.
+   * If a query result is available and not disjoint, updates lastRenderDurationNs and lastRenderDurationMs.
+   */
+  public pollPendingQueries(): void {
+    if (!this.gl || !this.timerExt || this.pendingTimerQueries.length === 0) return;
+    const gl = this.gl;
+    const timerExt = this.timerExt;
+
+    for (let i = this.pendingTimerQueries.length - 1; i >= 0; i--) {
+      const item = this.pendingTimerQueries[i];
+      const available = gl.getQueryParameter(item.query, gl.QUERY_RESULT_AVAILABLE);
+      const disjoint = gl.getParameter(timerExt.GPU_DISJOINT_EXT);
+
+      if (disjoint) {
+        gl.deleteQuery(item.query);
+        this.pendingTimerQueries.splice(i, 1);
+        continue;
+      }
+
+      if (available) {
+        const elapsedNs = gl.getQueryParameter(item.query, gl.QUERY_RESULT);
+        this._lastRenderDurationNs = elapsedNs;
+        this._lastRenderDurationMs = parseFloat((elapsedNs / 1_000_000).toFixed(3));
+        gl.deleteQuery(item.query);
+        this.pendingTimerQueries.splice(i, 1);
+      }
+    }
   }
 
   /**
@@ -131,6 +173,8 @@ export class LayerCompositor {
     this.gl = gl;
     gl.getExtension('EXT_color_buffer_float');
     gl.getExtension('OES_texture_float_linear');
+    this.timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    this._timingMethod = this.timerExt ? 'EXT_disjoint_timer_query_webgl2' : 'gl.finish + 1px readPixels';
     this.pool = new RenderTargetPool(gl);
     this.blendRenderer = new BlendRenderer(gl);
     this.displayRenderer = new DisplayRenderer(gl);
@@ -387,6 +431,17 @@ export class LayerCompositor {
 
     this._lastPrefixCacheHit = cacheHit;
 
+    const renderedLayerIds: string[] = [];
+    const skippedLayerIds: string[] = [];
+
+    if (cacheHit) {
+      for (let k = 0; k <= prefixIndex; k++) {
+        skippedLayerIds.push(layers[k].id);
+      }
+    } else {
+      renderedLayerIds.push(layers[0].id);
+    }
+
     if (!cacheHit) {
       accumulation = pool.acquire(targetWidth, targetHeight);
 
@@ -417,6 +472,7 @@ export class LayerCompositor {
       const layer = layers[i];
 
       if (layer.visible && layer.opacity > 0.0 && layer.effectId) {
+        renderedLayerIds.push(layer.id);
         const effectDef = getEffect(layer.effectId);
         if (effectDef) {
           // 1. Run effect pass: reads current accumulation, writes to effectTarget
@@ -462,6 +518,8 @@ export class LayerCompositor {
           pool.release(accumulation);
           accumulation = nextAccumulation;
         }
+      } else {
+        skippedLayerIds.push(layer.id);
       }
 
       // If we just finished layer prefixIndex on a cache miss, update the prefix cache
@@ -481,7 +539,208 @@ export class LayerCompositor {
       }
     }
 
+    this._lastRenderedLayerIds = renderedLayerIds;
+    this._lastSkippedLayerIds = skippedLayerIds;
+
     return accumulation;
+  }
+
+  /**
+   * Performs an asynchronous render using EXT_disjoint_timer_query_webgl2.
+   * Begins query before render, ends query after, then polls across subsequent
+   * animation frames until QUERY_RESULT_AVAILABLE is true, reading elapsed nanoseconds.
+   */
+  async renderWithTimerQuery(
+    stack: LayerStackState,
+    canvasWidth: number,
+    canvasHeight: number,
+    zoom: number = 1.0
+  ): Promise<{
+    elapsedNs: number;
+    durationMs: number;
+    disjoint: boolean;
+    width: number;
+    height: number;
+    prefixCacheHit: boolean;
+    renderedLayerIds: string[];
+    skippedLayerIds: string[];
+  }> {
+    const gl = this.gl;
+    const pool = this.pool;
+    const displayRenderer = this.displayRenderer;
+    const fboQuad = this.fboQuad;
+    const timerExt = this.timerExt;
+
+    if (!gl || !pool || !displayRenderer || !fboQuad || gl.isContextLost() || !timerExt) {
+      throw new Error('Timer query extension or GL resources unavailable');
+    }
+
+    const origW = this.baseWidth || canvasWidth;
+    const origH = this.baseHeight || canvasHeight;
+    const proxy = this.getProxyResolution(origW, origH);
+    this._lastProxyResolution = proxy;
+    this._timingMethod = 'EXT_disjoint_timer_query_webgl2';
+
+    if (this.isQueryActive) {
+      try {
+        gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+      } catch {}
+      this.isQueryActive = false;
+    }
+
+    const query = gl.createQuery();
+    if (!query) throw new Error('Failed to create WebGLQuery');
+
+    this.isQueryActive = true;
+    gl.beginQuery(timerExt.TIME_ELAPSED_EXT, query);
+
+    const resultTarget = this.renderToTarget(stack, proxy.width, proxy.height);
+    if (resultTarget) {
+      displayRenderer.render(
+        resultTarget.texture,
+        fboQuad,
+        canvasWidth,
+        canvasHeight,
+        proxy.width,
+        proxy.height,
+        null,
+        zoom
+      );
+      this._glCallCount += 4;
+      pool.release(resultTarget);
+    }
+
+    gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+    this.isQueryActive = false;
+    gl.flush();
+
+    // Poll across subsequent animation frames until gl.QUERY_RESULT_AVAILABLE is true
+    const result = await new Promise<{ elapsedNs: number; disjoint: boolean }>((resolve, reject) => {
+      let attempts = 0;
+      const maxAttempts = 200;
+
+      const check = () => {
+        if (!this.gl || this.gl.isContextLost()) {
+          reject(new Error('GL context lost while polling timer query'));
+          return;
+        }
+
+        const available = gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE);
+        const disjoint = gl.getParameter(timerExt.GPU_DISJOINT_EXT);
+
+        if (disjoint) {
+          gl.deleteQuery(query);
+          resolve({ elapsedNs: 0, disjoint: true });
+          return;
+        }
+
+        if (available) {
+          const elapsedNs = gl.getQueryParameter(query, gl.QUERY_RESULT);
+          gl.deleteQuery(query);
+          resolve({ elapsedNs, disjoint: false });
+        } else {
+          attempts++;
+          if (attempts > maxAttempts) {
+            gl.deleteQuery(query);
+            reject(new Error('Timer query timed out after 200 checks'));
+            return;
+          }
+          setTimeout(check, 10);
+        }
+      };
+
+      setTimeout(check, 10);
+    });
+
+    const durationMs = result.elapsedNs / 1_000_000;
+    this._lastRenderDurationNs = result.elapsedNs;
+    this._lastRenderDurationMs = parseFloat(durationMs.toFixed(3));
+
+    return {
+      elapsedNs: result.elapsedNs,
+      durationMs,
+      disjoint: result.disjoint,
+      width: proxy.width,
+      height: proxy.height,
+      prefixCacheHit: this._lastPrefixCacheHit,
+      renderedLayerIds: [...this._lastRenderedLayerIds],
+      skippedLayerIds: [...this._lastSkippedLayerIds],
+    };
+  }
+
+  /**
+   * Explicitly runs a render with gl.finish() + 1px readPixels CPU synchronization.
+   * Returns measured milliseconds.
+   */
+  renderWithSync(
+    stack: LayerStackState,
+    canvasWidth: number,
+    canvasHeight: number,
+    zoom: number = 1.0
+  ): {
+    durationMs: number;
+    width: number;
+    height: number;
+    prefixCacheHit: boolean;
+    renderedLayerIds: string[];
+    skippedLayerIds: string[];
+  } {
+    const gl = this.gl;
+    const pool = this.pool;
+    const displayRenderer = this.displayRenderer;
+    const fboQuad = this.fboQuad;
+
+    if (!gl || !pool || !displayRenderer || !fboQuad || gl.isContextLost()) {
+      return {
+        durationMs: 0,
+        width: 0,
+        height: 0,
+        prefixCacheHit: false,
+        renderedLayerIds: [],
+        skippedLayerIds: [],
+      };
+    }
+
+    const origW = this.baseWidth || canvasWidth;
+    const origH = this.baseHeight || canvasHeight;
+    const proxy = this.getProxyResolution(origW, origH);
+    this._lastProxyResolution = proxy;
+    this._timingMethod = 'gl.finish + 1px readPixels';
+
+    gl.finish();
+    const tStart = performance.now();
+
+    const resultTarget = this.renderToTarget(stack, proxy.width, proxy.height);
+    if (resultTarget) {
+      displayRenderer.render(
+        resultTarget.texture,
+        fboQuad,
+        canvasWidth,
+        canvasHeight,
+        proxy.width,
+        proxy.height,
+        null,
+        zoom
+      );
+      this._glCallCount += 4;
+      pool.release(resultTarget);
+    }
+
+    gl.finish();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.syncBuffer);
+
+    const tEnd = performance.now();
+    const duration = parseFloat((tEnd - tStart).toFixed(2));
+    this._lastRenderDurationMs = duration;
+
+    return {
+      durationMs: duration,
+      width: proxy.width,
+      height: proxy.height,
+      prefixCacheHit: this._lastPrefixCacheHit,
+      renderedLayerIds: [...this._lastRenderedLayerIds],
+      skippedLayerIds: [...this._lastSkippedLayerIds],
+    };
   }
 
   /**
@@ -493,7 +752,8 @@ export class LayerCompositor {
   render(
     stack: LayerStackState,
     canvasWidth: number,
-    canvasHeight: number
+    canvasHeight: number,
+    zoom: number = 1.0
   ): { renderTimeMs: number; width: number; height: number } {
     const gl = this.gl;
     const pool = this.pool;
@@ -509,17 +769,22 @@ export class LayerCompositor {
     const proxy = this.getProxyResolution(origW, origH);
     this._lastProxyResolution = proxy;
 
-    // Check timer query extension
-    const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
-    if (timerExt) {
+    const timerExt = this.timerExt;
+    let activeQuery: WebGLQuery | null = null;
+    let tStart = 0;
+
+    if (timerExt && !this.isQueryActive) {
       this._timingMethod = 'EXT_disjoint_timer_query_webgl2';
+      activeQuery = gl.createQuery();
+      if (activeQuery) {
+        this.isQueryActive = true;
+        gl.beginQuery(timerExt.TIME_ELAPSED_EXT, activeQuery);
+      }
     } else {
       this._timingMethod = 'gl.finish + 1px readPixels';
+      gl.finish();
+      tStart = performance.now();
     }
-
-    // Force pipeline sync before starting GPU measurement
-    gl.finish();
-    const tStart = performance.now();
 
     // Render stack to intermediate RGBA16F accumulation target
     const resultTarget = this.renderToTarget(stack, proxy.width, proxy.height);
@@ -532,7 +797,9 @@ export class LayerCompositor {
         canvasWidth,
         canvasHeight,
         proxy.width,
-        proxy.height
+        proxy.height,
+        null,
+        zoom
       );
       this._glCallCount += 4;
 
@@ -540,16 +807,23 @@ export class LayerCompositor {
       pool.release(resultTarget);
     }
 
-    // Force GPU pipeline execution to complete
-    gl.finish();
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.syncBuffer);
+    if (timerExt && activeQuery) {
+      gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+      this.isQueryActive = false;
+      this.pendingTimerQueries.push({ query: activeQuery, startTime: performance.now() });
+      this.pollPendingQueries();
+    } else if (tStart > 0) {
+      // Force GPU pipeline execution to complete
+      gl.finish();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.syncBuffer);
 
-    const tEnd = performance.now();
-    const duration = parseFloat((tEnd - tStart).toFixed(2));
-    this._lastRenderDurationMs = duration;
+      const tEnd = performance.now();
+      const duration = parseFloat((tEnd - tStart).toFixed(2));
+      this._lastRenderDurationMs = duration;
+    }
 
     return {
-      renderTimeMs: duration,
+      renderTimeMs: this._lastRenderDurationMs,
       width: proxy.width,
       height: proxy.height,
     };
@@ -560,6 +834,12 @@ export class LayerCompositor {
    */
   dispose(clearTextures: boolean = true): void {
     this.invalidatePrefixCache();
+    if (this.gl && this.pendingTimerQueries.length > 0) {
+      for (const item of this.pendingTimerQueries) {
+        this.gl.deleteQuery(item.query);
+      }
+      this.pendingTimerQueries = [];
+    }
     if (this.pool) {
       this.pool.dispose();
       this.pool = null;

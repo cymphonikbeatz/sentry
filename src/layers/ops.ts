@@ -283,6 +283,7 @@ export function updateParams<P extends LayerParams>(
   return {
     ...state,
     layers: nextLayers,
+    activeLayerId: id,
   };
 }
 
@@ -386,3 +387,38 @@ export function replaceNonBackgroundLayers(
     activeLayerId: newLayers.length > 0 ? newLayers[newLayers.length - 1].id : bg?.id ?? null,
   };
 }
+
+/**
+ * Renames a layer by ID.
+ * Allowed for all layers including the background layer (index 0).
+ */
+export function renameLayer(
+  state: LayerStackState,
+  id: string,
+  name: string
+): LayerStackState {
+  const trimmed = name.trim();
+  if (!trimmed) return state;
+
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || state.layers[index].name === trimmed) {
+    return state;
+  }
+
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    name: trimmed,
+  };
+
+  const nextLayers = [
+    ...state.layers.slice(0, index),
+    updatedLayer,
+    ...state.layers.slice(index + 1),
+  ];
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+

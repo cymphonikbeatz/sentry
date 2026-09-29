@@ -27,6 +27,7 @@ import {
   setBlendSpace,
   generateId,
   replaceNonBackgroundLayers,
+  renameLayer,
 } from './ops';
 import { LayerHistoryManager } from './history';
 import { getEffect } from '../effects/registry';
@@ -36,6 +37,7 @@ export class LayerStore {
   private history: LayerHistoryManager;
   private listeners: Set<() => void> = new Set();
   private dirtyCallbacks: Set<() => void> = new Set();
+  private priorVisibilityMap: Map<string, boolean> | null = null;
 
   constructor(initialState: LayerStackState = createInitialStack()) {
     this.history = new LayerHistoryManager(initialState);
@@ -260,6 +262,70 @@ export class LayerStore {
       this.history.push(next);
       this.notify();
     }
+  }
+
+  renameLayer(id: string, name: string): void {
+    const next = renameLayer(this.history.current, id, name);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(false); // Renaming layer is metadata; does not require GPU re-render
+    }
+  }
+
+  get isComparingOriginal(): boolean {
+    return this.priorVisibilityMap !== null;
+  }
+
+  /**
+   * Global toggle all effects (Priority 2 Item 11):
+   * One click hides every non-background layer to compare against original,
+   * clicking again restores each layer's prior visibility state.
+   */
+  toggleAllEffects(): void {
+    const currentLayers = this.history.current.layers;
+    if (currentLayers.length <= 1) return;
+
+    if (this.priorVisibilityMap === null) {
+      // Record current visibility of all non-background layers
+      const map = new Map<string, boolean>();
+      for (let i = 1; i < currentLayers.length; i++) {
+        map.set(currentLayers[i].id, currentLayers[i].visible);
+      }
+      this.priorVisibilityMap = map;
+
+      const nextLayers = currentLayers.map((l, idx) =>
+        idx === 0 ? l : { ...l, visible: false }
+      );
+      this.history.push({ ...this.history.current, layers: nextLayers });
+      this.notify(true);
+    } else {
+      // Restore each layer's prior visibility state
+      const savedMap = this.priorVisibilityMap;
+      this.priorVisibilityMap = null;
+
+      const nextLayers = currentLayers.map((l, idx) => {
+        if (idx === 0) return l;
+        const prior = savedMap.get(l.id);
+        return prior !== undefined ? { ...l, visible: prior } : l;
+      });
+      this.history.push({ ...this.history.current, layers: nextLayers });
+      this.notify(true);
+    }
+  }
+
+  /**
+   * Resets project to initial state with background layer only.
+   */
+  newProject(): void {
+    const bg = this.history.current.layers[0];
+    const initialStack: LayerStackState = {
+      layers: [bg || createInitialStack().layers[0]],
+      activeLayerId: bg?.id ?? 'layer-bg',
+      blendSpace: 'perceptual',
+    };
+    this.history.push(initialStack);
+    this.priorVisibilityMap = null;
+    this.notify(true);
   }
 
   // Transaction support for slider drags

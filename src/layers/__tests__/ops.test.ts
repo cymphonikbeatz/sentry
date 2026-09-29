@@ -12,6 +12,7 @@ import {
   setOpacity,
   setBlendMode,
   updateParams,
+  renameLayer,
 } from '../ops';
 
 describe('LayerStack Operations (Pure Logic & Immutability)', () => {
@@ -226,4 +227,54 @@ describe('LayerStack Operations (Pure Logic & Immutability)', () => {
     const s4 = updateParams(s3, 'test-layer', { kind: 'exposure', ev: 2.5 });
     expect(s4.layers[1].params).toEqual({ kind: 'exposure', ev: 2.5 });
   });
+
+  it('renameLayer allows renaming any layer including Background, but preserves id and locks', () => {
+    let stack = createInitialStack();
+    expect(stack.layers[0].name).toBe('Background');
+
+    // Rename Background
+    const renamedBg = renameLayer(stack, stack.layers[0].id, 'Original Photo');
+    expect(renamedBg.layers[0].name).toBe('Original Photo');
+    expect(renamedBg.layers[0].id).toBe(stack.layers[0].id);
+
+    // Empty or whitespace-only name is ignored
+    const noOp = renameLayer(renamedBg, stack.layers[0].id, '   ');
+    expect(noOp).toBe(renamedBg);
+  });
+
+  it('toggleAllEffects hides all non-background layers and then restores each prior state accurately', async () => {
+    const { LayerStore } = await import('../store');
+    const store = new LayerStore();
+    store.addEffectLayer('split_tone');
+    store.addEffectLayer('bloom');
+    store.addEffectLayer('vignette');
+
+    // Currently: Background (true), Split Tone (true), Bloom (true), Vignette (true)
+    // Manually hide Bloom to test non-uniform prior state
+    const layers = store.getState().layers;
+    store.setVisible(layers[2].id, false); // Bloom hidden
+
+    expect(store.getState().layers[0].visible).toBe(true);
+    expect(store.getState().layers[1].visible).toBe(true);
+    expect(store.getState().layers[2].visible).toBe(false);
+    expect(store.getState().layers[3].visible).toBe(true);
+
+    // Toggle all effects: hides all non-background layers to compare against original
+    store.toggleAllEffects();
+    expect(store.isComparingOriginal).toBe(true);
+    expect(store.getState().layers[0].visible).toBe(true); // Background remains visible
+    expect(store.getState().layers[1].visible).toBe(false);
+    expect(store.getState().layers[2].visible).toBe(false);
+    expect(store.getState().layers[3].visible).toBe(false);
+
+    // Toggle all effects again: restores each layer's prior visibility (Bloom must remain false!)
+    store.toggleAllEffects();
+    expect(store.isComparingOriginal).toBe(false);
+    expect(store.getState().layers[0].visible).toBe(true);
+    expect(store.getState().layers[1].visible).toBe(true);
+    expect(store.getState().layers[2].visible).toBe(false); // Exactly restored to prior false
+    expect(store.getState().layers[3].visible).toBe(true);
+  });
 });
+
+

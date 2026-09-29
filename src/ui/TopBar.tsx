@@ -13,11 +13,31 @@ import {
 import { useLayerStore, layerStore } from '../layers/store';
 import { runGpuSelfTest, GpuSelfTestReport } from '../gl/selfTest';
 
+import {
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  PanelLeft,
+  Layers as LayersIcon,
+  Sliders,
+} from 'lucide-react';
+
 interface TopBarProps {
   onOpenImage: () => void;
   imageLoaded: boolean;
   imageDimensions?: { width: number; height: number };
   getGlContext: () => WebGL2RenderingContext | null;
+  zoomPercent?: number;
+  isFit?: boolean;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  onZoomFit?: () => void;
+  showSidebar?: boolean;
+  showLayers?: boolean;
+  showSettings?: boolean;
+  onToggleSidebar?: () => void;
+  onToggleLayers?: () => void;
+  onToggleSettings?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -25,6 +45,17 @@ export const TopBar: React.FC<TopBarProps> = ({
   imageLoaded,
   imageDimensions,
   getGlContext,
+  zoomPercent = 100,
+  isFit = true,
+  onZoomIn,
+  onZoomOut,
+  onZoomFit,
+  showSidebar = true,
+  showLayers = true,
+  showSettings = true,
+  onToggleSidebar,
+  onToggleLayers,
+  onToggleSettings,
 }) => {
   const canUndo = useLayerStore(() => layerStore.canUndo);
   const canRedo = useLayerStore(() => layerStore.canRedo);
@@ -140,7 +171,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       <div className="topbar-center">
         {imageLoaded && imageDimensions ? (
-          <div className="image-status-pill">
+          <div className="image-status-badge">
             <span className="dot" />
             <ImageIcon size={12} />
             <span>
@@ -152,22 +183,86 @@ export const TopBar: React.FC<TopBarProps> = ({
             No image loaded — open an image to begin
           </span>
         )}
+
+        {/* Canvas Zoom Controls (Priority 2 Item 10) */}
+        {imageLoaded && (
+          <div className="canvas-zoom-controls">
+            <button
+              className="zoom-btn"
+              onClick={onZoomOut}
+              title="Zoom Out (Cmd/Ctrl + -)"
+            >
+              <ZoomOut size={13} />
+            </button>
+
+            <span className="zoom-readout" title="Canvas Zoom Percentage">
+              {zoomPercent}%{isFit ? ' (Fit)' : ''}
+            </span>
+
+            <button
+              className="zoom-btn"
+              onClick={onZoomIn}
+              title="Zoom In (Cmd/Ctrl + +)"
+            >
+              <ZoomIn size={13} />
+            </button>
+
+            <button
+              className={`zoom-btn fit-btn ${isFit ? 'active' : ''}`}
+              onClick={onZoomFit}
+              title="Fit to Window (Cmd/Ctrl + 0)"
+            >
+              <Maximize2 size={12} />
+              <span>Fit</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="topbar-right">
-        {/* Dev Tools: GPU Self-Test & Context Loss Simulation */}
-        <div className="dev-tools-group">
+        {/* Panel Visibility Toggles (Priority 2 Item 5) */}
+        <div className="panel-toggles-group">
           <button
-            className="topbar-btn dev-btn"
-            onClick={handleRunSelfTest}
-            disabled={isRunningTest}
-            title="GPU Self-Test: verifies all 6 blend modes against TypeScript reference math"
+            className={`panel-toggle-btn ${showSidebar ? 'active' : ''}`}
+            onClick={onToggleSidebar}
+            title={`${showSidebar ? 'Hide' : 'Show'} Effects & Presets Sidebar (Cmd+1)`}
           >
-            <FlaskConical size={13} style={{ color: 'var(--accent)' }} />
-            <span>{isRunningTest ? 'Testing...' : 'GPU Self-Test'}</span>
+            <PanelLeft size={13} />
+            <span>Sidebar</span>
           </button>
 
-          {import.meta.env.DEV && (
+          <button
+            className={`panel-toggle-btn ${showLayers ? 'active' : ''}`}
+            onClick={onToggleLayers}
+            title={`${showLayers ? 'Hide' : 'Show'} Layers Panel (Cmd+2)`}
+          >
+            <LayersIcon size={13} />
+            <span>Layers</span>
+          </button>
+
+          <button
+            className={`panel-toggle-btn ${showSettings ? 'active' : ''}`}
+            onClick={onToggleSettings}
+            title={`${showSettings ? 'Hide' : 'Show'} Settings Inspector (Cmd+3)`}
+          >
+            <Sliders size={13} />
+            <span>Settings</span>
+          </button>
+        </div>
+
+        {/* Dev Tools: GPU Self-Test & Context Loss Simulation (DEV ONLY) */}
+        {import.meta.env.DEV && (
+          <div className="dev-tools-group">
+            <button
+              className="topbar-btn dev-btn"
+              onClick={handleRunSelfTest}
+              disabled={isRunningTest}
+              title="GPU Self-Test: verifies all 6 blend modes against TypeScript reference math"
+            >
+              <FlaskConical size={13} style={{ color: 'var(--accent)' }} />
+              <span>{isRunningTest ? 'Testing...' : 'Self-Test'}</span>
+            </button>
+
             <button
               className="topbar-btn dev-btn"
               onClick={handleSimulateContextLoss}
@@ -175,10 +270,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="Simulate WebGL Context Loss & Recovery"
             >
               <Flame size={13} style={{ color: '#f59e0b' }} />
-              <span>{contextLossTesting ? 'Losing Context...' : 'Test Loss'}</span>
+              <span>{contextLossTesting ? 'Losing...' : 'Test Loss'}</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         <button
           className="topbar-btn"

@@ -97,8 +97,61 @@ describe('imageToScreenCoords & screenToImageCoords round-trip', () => {
   });
 
   it('clamps out-of-bounds screen coordinates when clamp=true', () => {
-    const out = screenToImageCoords({ x: -500, y: 5000 }, bounds, true);
-    expect(out.u).toBe(0.0);
-    expect(out.v).toBe(1.0);
+    // x = -500 clamps to left edge (u=0.0)
+    // y = 5000 (below bottom of screen) clamps to bottom edge in UV space (v=0.0)
+    const outBottom = screenToImageCoords({ x: -500, y: 5000 }, bounds, true);
+    expect(outBottom.u).toBe(0.0);
+    expect(outBottom.v).toBe(0.0);
+
+    // y = -500 (above top of screen) clamps to top edge in UV space (v=1.0)
+    const outTop = screenToImageCoords({ x: 2500, y: -500 }, bounds, true);
+    expect(outTop.u).toBe(1.0);
+    expect(outTop.v).toBe(1.0);
+  });
+});
+
+describe('Light Streak Screen-to-Shader Drag Test (No Vertical Mirroring)', () => {
+  it('drags handle to known screen position and asserts streak renders at corresponding image position, not its vertical mirror', async () => {
+    const { evaluateLightStreak } = await import('../../effects/light/lightStreak');
+
+    const bounds = {
+      containerWidth: 1000,
+      containerHeight: 1000,
+      imageWidth: 1000,
+      imageHeight: 1000,
+    };
+
+    // User drags handle p1 to screen position at the upper quarter: x=200px, y=200px (20% from top)
+    // and p2 to x=800px, y=200px (20% from top, horizontal line across the upper photo)
+    const p1Screen = { x: 200, y: 200 };
+    const p2Screen = { x: 800, y: 200 };
+
+    const p1 = screenToImageCoords(p1Screen, bounds);
+    const p2 = screenToImageCoords(p2Screen, bounds);
+
+    // In normalized UV space, upper photo (20% from top) must have v = 0.8
+    expect(p1.u).toBeCloseTo(0.2, 5);
+    expect(p1.v).toBeCloseTo(0.8, 5);
+    expect(p2.u).toBeCloseTo(0.8, 5);
+    expect(p2.v).toBeCloseTo(0.8, 5);
+
+    // Image-to-screen round trip must place SVG handle circles exactly at screen y = 200
+    const p1Back = imageToScreenCoords(p1, bounds);
+    const p2Back = imageToScreenCoords(p2, bounds);
+    expect(p1Back.x).toBeCloseTo(200, 3);
+    expect(p1Back.y).toBeCloseTo(200, 3);
+    expect(p2Back.x).toBeCloseTo(800, 3);
+    expect(p2Back.y).toBeCloseTo(200, 3);
+
+    // Evaluate streak shader at:
+    // (A) The target position in the upper photo: UV = (0.5, 0.8) [screen y = 200]
+    // (B) The vertical mirror position in the lower photo: UV = (0.5, 0.2) [screen y = 800]
+    const params = { width: 0.02, softness: 0.03, intensity: 1.0 };
+    const intensityAtTarget = evaluateLightStreak({ u: 0.5, v: 0.8 }, p1, p2, params, 1.0);
+    const intensityAtMirror = evaluateLightStreak({ u: 0.5, v: 0.2 }, p1, p2, params, 1.0);
+
+    // Streak must be strongly present at the target position, and zero at its vertical mirror
+    expect(intensityAtTarget).toBeGreaterThan(0.9);
+    expect(intensityAtMirror).toBeCloseTo(0.0, 5);
   });
 });
