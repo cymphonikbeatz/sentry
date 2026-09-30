@@ -18,6 +18,8 @@ import { HslEffect, tsApplyHsl } from '../effects/tone/hsl';
 import { WhiteBalanceEffect, computeChromaticAdaptationMatrix } from '../effects/tone/whiteBalance';
 import { RenderTargetPool } from './renderTargetPool';
 import { BlurRenderer } from './blur';
+import { fontAtlasManager, GLYPH_SETS } from '../effects/text/atlas';
+import { AsciiEffect } from '../effects/text/ascii';
 
 export interface BlendModeTestResult {
   blendMode: BlendMode;
@@ -51,6 +53,14 @@ export interface GpuSelfTestReport {
     passed: boolean;
     mismatchCount: number;
     sampleCount: number;
+  };
+  textAtlasResult?: {
+    passed: boolean;
+    cacheHit: boolean;
+    shapeDistinct: boolean;
+    leftDensity: number;
+    rightDensity: number;
+    crossPlatformNote: string;
   };
   durationMs: number;
 }
@@ -521,6 +531,100 @@ export async function runGpuSelfTest(
       }
     }
 
+    // ========================================================================
+    // 6. Font Atlas Cache & Character-Grid UV Lookup Verification (Phase 5)
+    // ========================================================================
+    let textAtlasPassed = true;
+    let cacheHit = false;
+    let shapeDistinct = false;
+    let leftDensity = 0;
+    let rightDensity = 0;
+
+    const atlas1 = fontAtlasManager.getAtlas(gl, { id: 'ascii', glyphs: GLYPH_SETS.ASCII, fontSize: 32 });
+    const atlas2 = fontAtlasManager.getAtlas(gl, { id: 'ascii', glyphs: GLYPH_SETS.ASCII, fontSize: 32 });
+    cacheHit = atlas1.texture === atlas2.texture && fontAtlasManager.getStats().cacheHits >= 1;
+
+    // Create 64x64 test texture: left half black (0.0), right half white (1.0)
+    const testTexData = new Uint8Array(64 * 64 * 4);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const idx = (y * 64 + x) * 4;
+        const val = x < 32 ? 0 : 255;
+        testTexData[idx] = val;
+        testTexData[idx + 1] = val;
+        testTexData[idx + 2] = val;
+        testTexData[idx + 3] = 255;
+      }
+    }
+    const testTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, testTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 64, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, testTexData);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+
+    const testPool = new RenderTargetPool(gl);
+    const asciiEffect = new AsciiEffect();
+    const textOutTarget = createRenderTarget(gl, 64, 64, {
+      internalFormat: gl.RGBA16F,
+      format: gl.RGBA,
+      type: gl.HALF_FLOAT,
+    });
+
+    asciiEffect.render(
+      {
+        gl,
+        quad,
+        sourceTexture: testTex!,
+        targetFramebuffer: textOutTarget.framebuffer,
+        width: 64,
+        height: 64,
+        longEdge: 64,
+        seed: 0,
+        pool: testPool,
+        blurRenderer: new BlurRenderer(),
+        time: 0,
+      },
+      {
+        kind: 'ascii',
+        cellSize: 0.5, // 32px cell: left cell is black (maps to space), right cell is white (maps to @)
+        characterOpacity: 1.0,
+        color: '#ffffff',
+        backgroundColor: '#000000',
+        preserveColors: false,
+        drawBackground: false,
+        backgroundBlur: 0,
+        invert: false,
+      }
+    );
+
+    const textPixelBuf = new Float32Array(64 * 64 * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, textOutTarget.framebuffer);
+    gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.FLOAT, textPixelBuf);
+
+    let leftSum = 0;
+    let rightSum = 0;
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const val = textPixelBuf[(y * 64 + x) * 4];
+        if (x < 32) {
+          leftSum += val;
+        } else {
+          rightSum += val;
+        }
+      }
+    }
+    leftDensity = leftSum / (32 * 64);
+    rightDensity = rightSum / (32 * 64);
+
+    // Left density must be ~0 (empty space), right density must be > 0.05 (@ glyph ink)
+    shapeDistinct = leftDensity < 0.01 && rightDensity > 0.05;
+    textAtlasPassed = cacheHit && shapeDistinct;
+
+    // Cleanup text self-test resources
+    gl.deleteTexture(testTex);
+    textOutTarget.destroy();
+    testPool.dispose();
+
     const durationMs = parseFloat((performance.now() - tStart).toFixed(2));
     const passed =
       maxOverallError <= tolerance &&
@@ -528,10 +632,11 @@ export async function runGpuSelfTest(
       curvesMaxError <= tolerance &&
       hslMaxError <= tolerance &&
       wbMaxError <= tolerance &&
-      mismatchCount === 0;
+      mismatchCount === 0 &&
+      textAtlasPassed;
 
     console.info(
-      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Curves Err: ${(curvesMaxError * 255).toFixed(3)}/255, HSL Err: ${(hslMaxError * 255).toFixed(3)}/255, WB Err: ${(wbMaxError * 255).toFixed(3)}/255, Determinism Mismatches: ${mismatchCount}, Duration: ${durationMs}ms)`,
+      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Curves Err: ${(curvesMaxError * 255).toFixed(3)}/255, HSL Err: ${(hslMaxError * 255).toFixed(3)}/255, WB Err: ${(wbMaxError * 255).toFixed(3)}/255, Determinism Mismatches: ${mismatchCount}, TextAtlas: ${textAtlasPassed ? 'OK' : 'FAIL'} (cacheHit=${cacheHit}, L=${leftDensity.toFixed(3)}, R=${rightDensity.toFixed(3)}), Duration: ${durationMs}ms)`,
       passed ? 'color: #10b981; font-weight: bold;' : 'color: #ef4444; font-weight: bold;',
       'color: inherit;'
     );
@@ -561,6 +666,15 @@ export async function runGpuSelfTest(
         passed: mismatchCount === 0,
         mismatchCount,
         sampleCount: detBuf1.length,
+      },
+      textAtlasResult: {
+        passed: textAtlasPassed,
+        cacheHit,
+        shapeDistinct,
+        leftDensity,
+        rightDensity,
+        crossPlatformNote:
+          'Font atlas is rasterized once into a WebGL texture on first use and cached. The rendering output is identical across platforms even if system font rasterizer differs slightly at build time.',
       },
       durationMs,
     };

@@ -13,7 +13,7 @@
  * - Live dev counters for GPU resources and call tracking
  */
 
-import { LayerStackState, Layer, LayerMask } from './types';
+import { LayerStackState, Layer, LayerMask, isLiveLayer } from './types';
 import { downsampleMask } from './mask';
 import { RenderTargetPool } from '../gl/renderTargetPool';
 import { RenderTarget, createRenderTarget } from '../gl/framebuffer';
@@ -24,6 +24,8 @@ import { BlurRenderer } from '../gl/blur';
 import { createProgram } from '../gl/shader';
 import { getEffect, disposeAllEffects } from '../effects/registry';
 import { createTextureFromSource } from '../gl/texture';
+import { fontAtlasManager } from '../effects/text/atlas';
+import { textSubsystem } from '../effects/text/textSubsystem';
 
 export interface ImageLayerTextureEntry {
   texture: WebGLTexture | null;
@@ -347,6 +349,8 @@ export class LayerCompositor {
       this.displayRenderer = null;
     }
     this.blurRenderer.dispose();
+    fontAtlasManager.dispose();
+    textSubsystem.dispose();
     disposeAllEffects();
     if (this.passthroughProgram && this.gl) {
       try { this.gl.deleteProgram(this.passthroughProgram); } catch {}
@@ -516,7 +520,12 @@ export class LayerCompositor {
     let accumulation!: RenderTarget;
 
     // Check if we can leverage the prefix cache for layers below the active layer
-    const prefixIndex = activeLayerIndex > 1 ? activeLayerIndex - 1 : -1;
+    let prefixIndex = activeLayerIndex > 1 ? activeLayerIndex - 1 : -1;
+    // Cannot cache at or above any visible live animated layer
+    const firstLiveIndex = layers.findIndex((l) => isLiveLayer(l));
+    if (firstLiveIndex !== -1 && prefixIndex >= firstLiveIndex) {
+      prefixIndex = firstLiveIndex - 1;
+    }
     let cacheHit = false;
 
     if (prefixIndex >= 1) {
@@ -606,6 +615,7 @@ export class LayerCompositor {
                 const entry = this.imageLayerTextures.get(layer.id);
                 return entry && entry.texture ? { texture: entry.texture, width: entry.width, height: entry.height } : null;
               })(),
+              time: performance.now() / 1000.0,
             },
             layer.params
           );
