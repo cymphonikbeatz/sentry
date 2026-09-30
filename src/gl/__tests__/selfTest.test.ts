@@ -7,6 +7,7 @@ import {
   refBlendLighten,
   refBlendSoftLight,
   refSplitTone,
+  refThreshold,
 } from '../selfTest';
 import { srgbToLinear, linearToSrgb } from '../../effects/registry';
 import { bakeCurvesLut } from '../../effects/tone/curves';
@@ -110,5 +111,13 @@ describe('GPU Reference Math & Blend Formulas', () => {
     expect(wbMat[0]).toBeCloseTo(1.0, 4);
     expect(wbMat[4]).toBeCloseTo(1.0, 4);
     expect(wbMat[8]).toBeCloseTo(1.0, 4);
+
+    // 4. Threshold reference math
+    const below = refThreshold(0.1, 0.1, 0.1, 0.5, false, [1, 1, 1], [0, 0, 0]);
+    expect(below).toEqual([0, 0, 0]);
+    const above = refThreshold(0.9, 0.9, 0.9, 0.5, false, [1, 1, 1], [0, 0, 0]);
+    expect(above).toEqual([1, 1, 1]);
+    const inverted = refThreshold(0.9, 0.9, 0.9, 0.5, true, [1, 1, 1], [0, 0, 0]);
+    expect(inverted).toEqual([0, 0, 0]);
   });
 });

@@ -262,6 +262,88 @@ export interface TypewriterParams {
   readonly showCursor: boolean; // default true
 }
 
+export interface DitheringParams {
+  readonly kind: 'dithering';
+  readonly matrixSize: '2x2' | '4x4' | '8x8';
+  readonly bitDepth: number; // 1 .. 8, default 1
+  readonly pixelSize: number; // 1 .. 8 px, default 1
+  readonly preserveColors: boolean; // default false
+  readonly color: string; // default '#ffffff'
+  readonly backgroundColor: string; // default '#000000'
+}
+
+export interface HalftoneParams {
+  readonly kind: 'halftone';
+  readonly cellSize: number; // normalized spatial, default 0.015
+  readonly angle: number; // 0 .. 90 degrees, default 45
+  readonly dotColor: string; // default '#000000'
+  readonly backgroundColor: string; // default '#ffffff'
+  readonly preserveColors: boolean; // default false
+  readonly cmykMode: boolean; // default false
+}
+
+export interface DotsParams {
+  readonly kind: 'dots';
+  readonly cellSize: number; // normalized spatial, default 0.015
+  readonly radius: number; // 0.1 .. 1.0, default 0.75
+  readonly dotColor: string; // default '#ffffff'
+  readonly backgroundColor: string; // default '#0b1017'
+  readonly preserveColors: boolean; // default false
+  readonly invert: boolean; // default false
+}
+
+export interface PixelateParams {
+  readonly kind: 'pixelate';
+  readonly cellSize: number; // normalized spatial, default 0.015
+}
+
+export interface ThresholdParams {
+  readonly kind: 'threshold';
+  readonly threshold: number; // 0.0 .. 1.0, default 0.5
+  readonly color: string; // default '#ffffff'
+  readonly backgroundColor: string; // default '#000000'
+  readonly invert: boolean; // default false
+}
+
+export interface StipplingParams {
+  readonly kind: 'stippling';
+  readonly cellSize: number; // normalized spatial, default 0.015
+  readonly density: number; // 0.2 .. 3.0, default 1.0
+  readonly dotSize: number; // 0.5 .. 3.0, default 1.2
+  readonly jitter: number; // 0.0 .. 1.0, default 0.6
+  readonly dotColor: string; // default '#000000'
+  readonly backgroundColor: string; // default '#ffffff'
+  readonly invert: boolean; // default false
+}
+
+export interface HeatmapParams {
+  readonly kind: 'heatmap';
+  readonly scheme: 'thermal' | 'iron' | 'rainbow' | 'grayscale';
+  readonly rangeMin: number; // 0.0 .. 0.5, default 0.0
+  readonly rangeMax: number; // 0.5 .. 1.0, default 1.0
+  readonly invert: boolean; // default false
+}
+
+export interface RisographParams {
+  readonly kind: 'risograph';
+  readonly inkColor1: string; // default '#ff385c'
+  readonly inkColor2: string; // default '#0072ce'
+  readonly paperColor: string; // default '#fbf9f5'
+  readonly registrationShift: number; // 0.0 .. 15.0 px, default 3.0
+  readonly registrationAngle: number; // 0 .. 360 deg, default 45
+  readonly posterizeLevels: number; // 2 .. 6, default 3
+  readonly grainIntensity: number; // 0.0 .. 1.0, default 0.35
+}
+
+export interface PointillismParams {
+  readonly kind: 'pointillism';
+  readonly cellSize: number; // normalized spatial, default 0.016
+  readonly dotScale: number; // 0.5 .. 2.5, default 1.2
+  readonly jitter: number; // 0.0 .. 1.0, default 0.5
+  readonly canvasColor: string; // default '#f8f5ee'
+  readonly density: number; // 0.5 .. 2.0, default 1.0
+}
+
 export type LayerParams =
   | ExposureParams
   | SolidColorParams
@@ -289,7 +371,16 @@ export type LayerParams =
   | EmojiParams
   | MorseCodeParams
   | MatrixRainParams
-  | TypewriterParams;
+  | TypewriterParams
+  | DitheringParams
+  | HalftoneParams
+  | DotsParams
+  | PixelateParams
+  | ThresholdParams
+  | StipplingParams
+  | HeatmapParams
+  | RisographParams
+  | PointillismParams;
 
 /**
  * Returns true if a layer is a "live" animated layer that requires

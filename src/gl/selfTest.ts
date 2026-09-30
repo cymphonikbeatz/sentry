@@ -20,6 +20,8 @@ import { RenderTargetPool } from './renderTargetPool';
 import { BlurRenderer } from './blur';
 import { fontAtlasManager, GLYPH_SETS } from '../effects/text/atlas';
 import { AsciiEffect } from '../effects/text/ascii';
+import { ThresholdEffect } from '../effects/pixel/threshold';
+import { PixelateEffect } from '../effects/pixel/pixelate';
 
 export interface BlendModeTestResult {
   blendMode: BlendMode;
@@ -62,6 +64,14 @@ export interface GpuSelfTestReport {
     rightDensity: number;
     crossPlatformNote: string;
   };
+  thresholdResult?: {
+    passed: boolean;
+    maxError: number;
+  };
+  pixelateResult?: {
+    passed: boolean;
+    maxError: number;
+  };
   durationMs: number;
 }
 
@@ -96,6 +106,24 @@ export function refBlendSoftLight(b: number, s: number): number {
     const d = b <= 0.25 ? ((16.0 * b - 12.0) * b + 4.0) * b : Math.sqrt(b);
     return b + (2.0 * s - 1.0) * (d - b);
   }
+}
+
+export function refThreshold(
+  r: number,
+  g: number,
+  b: number,
+  threshold: number = 0.5,
+  invert: boolean = false,
+  fg: readonly [number, number, number] = [1, 1, 1],
+  bg: readonly [number, number, number] = [0, 0, 0]
+): [number, number, number] {
+  const linearLum = r * 0.2126 + g * 0.7152 + b * 0.0722;
+  const percLum = linearLum <= 0.0031308
+    ? linearLum * 12.92
+    : 1.055 * Math.pow(Math.max(0, linearLum), 1.0 / 2.4) - 0.055;
+  const clamped = Math.max(0, Math.min(1, percLum));
+  const isHigh = invert ? clamped < threshold : clamped >= threshold;
+  return [isHigh ? fg[0] : bg[0], isHigh ? fg[1] : bg[1], isHigh ? fg[2] : bg[2]];
 }
 
 export function getRefBlendFn(mode: BlendMode): (b: number, s: number) => number {
@@ -625,6 +653,130 @@ export async function runGpuSelfTest(
     textOutTarget.destroy();
     testPool.dispose();
 
+    // ========================================================================
+    // 7. Phase 6: Threshold & Pixelate Self-Tests (PIXEL Category)
+    // ========================================================================
+    const thresholdEffect = new ThresholdEffect();
+    const pixelateEffect = new PixelateEffect();
+
+    const pixPool = new RenderTargetPool(gl);
+    const pixQuad = createFullscreenQuad(gl);
+
+    // 16x16 gradient test pattern from 0.0 to 1.0
+    const pixData = new Float32Array(16 * 16 * 4);
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255.0;
+      pixData[i * 4] = v;
+      pixData[i * 4 + 1] = v;
+      pixData[i * 4 + 2] = v;
+      pixData[i * 4 + 3] = 1.0;
+    }
+    const pixSrcTex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, pixSrcTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 16, 16, 0, gl.RGBA, gl.FLOAT, pixData);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    // 7a. Test Threshold
+    const threshOutTarget = createRenderTarget(gl, 16, 16);
+    thresholdEffect.render(
+      {
+        gl,
+        quad: pixQuad,
+        sourceTexture: pixSrcTex,
+        targetFramebuffer: threshOutTarget.framebuffer,
+        width: 16,
+        height: 16,
+        longEdge: 16,
+        pool: pixPool,
+        blurRenderer: new BlurRenderer(),
+      },
+      {
+        kind: 'threshold',
+        threshold: 0.5,
+        color: '#ffffff',
+        backgroundColor: '#000000',
+        invert: false,
+      }
+    );
+
+    const threshPixels = new Float32Array(16 * 16 * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, threshOutTarget.framebuffer);
+    gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, threshPixels);
+
+    let thresholdMaxError = 0;
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255.0;
+      const ref = refThreshold(v, v, v, 0.5, false, [1, 1, 1], [0, 0, 0]);
+      const err = Math.max(
+        Math.abs(threshPixels[i * 4] - ref[0]),
+        Math.abs(threshPixels[i * 4 + 1] - ref[1]),
+        Math.abs(threshPixels[i * 4 + 2] - ref[2])
+      );
+      if (err > thresholdMaxError) thresholdMaxError = err;
+    }
+
+    // 7b. Test Pixelate (16x16 with 4x4 blocks -> cellSize = 4/16 = 0.25)
+    const pixelateOutTarget = createRenderTarget(gl, 16, 16);
+    pixelateEffect.render(
+      {
+        gl,
+        quad: pixQuad,
+        sourceTexture: pixSrcTex,
+        targetFramebuffer: pixelateOutTarget.framebuffer,
+        width: 16,
+        height: 16,
+        longEdge: 16,
+        pool: pixPool,
+        blurRenderer: new BlurRenderer(),
+      },
+      {
+        kind: 'pixelate',
+        cellSize: 0.25,
+      }
+    );
+
+    const pixelatePixels = new Float32Array(16 * 16 * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pixelateOutTarget.framebuffer);
+    gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, pixelatePixels);
+
+    let pixelateMaxError = 0;
+    for (let cy = 0; cy < 4; cy++) {
+      for (let cx = 0; cx < 4; cx++) {
+        // Average the 3x3 uniform samples in UV
+        let expR = 0;
+        for (let sy = 0; sy < 3; sy++) {
+          for (let sx = 0; sx < 3; sx++) {
+            const u = (cx * 4 + (sx + 0.5) * (4.0 / 3.0)) / 16.0;
+            const v = (cy * 4 + (sy + 0.5) * (4.0 / 3.0)) / 16.0;
+            const px = Math.min(15, Math.floor(u * 16.0));
+            const py = Math.min(15, Math.floor(v * 16.0));
+            expR += pixData[(py * 16 + px) * 4];
+          }
+        }
+        expR /= 9.0;
+
+        for (let py = cy * 4; py < (cy + 1) * 4; py++) {
+          for (let px = cx * 4; px < (cx + 1) * 4; px++) {
+            const actualR = pixelatePixels[(py * 16 + px) * 4];
+            const err = Math.abs(actualR - expR);
+            if (err > pixelateMaxError) pixelateMaxError = err;
+          }
+        }
+      }
+    }
+
+    // Cleanup Phase 6 test resources
+    gl.deleteTexture(pixSrcTex);
+    threshOutTarget.destroy();
+    pixelateOutTarget.destroy();
+    pixQuad.destroy();
+    pixPool.dispose();
+    thresholdEffect.dispose();
+    pixelateEffect.dispose();
+
     const durationMs = parseFloat((performance.now() - tStart).toFixed(2));
     const passed =
       maxOverallError <= tolerance &&
@@ -633,10 +785,12 @@ export async function runGpuSelfTest(
       hslMaxError <= tolerance &&
       wbMaxError <= tolerance &&
       mismatchCount === 0 &&
-      textAtlasPassed;
+      textAtlasPassed &&
+      thresholdMaxError <= tolerance &&
+      pixelateMaxError <= tolerance;
 
     console.info(
-      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Curves Err: ${(curvesMaxError * 255).toFixed(3)}/255, HSL Err: ${(hslMaxError * 255).toFixed(3)}/255, WB Err: ${(wbMaxError * 255).toFixed(3)}/255, Determinism Mismatches: ${mismatchCount}, TextAtlas: ${textAtlasPassed ? 'OK' : 'FAIL'} (cacheHit=${cacheHit}, L=${leftDensity.toFixed(3)}, R=${rightDensity.toFixed(3)}), Duration: ${durationMs}ms)`,
+      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Curves Err: ${(curvesMaxError * 255).toFixed(3)}/255, HSL Err: ${(hslMaxError * 255).toFixed(3)}/255, WB Err: ${(wbMaxError * 255).toFixed(3)}/255, Thresh Err: ${(thresholdMaxError * 255).toFixed(3)}/255, Pixelate Err: ${(pixelateMaxError * 255).toFixed(3)}/255, Determinism Mismatches: ${mismatchCount}, TextAtlas: ${textAtlasPassed ? 'OK' : 'FAIL'} (cacheHit=${cacheHit}, L=${leftDensity.toFixed(3)}, R=${rightDensity.toFixed(3)}), Duration: ${durationMs}ms)`,
       passed ? 'color: #10b981; font-weight: bold;' : 'color: #ef4444; font-weight: bold;',
       'color: inherit;'
     );
@@ -675,6 +829,14 @@ export async function runGpuSelfTest(
         rightDensity,
         crossPlatformNote:
           'Font atlas is rasterized once into a WebGL texture on first use and cached. The rendering output is identical across platforms even if system font rasterizer differs slightly at build time.',
+      },
+      thresholdResult: {
+        passed: thresholdMaxError <= tolerance,
+        maxError: thresholdMaxError,
+      },
+      pixelateResult: {
+        passed: pixelateMaxError <= tolerance,
+        maxError: pixelateMaxError,
       },
       durationMs,
     };

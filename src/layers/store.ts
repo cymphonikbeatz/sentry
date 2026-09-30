@@ -462,7 +462,7 @@ export class LayerStore {
     }
   }
 
-  reset(initialState: LayerStackState): void {
+  reset(initialState: LayerStackState = createInitialStack()): void {
     this.history.reset(initialState);
     this.notify();
   }
