@@ -23,7 +23,7 @@ export class MorseCodeEffect implements EffectDefinition<MorseCodeParams> {
     color: '#fbbf24',
     backgroundColor: '#0b1017',
     preserveColors: false,
-    drawBackground: true,
+    drawBackground: false,
     backgroundBlur: 0,
   };
 
@@ -69,7 +69,7 @@ export class MorseCodeEffect implements EffectDefinition<MorseCodeParams> {
       type: 'toggle',
       key: 'drawBackground',
       label: 'Draw Background',
-      default: true,
+      default: false,
     },
     {
       type: 'slider',

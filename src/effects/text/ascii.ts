@@ -23,7 +23,7 @@ export class AsciiEffect implements EffectDefinition<AsciiParams> {
     color: '#ffffff',
     backgroundColor: '#0b1017',
     preserveColors: false,
-    drawBackground: true,
+    drawBackground: false,
     backgroundBlur: 0,
     invert: false,
   };
@@ -70,7 +70,7 @@ export class AsciiEffect implements EffectDefinition<AsciiParams> {
       type: 'toggle',
       key: 'drawBackground',
       label: 'Draw Background',
-      default: true,
+      default: false,
     },
     {
       type: 'slider',

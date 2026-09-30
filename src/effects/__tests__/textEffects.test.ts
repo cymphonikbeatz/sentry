@@ -172,7 +172,7 @@ describe('Character-Grid Rendering Math (Phase 5)', () => {
       expect(emojiGlyphIndex(0.0, count)).toBe(0);
       expect(GLYPH_SETS.EMOJI[emojiGlyphIndex(0.0, count)]).toBe('⬛');
       expect(emojiGlyphIndex(1.0, count)).toBe(count - 1);
-      expect(GLYPH_SETS.EMOJI[emojiGlyphIndex(1.0, count)]).toBe('⚪');
+      expect(GLYPH_SETS.EMOJI[emojiGlyphIndex(1.0, count)]).toBe('⬜');
     });
 
     it('maps morse code luminance bands cleanly', () => {

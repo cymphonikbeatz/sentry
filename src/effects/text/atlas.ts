@@ -50,8 +50,8 @@ export const GLYPH_SETS = {
   // Braille patterns 0x2800 to 0x28FF (all 256 patterns)
   BRAILLE: Array.from({ length: 256 }, (_, i) => String.fromCharCode(0x2800 + i)),
 
-  // Curated standard unbranded Unicode emoji ordered by visual luminance
-  EMOJI: ['⬛', '🌑', '🌘', '🌗', '🌖', '🌕', '⭐', '✨', '💥', '⚪'] as const,
+  // Curated standard unbranded Unicode emoji strictly ordered by measured visual luminance
+  EMOJI: ['⬛', '🌑', '🌘', '🌗', '⭐', '🌖', '🌕', '🟡', '⚪', '⬜'] as const,
 
   // Morse code dot/dash symbol combinations
   MORSE: [' ', '.', '..', '.-', '-.', '--', '---', '==='] as const,
@@ -140,9 +140,10 @@ export class FontAtlasManager {
     }
     const rows = Math.ceil(glyphCount / cols);
 
-    // Compute cell dimensions
-    const glyphWidth = isEmoji ? fontSize : Math.ceil(fontSize * 0.65);
-    const glyphHeight = Math.ceil(fontSize * 1.15);
+    // Compute square cell dimensions with margins to avoid linear filtering bleed
+    const glyphSize = Math.ceil(fontSize * 1.25);
+    const glyphWidth = glyphSize;
+    const glyphHeight = glyphSize;
 
     const width = cols * glyphWidth;
     const height = rows * glyphHeight;
@@ -157,20 +158,56 @@ export class FontAtlasManager {
     }
 
     ctx.clearRect(0, 0, width, height);
-    ctx.font = `${fontSize}px ${fontFamily}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
 
-    if (!isEmoji) {
+    if (id === 'braille') {
+      // Deterministic, crisp filled circular dots for all 256 Braille patterns (U+2800..U+28FF)
+      // Independent of OS/font variations (prevents faint/empty outline dots on macOS)
       ctx.fillStyle = '#ffffff';
-    }
+      const dotRadius = Math.max(2.0, Math.round(fontSize * 0.085));
+      const colOffsets = [glyphWidth * 0.32, glyphWidth * 0.68];
+      const rowOffsets = [glyphHeight * 0.18, glyphHeight * 0.39, glyphHeight * 0.60, glyphHeight * 0.81];
 
-    for (let i = 0; i < glyphCount; i++) {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const cx = col * glyphWidth + glyphWidth / 2;
-      const cy = row * glyphHeight + glyphHeight / 2;
-      ctx.fillText(glyphs[i], cx, cy);
+      // Standard Unicode Braille bit weights:
+      // Col 0: row 0 (bit 0=1), row 1 (bit 1=2), row 2 (bit 2=4), row 3 (bit 6=64)
+      // Col 1: row 0 (bit 3=8), row 1 (bit 4=16), row 2 (bit 5=32), row 3 (bit 7=128)
+      const weights0 = [1, 2, 4, 64];
+      const weights1 = [8, 16, 32, 128];
+
+      for (let i = 0; i < 256; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const cellX = col * glyphWidth;
+        const cellY = row * glyphHeight;
+
+        for (let r = 0; r < 4; r++) {
+          if (i & weights0[r]) {
+            ctx.beginPath();
+            ctx.arc(cellX + colOffsets[0], cellY + rowOffsets[r], dotRadius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (i & weights1[r]) {
+            ctx.beginPath();
+            ctx.arc(cellX + colOffsets[1], cellY + rowOffsets[r], dotRadius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    } else {
+      ctx.font = `${fontSize}px ${fontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (!isEmoji) {
+        ctx.fillStyle = '#ffffff';
+      }
+
+      for (let i = 0; i < glyphCount; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const cx = col * glyphWidth + glyphWidth / 2;
+        const cy = row * glyphHeight + glyphHeight / 2;
+        ctx.fillText(glyphs[i], cx, cy);
+      }
     }
 
     // Upload to WebGL2 texture

@@ -24,7 +24,7 @@ export class HexDumpEffect implements EffectDefinition<HexDumpParams> {
     color: '#38bdf8',
     backgroundColor: '#0b1017',
     preserveColors: false,
-    drawBackground: true,
+    drawBackground: false,
     backgroundBlur: 0,
   };
 
@@ -70,7 +70,7 @@ export class HexDumpEffect implements EffectDefinition<HexDumpParams> {
       type: 'toggle',
       key: 'drawBackground',
       label: 'Draw Background',
-      default: true,
+      default: false,
     },
     {
       type: 'slider',

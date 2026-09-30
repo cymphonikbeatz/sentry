@@ -171,7 +171,7 @@ export interface AsciiParams {
   readonly color: string; // Hex, default '#ffffff'
   readonly backgroundColor: string; // Hex, default '#0b1017'
   readonly preserveColors: boolean; // default false
-  readonly drawBackground: boolean; // default true
+  readonly drawBackground: boolean; // default false
   readonly backgroundBlur: number; // 0 .. 50px, default 0
   readonly invert: boolean; // default false
 }
@@ -183,7 +183,7 @@ export interface BinaryCodeParams {
   readonly color: string; // Hex, default '#00ff66'
   readonly backgroundColor: string; // Hex, default '#0b1017'
   readonly preserveColors: boolean; // default false
-  readonly drawBackground: boolean; // default true
+  readonly drawBackground: boolean; // default false
   readonly backgroundBlur: number; // 0 .. 50px, default 0
   readonly density: number; // 0.1 .. 2.0, default 1.0
 }
@@ -195,7 +195,7 @@ export interface HexDumpParams {
   readonly color: string; // Hex, default '#38bdf8'
   readonly backgroundColor: string; // Hex, default '#0b1017'
   readonly preserveColors: boolean; // default false
-  readonly drawBackground: boolean; // default true
+  readonly drawBackground: boolean; // default false
   readonly backgroundBlur: number; // 0 .. 50px, default 0
 }
 
@@ -206,7 +206,7 @@ export interface BrailleParams {
   readonly color: string; // Hex, default '#ffffff'
   readonly backgroundColor: string; // Hex, default '#0b1017'
   readonly preserveColors: boolean; // default false
-  readonly drawBackground: boolean; // default true
+  readonly drawBackground: boolean; // default false
   readonly backgroundBlur: number; // 0 .. 50px, default 0
   readonly threshold: number; // 0.1 .. 0.9, default 0.5
   readonly invert: boolean; // default false
@@ -219,7 +219,7 @@ export interface EmojiParams {
   readonly color: string; // Hex, default '#ffffff'
   readonly backgroundColor: string; // Hex, default '#0b1017'
   readonly preserveColors: boolean; // default true
-  readonly drawBackground: boolean; // default true
+  readonly drawBackground: boolean; // default false
   readonly backgroundBlur: number; // 0 .. 50px, default 0
 }
 
@@ -230,7 +230,7 @@ export interface MorseCodeParams {
   readonly color: string; // Hex, default '#fbbf24'
   readonly backgroundColor: string; // Hex, default '#0b1017'
   readonly preserveColors: boolean; // default false
-  readonly drawBackground: boolean; // default true
+  readonly drawBackground: boolean; // default false
   readonly backgroundBlur: number; // 0 .. 50px, default 0
 }
 
@@ -255,9 +255,9 @@ export interface TypewriterParams {
   readonly color: string; // Hex, default '#ffffff'
   readonly backgroundColor: string; // Hex, default '#0b1017'
   readonly preserveColors: boolean; // default false
-  readonly drawBackground: boolean; // default true
+  readonly drawBackground: boolean; // default false
   readonly backgroundBlur: number; // 0 .. 50px, default 0
-  readonly speed: number; // 0.0 .. 5.0, default 1.0 (0 = paused/manual scrub)
+  readonly speed: number; // 0.0 .. 5.0, default 0.0 (0 = paused/manual scrub)
   readonly progress: number; // 0.0 .. 1.0, default 1.0
   readonly showCursor: boolean; // default true
 }

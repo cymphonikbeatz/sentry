@@ -562,6 +562,11 @@ export const SettingsPanel: React.FC = () => {
     const params = activeLayer.params as unknown as Record<string, unknown>;
     const currentValue = params[param.key];
 
+    // Hide backgroundBlur if drawBackground is off (avoids dead/confusing control)
+    if (param.key === 'backgroundBlur' && !params.drawBackground) {
+      return null;
+    }
+
     switch (param.type) {
       case 'slider': {
         const val = typeof currentValue === 'number' ? currentValue : param.default;

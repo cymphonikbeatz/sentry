@@ -487,6 +487,14 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         drawFullscreenQuad,
         fontAtlasManager,
         textSubsystem,
+        zoomFit,
+        zoomIn,
+        applyZoom: (z: number, fit: boolean = false) => applyZoom(z, fit),
+        setPan: (x: number, y: number) => {
+          panRef.current = { x, y };
+          setPan({ x, y });
+          markDirty();
+        },
       };
     }
 

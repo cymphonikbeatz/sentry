@@ -23,7 +23,7 @@ export class BinaryCodeEffect implements EffectDefinition<BinaryCodeParams> {
     color: '#00ff66',
     backgroundColor: '#0b1017',
     preserveColors: false,
-    drawBackground: true,
+    drawBackground: false,
     backgroundBlur: 0,
     density: 1.0,
   };
@@ -70,7 +70,7 @@ export class BinaryCodeEffect implements EffectDefinition<BinaryCodeParams> {
       type: 'toggle',
       key: 'drawBackground',
       label: 'Draw Background',
-      default: true,
+      default: false,
     },
     {
       type: 'slider',

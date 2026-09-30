@@ -84,7 +84,13 @@ void main() {
       avgColor += sampleRgb * 0.125;
 
       float lum = dot(sampleRgb, vec3(0.2126, 0.7152, 0.0722));
-      bool dotActive = u_invert ? (lum < u_threshold) : (lum >= u_threshold);
+      // Convert physical linear light to perceptual brightness for human-calibrated thresholding
+      float percLum = (lum <= 0.0031308)
+        ? (lum * 12.92)
+        : (1.055 * pow(max(0.0, lum), 1.0 / 2.4) - 0.055);
+      percLum = clamp(percLum, 0.0, 1.0);
+
+      bool dotActive = u_invert ? (percLum < u_threshold) : (percLum >= u_threshold);
       if (dotActive) {
         int w = (col == 0) ? weightsCol0[row] : weightsCol1[row];
         brailleMask |= w;
@@ -154,19 +160,25 @@ void main() {
   float luminance = dot(cellColor, vec3(0.2126, 0.7152, 0.0722));
   luminance = clamp(luminance, 0.0, 1.0);
 
+  // Perceptual brightness for human-calibrated glyph density mapping
+  float percLum = (luminance <= 0.0031308)
+    ? (luminance * 12.92)
+    : (1.055 * pow(max(0.0, luminance), 1.0 / 2.4) - 0.055);
+  percLum = clamp(percLum, 0.0, 1.0);
+
   int glyphIndex = 0;
   float glyphAlphaMod = 1.0;
   bool isHeadDroplet = false;
 
   // Effect-specific glyph selection & sub-cell coordinate transforms
   if (u_mode == 0) {
-    // ASCII Mode
-    float lum = u_paramB > 0.5 ? (1.0 - luminance) : luminance;
+    // ASCII Mode (maps perceptual luminance to ramp: " .:-=+*#%@")
+    float lum = u_paramB > 0.5 ? (1.0 - percLum) : percLum;
     glyphIndex = clamp(int(lum * float(u_glyphCount)), 0, u_glyphCount - 1);
   } else if (u_mode == 1) {
     // Binary Code Mode (visual density mapping with bias and spatial dither)
     float dither = fract(sin(dot(cellIndex, vec2(12.9898, 78.233))) * 43758.5453);
-    float lum = clamp(luminance * u_paramA, 0.0, 1.0);
+    float lum = clamp(percLum * u_paramA, 0.0, 1.0);
     if (lum < 0.22) {
       glyphIndex = 0; // Space
     } else if (lum < 0.65) {
@@ -176,7 +188,7 @@ void main() {
     }
   } else if (u_mode == 2) {
     // Hex Dump Mode (grouped in pairs matching a grid cell)
-    int byteVal = clamp(int(luminance * 255.0), 0, 255);
+    int byteVal = clamp(int(percLum * 255.0), 0, 255);
     int digitHigh = byteVal / 16;
     int digitLow = byteVal - digitHigh * 16;
     int digit = (localUV.x < 0.5) ? digitHigh : digitLow;
@@ -188,10 +200,10 @@ void main() {
     glyphIndex = clamp(brailleMask, 0, 255);
   } else if (u_mode == 4) {
     // Emoji Mode (luminance-ordered curated set)
-    glyphIndex = clamp(int(luminance * float(u_glyphCount)), 0, u_glyphCount - 1);
+    glyphIndex = clamp(int(percLum * float(u_glyphCount)), 0, u_glyphCount - 1);
   } else if (u_mode == 5) {
     // Morse Code Mode (dot/dash combinations mapped to luminance bands)
-    glyphIndex = clamp(int(luminance * float(u_glyphCount)), 0, u_glyphCount - 1);
+    glyphIndex = clamp(int(percLum * float(u_glyphCount)), 0, u_glyphCount - 1);
   } else if (u_mode == 6) {
     // Matrix Rain Mode (falling character columns animated over time)
     float colSeed = cellIndex.x;
@@ -218,7 +230,7 @@ void main() {
       }
     }
     // Modulate stream brightness by photo luminance
-    rainIntensity = rainIntensity * (0.3 + 0.7 * luminance) + 0.08 * luminance;
+    rainIntensity = rainIntensity * (0.3 + 0.7 * percLum) + 0.08 * percLum;
     glyphAlphaMod = rainIntensity;
   } else if (u_mode == 7) {
     // Typewriter Mode (reveals characters progressively on an animation timer)
@@ -227,10 +239,11 @@ void main() {
     float totalCells = u_gridSize.x * u_gridSize.y;
     float progress = u_paramA;
     if (u_speed > 0.0) {
+      // Continuous typing animation loops when speed > 0
       progress = mod(u_time * u_speed * 0.1, 1.0);
     }
     float revealCount = progress * totalCells;
-    int lumIdx = clamp(int(luminance * float(u_glyphCount - 1)), 0, u_glyphCount - 2);
+    int lumIdx = clamp(int(percLum * float(u_glyphCount - 1)), 0, u_glyphCount - 2);
 
     if (cellLinearIndex < revealCount) {
       glyphIndex = lumIdx;
@@ -426,16 +439,16 @@ export class TextSubsystemRenderer {
     gl.uniform1i(this.uRendGlyphCountLoc, atlas.glyphCount);
     gl.uniform1i(this.uRendModeLoc, mode);
 
-    const [fgR, fgG, fgB] = hexToLinearRgb(params.color);
+    const [fgR, fgG, fgB] = hexToLinearRgb(params.color || '#ffffff');
     gl.uniform3f(this.uRendForegroundColorLoc, fgR, fgG, fgB);
 
     const [headR, headG, headB] = hexToLinearRgb(options?.headColor || '#d1fae5');
     gl.uniform3f(this.uRendHeadColorLoc, headR, headG, headB);
 
-    const [bgR, bgG, bgB] = hexToLinearRgb(params.backgroundColor);
+    const [bgR, bgG, bgB] = hexToLinearRgb(params.backgroundColor || '#0b1017');
     gl.uniform3f(this.uRendBackgroundColorLoc, bgR, bgG, bgB);
 
-    gl.uniform1f(this.uRendCharacterOpacityLoc, params.characterOpacity);
+    gl.uniform1f(this.uRendCharacterOpacityLoc, params.characterOpacity ?? 1.0);
     gl.uniform1i(this.uRendPreserveColorsLoc, params.preserveColors ? 1 : 0);
     gl.uniform1i(this.uRendDrawBackgroundLoc, params.drawBackground ? 1 : 0);
 

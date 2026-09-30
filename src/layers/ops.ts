@@ -293,7 +293,10 @@ export function updateParams<P extends LayerParams>(
   const currentLayer = state.layers[index];
   const updatedLayer: Layer = {
     ...currentLayer,
-    params,
+    params: {
+      ...currentLayer.params,
+      ...params,
+    },
   };
 
   const nextLayers = [

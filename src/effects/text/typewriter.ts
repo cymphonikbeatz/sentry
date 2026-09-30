@@ -25,9 +25,9 @@ export class TypewriterEffect implements EffectDefinition<TypewriterParams> {
     color: '#ffffff',
     backgroundColor: '#0b1017',
     preserveColors: false,
-    drawBackground: true,
+    drawBackground: false,
     backgroundBlur: 0,
-    speed: 1.0,
+    speed: 0.0,
     progress: 1.0,
     showCursor: true,
   };
@@ -74,7 +74,7 @@ export class TypewriterEffect implements EffectDefinition<TypewriterParams> {
       type: 'toggle',
       key: 'drawBackground',
       label: 'Draw Background',
-      default: true,
+      default: false,
     },
     {
       type: 'slider',
@@ -93,7 +93,7 @@ export class TypewriterEffect implements EffectDefinition<TypewriterParams> {
       min: 0.0,
       max: 5.0,
       step: 0.1,
-      default: 1.0,
+      default: 0.0,
     },
     {
       type: 'slider',

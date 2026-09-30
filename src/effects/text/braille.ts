@@ -24,7 +24,7 @@ export class BrailleEffect implements EffectDefinition<BrailleParams> {
     color: '#ffffff',
     backgroundColor: '#0b1017',
     preserveColors: false,
-    drawBackground: true,
+    drawBackground: false,
     backgroundBlur: 0,
     threshold: 0.5,
     invert: false,
@@ -72,7 +72,7 @@ export class BrailleEffect implements EffectDefinition<BrailleParams> {
       type: 'toggle',
       key: 'drawBackground',
       label: 'Draw Background',
-      default: true,
+      default: false,
     },
     {
       type: 'slider',

@@ -23,7 +23,7 @@ export class EmojiEffect implements EffectDefinition<EmojiParams> {
     color: '#ffffff',
     backgroundColor: '#0b1017',
     preserveColors: true,
-    drawBackground: true,
+    drawBackground: false,
     backgroundBlur: 0,
   };
 
@@ -57,7 +57,7 @@ export class EmojiEffect implements EffectDefinition<EmojiParams> {
       type: 'toggle',
       key: 'drawBackground',
       label: 'Draw Background',
-      default: true,
+      default: false,
     },
     {
       type: 'slider',
