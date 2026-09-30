@@ -220,11 +220,84 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     }
   }, [executeRender]);
 
-  /**
-   * Unified Image Ingestion Pipeline
-   * Decodes blob with EXIF-aware imageOrientation: 'from-image' and strict color preservation.
-   * Uploads as SRGB8_ALPHA8 texture into LayerCompositor.
-   */
+/**
+ * Unified Image Ingestion Pipeline
+ * Decodes blob with EXIF-aware imageOrientation: 'from-image' and strict color preservation.
+ * Rasterizes vector SVGs at high-DPI resolution (up to 2048px or canvas max dimension).
+ * Uploads as SRGB8_ALPHA8 texture into LayerCompositor.
+ */
+async function loadBitmapFromBlob(
+  blob: Blob,
+  targetMaxDim: number = 2048
+): Promise<ImageBitmap> {
+  const isSvg =
+    blob.type === 'image/svg+xml' ||
+    (blob instanceof File && blob.name.toLowerCase().endsWith('.svg'));
+  if (isSvg && typeof window !== 'undefined') {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('Failed to load SVG into Image element'));
+        img.src = url;
+      });
+
+      const naturalW = img.naturalWidth || 300;
+      const naturalH = img.naturalHeight || 150;
+      const aspect = naturalW / naturalH;
+
+      let rasterW = naturalW;
+      let rasterH = naturalH;
+      // High-DPI rasterization: if natural SVG dimensions are smaller than targetMaxDim,
+      // scale up vector rendering so icon-sized SVGs render razor-sharp rather than blurry
+      const maxDim = Math.max(targetMaxDim, 2048);
+      if (Math.max(rasterW, rasterH) < maxDim) {
+        if (naturalW >= naturalH) {
+          rasterW = maxDim;
+          rasterH = Math.max(1, Math.round(maxDim / aspect));
+        } else {
+          rasterH = maxDim;
+          rasterW = Math.max(1, Math.round(maxDim * aspect));
+        }
+      }
+
+      let canvas: OffscreenCanvas | HTMLCanvasElement;
+      let ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
+      if (typeof OffscreenCanvas !== 'undefined') {
+        canvas = new OffscreenCanvas(rasterW, rasterH);
+        ctx = canvas.getContext('2d');
+      } else {
+        canvas = document.createElement('canvas');
+        canvas.width = rasterW;
+        canvas.height = rasterH;
+        ctx = canvas.getContext('2d');
+      }
+
+      if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, rasterW, rasterH);
+        return await createImageBitmap(canvas, {
+          imageOrientation: 'from-image',
+          colorSpaceConversion: 'none',
+          premultiplyAlpha: 'none',
+        });
+      }
+    } catch (e) {
+      console.warn('SVG high-DPI vector rasterization fallback:', e);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  return await createImageBitmap(blob, {
+    imageOrientation: 'from-image',
+    colorSpaceConversion: 'none',
+    premultiplyAlpha: 'none',
+  });
+}
+
   const decodeAndUploadBlob = useCallback(
     async (blob: Blob) => {
       const gl = glRef.current;
@@ -234,12 +307,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       const maxTexSize = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096;
 
       try {
-        // EXIF-aware orientation decoding with no color alterations
-        let bitmap = await createImageBitmap(blob, {
-          imageOrientation: 'from-image',
-          colorSpaceConversion: 'none',
-          premultiplyAlpha: 'none',
-        });
+        // EXIF-aware orientation decoding with no color alterations (high-DPI vector for SVG)
+        let bitmap = await loadBitmapFromBlob(blob, maxTexSize);
 
         // Downscale check against GPU limits
         if (bitmap.width > maxTexSize || bitmap.height > maxTexSize) {
@@ -421,14 +490,11 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       if (!gl || gl.isContextLost()) return;
 
       try {
-        const bitmap = await createImageBitmap(file, {
-          imageOrientation: 'from-image',
-          colorSpaceConversion: 'none',
-          premultiplyAlpha: 'none',
-        });
-
         const targetW = imageDimensions?.width || 1920;
         const targetH = imageDimensions?.height || 1080;
+        const maxDim = Math.max(targetW, targetH, 2048);
+
+        const bitmap = await loadBitmapFromBlob(file, maxDim);
 
         let initScale = 1.0;
         if (bitmap.width > targetW || bitmap.height > targetH) {

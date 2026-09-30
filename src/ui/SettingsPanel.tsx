@@ -991,6 +991,8 @@ export const SettingsPanel: React.FC = () => {
                         step="1"
                         value={Math.round((activeLayer.mask.density ?? 1.0) * 100)}
                         className="settings-slider"
+                        onPointerDown={() => layerStore.beginTransaction()}
+                        onPointerUp={() => layerStore.commit()}
                         onChange={(e) =>
                           layerStore.setLayerMaskDensity(activeLayer.id, parseFloat(e.target.value) / 100)
                         }
@@ -1012,6 +1014,8 @@ export const SettingsPanel: React.FC = () => {
                         step="0.5"
                         value={activeLayer.mask.feather ?? 0}
                         className="settings-slider"
+                        onPointerDown={() => layerStore.beginTransaction()}
+                        onPointerUp={() => layerStore.commit()}
                         onChange={(e) =>
                           layerStore.setLayerMaskFeather(activeLayer.id, parseFloat(e.target.value))
                         }

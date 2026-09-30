@@ -77,6 +77,14 @@ export class LayerStore {
     return this.history.canRedo;
   }
 
+  get pastLength(): number {
+    return this.history.pastLength;
+  }
+
+  get futureLength(): number {
+    return this.history.futureLength;
+  }
+
   /**
    * Subscribes a React component to state updates.
    */
