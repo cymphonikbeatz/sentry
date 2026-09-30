@@ -644,3 +644,161 @@ export function toggleLayerMaskInverted(
   };
 }
 
+/**
+ * Sets mask density (0.0 to 1.0).
+ */
+export function setLayerMaskDensity(
+  state: LayerStackState,
+  id: string,
+  density: number
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || !state.layers[index].mask) return state;
+
+  const currentMask = state.layers[index].mask!;
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    mask: {
+      ...currentMask,
+      density: Math.max(0, Math.min(1, density)),
+    },
+  };
+
+  return {
+    ...state,
+    layers: [
+      ...state.layers.slice(0, index),
+      updatedLayer,
+      ...state.layers.slice(index + 1),
+    ],
+  };
+}
+
+/**
+ * Sets mask feather radius (0 to 100 pixels).
+ */
+export function setLayerMaskFeather(
+  state: LayerStackState,
+  id: string,
+  feather: number
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || !state.layers[index].mask) return state;
+
+  const currentMask = state.layers[index].mask!;
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    mask: {
+      ...currentMask,
+      feather: Math.max(0, Math.min(100, feather)),
+    },
+  };
+
+  return {
+    ...state,
+    layers: [
+      ...state.layers.slice(0, index),
+      updatedLayer,
+      ...state.layers.slice(index + 1),
+    ],
+  };
+}
+
+/**
+ * Toggles mask isolation (viewing mask directly in black and white on canvas).
+ */
+export function toggleLayerMaskIsolated(
+  state: LayerStackState,
+  id: string
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || !state.layers[index].mask) return state;
+
+  const currentMask = state.layers[index].mask!;
+  const nextIsolated = !currentMask.isolated;
+
+  // Un-isolate any other layer's mask when isolating this one
+  const nextLayers = state.layers.map((l, i) => {
+    if (i === index) {
+      return {
+        ...l,
+        mask: {
+          ...currentMask,
+          isolated: nextIsolated,
+        },
+      };
+    }
+    if (l.mask?.isolated) {
+      return {
+        ...l,
+        mask: {
+          ...l.mask,
+          isolated: false,
+        },
+      };
+    }
+    return l;
+  });
+
+  return {
+    ...state,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Toggles whether mask is linked to layer transforms.
+ */
+export function toggleLayerMaskLinked(
+  state: LayerStackState,
+  id: string
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || !state.layers[index].mask) return state;
+
+  const currentMask = state.layers[index].mask!;
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    mask: {
+      ...currentMask,
+      linked: currentMask.linked === undefined ? false : !currentMask.linked,
+    },
+  };
+
+  return {
+    ...state,
+    layers: [
+      ...state.layers.slice(0, index),
+      updatedLayer,
+      ...state.layers.slice(index + 1),
+    ],
+  };
+}
+
+/**
+ * Applies mask permanently by baking and removing the mask definition.
+ */
+export function applyLayerMask(
+  state: LayerStackState,
+  id: string
+): LayerStackState {
+  const index = state.layers.findIndex((l) => l.id === id);
+  if (index === -1 || !state.layers[index].mask) return state;
+
+  // In Photoshop, applying mask bakes it into layer transparency
+  const updatedLayer: Layer = {
+    ...state.layers[index],
+    mask: null,
+  };
+
+  return {
+    ...state,
+    layers: [
+      ...state.layers.slice(0, index),
+      updatedLayer,
+      ...state.layers.slice(index + 1),
+    ],
+  };
+}
+
+

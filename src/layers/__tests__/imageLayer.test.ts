@@ -108,5 +108,34 @@ describe('Image Layer Operations (Task 3)', () => {
     expect(state.layers[1].id).toBe(layer2.id);
     expect((state.layers[1].params as any).imageAssetId).toBe('asset-b');
   });
+
+  it('supports Photoshop-grade Transform parameters: scaleX, scaleY, flipH, flipV, maintainAspectRatio', () => {
+    let state = createInitialStack();
+    const layer = createImageLayer('Free Transform Test');
+    state = addLayer(state, layer);
+
+    state = updateParams(state, layer.id, {
+      kind: 'image_layer',
+      scale: 1.0,
+      scaleX: 1.25,
+      scaleY: 0.75,
+      offsetX: 0.05,
+      offsetY: -0.1,
+      rotation: 30,
+      flipH: true,
+      flipV: false,
+      maintainAspectRatio: false,
+      fit: 'none',
+    });
+
+    const updated = state.layers[1].params as any;
+    expect(updated.scaleX).toBe(1.25);
+    expect(updated.scaleY).toBe(0.75);
+    expect(updated.flipH).toBe(true);
+    expect(updated.flipV).toBe(false);
+    expect(updated.maintainAspectRatio).toBe(false);
+    expect(updated.fit).toBe('none');
+  });
 });
+
 

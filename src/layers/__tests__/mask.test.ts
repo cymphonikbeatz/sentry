@@ -141,4 +141,34 @@ describe('Layer Masking Engine & Ops (Phase 4 Task 1)', () => {
     const redoneMask = layerStore.getState().layers[1].mask!;
     expect(redoneMask.data[20 * 100 + 20]).toBe(0);
   });
+
+  it('supports Photoshop Layer Mask properties: density, feather, isolate, link, and apply', () => {
+    layerStore.addEffectLayer('solid_color');
+    const layer = layerStore.getState().layers[1];
+    const mask = createEmptyMask(50, 50, 255);
+    layerStore.setLayerMask(layer.id, mask);
+
+    // Density (0..1)
+    layerStore.setLayerMaskDensity(layer.id, 0.65);
+    expect(layerStore.getState().layers[1].mask?.density).toBe(0.65);
+
+    // Feather (0..100px)
+    layerStore.setLayerMaskFeather(layer.id, 8.5);
+    expect(layerStore.getState().layers[1].mask?.feather).toBe(8.5);
+
+    // Isolate (view mask directly on canvas in grayscale)
+    layerStore.toggleLayerMaskIsolated(layer.id);
+    expect(layerStore.getState().layers[1].mask?.isolated).toBe(true);
+    layerStore.toggleLayerMaskIsolated(layer.id);
+    expect(layerStore.getState().layers[1].mask?.isolated).toBe(false);
+
+    // Link (transforms with layer)
+    layerStore.toggleLayerMaskLinked(layer.id);
+    expect(layerStore.getState().layers[1].mask?.linked).toBe(false);
+
+    // Apply (permanently bakes and removes mask from layer)
+    layerStore.applyLayerMask(layer.id);
+    expect(layerStore.getState().layers[1].mask).toBeNull();
+  });
 });
+

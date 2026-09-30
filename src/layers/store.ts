@@ -42,6 +42,11 @@ import {
   removeLayerMask,
   toggleLayerMaskEnabled,
   toggleLayerMaskInverted,
+  setLayerMaskDensity,
+  setLayerMaskFeather,
+  toggleLayerMaskIsolated,
+  toggleLayerMaskLinked,
+  applyLayerMask,
 } from './ops';
 import { LayerHistoryManager } from './history';
 import { getEffect } from '../effects/registry';
@@ -150,24 +155,56 @@ export class LayerStore {
   /**
    * Adds a secondary Image Layer (default blend Screen, opacity 0.55).
    */
-  addImageLayer(name?: string, imageAssetId?: string): Layer {
+  addImageLayer(
+    optionsOrName?:
+      | string
+      | {
+          name?: string;
+          imageAssetId?: string;
+          scale?: number;
+          scaleX?: number;
+          scaleY?: number;
+          maintainAspectRatio?: boolean;
+          fit?: 'none' | 'contain' | 'cover';
+          blendMode?: BlendMode;
+          opacity?: number;
+        },
+    imageAssetId?: string
+  ): Layer {
     const count = this.history.current.layers.filter((l) => l.type === 'image_layer').length + 1;
+    const isOpts = typeof optionsOrName === 'object' && optionsOrName !== null;
+    const opts = isOpts ? optionsOrName : undefined;
+    const name = opts ? opts.name : typeof optionsOrName === 'string' ? optionsOrName : undefined;
+    const assetId = opts ? opts.imageAssetId : imageAssetId;
+    const scale = typeof opts?.scale === 'number' ? opts.scale : 1.0;
+    const scaleX = typeof opts?.scaleX === 'number' ? opts.scaleX : 1.0;
+    const scaleY = typeof opts?.scaleY === 'number' ? opts.scaleY : 1.0;
+    const maintainAspectRatio = opts?.maintainAspectRatio ?? true;
+    const fit = opts?.fit ?? 'none';
+    const blendMode = opts?.blendMode ?? 'Screen';
+    const opacity = opts?.opacity ?? 0.55;
+
     const newLayer: Layer = {
       id: generateId(),
       type: 'image_layer',
       effectId: 'image_layer',
       name: name || `Image Layer ${count}`,
       visible: true,
-      opacity: 0.55,
-      blendMode: 'Screen',
+      opacity,
+      blendMode,
       params: {
         kind: 'image_layer',
-        imageAssetId,
-        scale: 1.0,
+        imageAssetId: assetId,
+        scale,
+        scaleX,
+        scaleY,
         offsetX: 0.0,
         offsetY: 0.0,
         rotation: 0,
-        fit: 'cover',
+        fit,
+        flipH: false,
+        flipV: false,
+        maintainAspectRatio,
       },
       seed: 0,
       mask: null,
@@ -376,6 +413,49 @@ export class LayerStore {
   toggleLayerMaskInverted(id: string): void {
     const next = toggleLayerMaskInverted(this.history.current, id);
     if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  setLayerMaskDensity(id: string, density: number): void {
+    const next = setLayerMaskDensity(this.history.current, id, density);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  setLayerMaskFeather(id: string, feather: number): void {
+    const next = setLayerMaskFeather(this.history.current, id, feather);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  toggleLayerMaskIsolated(id: string): void {
+    const next = toggleLayerMaskIsolated(this.history.current, id);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(true);
+    }
+  }
+
+  toggleLayerMaskLinked(id: string): void {
+    const next = toggleLayerMaskLinked(this.history.current, id);
+    if (next !== this.history.current) {
+      this.history.push(next);
+      this.notify(false);
+    }
+  }
+
+  applyLayerMask(id: string): void {
+    const next = applyLayerMask(this.history.current, id);
+    if (next !== this.history.current) {
+      if (this.editingMaskLayerId === id) {
+        this.editingMaskLayerId = null;
+      }
       this.history.push(next);
       this.notify(true);
     }

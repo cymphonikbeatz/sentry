@@ -552,17 +552,26 @@ export const LayersPanel: React.FC = () => {
                       <div
                         className={`mask-thumb-box ${isSelected && editingMaskLayerId === layer.id ? 'active-target' : ''} ${
                           !layer.mask.enabled ? 'disabled' : ''
-                        }`}
+                        } ${layer.mask.isolated ? 'isolated' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          layerStore.selectLayer(layer.id, 'single');
-                          layerStore.setEditingMaskLayerId(layer.id);
+                          if (e.shiftKey) {
+                            // Shift-click: Disable / Enable mask (Photoshop parity)
+                            layerStore.toggleLayerMaskEnabled(layer.id);
+                          } else if (e.altKey) {
+                            // Alt/Option-click: Isolate mask in grayscale view (Photoshop parity)
+                            layerStore.toggleLayerMaskIsolated(layer.id);
+                          } else {
+                            layerStore.selectLayer(layer.id, 'single');
+                            layerStore.setEditingMaskLayerId(layer.id);
+                          }
                         }}
-                        title={`Layer mask (${layer.mask.enabled ? (layer.mask.inverted ? 'inverted' : 'normal') : 'disabled'}). Click to paint mask.`}
+                        title={`Layer mask (${!layer.mask.enabled ? 'disabled' : layer.mask.isolated ? 'isolated grayscale' : 'active'}). Shift+click to disable. Alt+click to isolate.`}
                         data-testid={`mask-thumb-${layer.id}`}
                       >
                         <MaskThumbnail mask={layer.mask} />
                         {!layer.mask.enabled && <div className="mask-disabled-strike" />}
+                        {layer.mask.isolated && <div className="mask-isolated-badge">ISO</div>}
                       </div>
 
                       <button

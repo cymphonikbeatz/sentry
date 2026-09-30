@@ -15,6 +15,7 @@ import { textSubsystem } from '../effects/text/textSubsystem';
 import { imageToScreenCoords, screenToImageCoords, calculateAspectFit } from '../layers/coordinates';
 import { paintStrokeSegment } from '../layers/mask';
 import { LineHandleDragController } from './lineHandleDrag';
+import { TransformOverlay } from './TransformOverlay';
 import { HALATION_PRESETS } from '../presets';
 import {
   Image as ImageIcon,
@@ -78,6 +79,10 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
   const dragControllerRef = useRef<LineHandleDragController>(new LineHandleDragController());
   const stack = useLayerStore();
+
+  // Transform Layer & Drag Over State
+  const [isTransformActive, setIsTransformActive] = useState<boolean>(true);
+  const [isDragOver, setIsDragOver] = useState<boolean>(false);
 
   // Canvas Zoom & Pan State (Priority 2 Item 10 & Phase 4 Item 3)
   const [zoom, setZoom] = useState<number>(1.0);
@@ -410,17 +415,77 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     }, 'image/png');
   }, [decodeAndUploadBlob]);
 
+  const addImageFileAsLayer = useCallback(
+    async (file: File) => {
+      const gl = glRef.current;
+      if (!gl || gl.isContextLost()) return;
+
+      try {
+        const bitmap = await createImageBitmap(file, {
+          imageOrientation: 'from-image',
+          colorSpaceConversion: 'none',
+          premultiplyAlpha: 'none',
+        });
+
+        const targetW = imageDimensions?.width || 1920;
+        const targetH = imageDimensions?.height || 1080;
+
+        let initScale = 1.0;
+        if (bitmap.width > targetW || bitmap.height > targetH) {
+          initScale = parseFloat(Math.min(targetW / bitmap.width, targetH / bitmap.height).toFixed(3));
+        }
+
+        const tex = createTextureFromSource(gl, bitmap, {
+          internalFormat: gl.SRGB8_ALPHA8,
+          generateMipmaps: true,
+          filter: 'linear',
+        });
+
+        const layerName = file.name.replace(/\.[^/.]+$/, '');
+        const newLayer = layerStore.addImageLayer({
+          name: layerName,
+          imageAssetId: file.name,
+          scale: initScale,
+          fit: 'none',
+          maintainAspectRatio: true,
+        });
+
+        compositor.setImageLayerTexture(newLayer.id, tex.texture, bitmap.width, bitmap.height, file);
+        layerStore.selectLayer(newLayer.id, 'single');
+        setIsTransformActive(true);
+
+        bitmap.close();
+        markDirty();
+      } catch (err) {
+        console.error('Failed to add image layer from dropped file:', err);
+      }
+    },
+    [imageDimensions, markDirty]
+  );
+
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
   };
 
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
     if (file && file.type.startsWith('image/')) {
-      await decodeAndUploadBlob(file);
+      if (!hasImage) {
+        await decodeAndUploadBlob(file);
+      } else {
+        await addImageFileAsLayer(file);
+      }
     }
   };
 
@@ -739,6 +804,64 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       if (isInputActive) return;
 
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
+
+      // Transform Layer Shortcut: Cmd/Ctrl + T
+      if (isCmdOrCtrl && (e.key === 't' || e.key === 'T')) {
+        const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
+        if (curActive?.type === 'image_layer') {
+          e.preventDefault();
+          setIsTransformActive((prev) => !prev);
+          return;
+        }
+      }
+
+      // Mask Invert Shortcut: Cmd/Ctrl + I
+      if (isCmdOrCtrl && (e.key === 'i' || e.key === 'I')) {
+        const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
+        if (curActive?.mask) {
+          e.preventDefault();
+          layerStore.toggleLayerMaskInverted(curActive.id);
+          return;
+        }
+      }
+
+      // Photoshop Mask Painting Shortcuts (X to swap, [ ] for size/hardness)
+      if (isEditingMask) {
+        if (e.key === 'x' || e.key === 'X') {
+          e.preventDefault();
+          layerStore.setBrushSettings({
+            mode: maskBrushSettings.mode === 'hide' ? 'reveal' : 'hide',
+          });
+          return;
+        }
+        if (e.key === '[') {
+          e.preventDefault();
+          if (e.shiftKey) {
+            layerStore.setBrushSettings({
+              hardness: Math.max(0, parseFloat((maskBrushSettings.hardness - 0.1).toFixed(2))),
+            });
+          } else {
+            layerStore.setBrushSettings({
+              size: Math.max(5, maskBrushSettings.size - 10),
+            });
+          }
+          return;
+        }
+        if (e.key === ']') {
+          e.preventDefault();
+          if (e.shiftKey) {
+            layerStore.setBrushSettings({
+              hardness: Math.min(1.0, parseFloat((maskBrushSettings.hardness + 0.1).toFixed(2))),
+            });
+          } else {
+            layerStore.setBrushSettings({
+              size: Math.min(500, maskBrushSettings.size + 10),
+            });
+          }
+          return;
+        }
+      }
+
       if (!isCmdOrCtrl) return;
 
       // Cmd/Ctrl + 1..9: Toggle visibility of layers by position (Task 0c)
@@ -1005,6 +1128,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       ref={containerRef}
       className="canvas-area"
       onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handleContainerPointerMove}
@@ -1129,6 +1253,95 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             </g>
           )}
         </svg>
+      )}
+
+      {/* Interactive Transform Overlay for Image Layers */}
+      {hasImage &&
+        activeLayer?.type === 'image_layer' &&
+        isTransformActive &&
+        !isEditingMask &&
+        imageDimensions &&
+        containerDimensions.width > 0 && (
+          <TransformOverlay
+            layer={activeLayer}
+            bounds={{
+              containerWidth: containerDimensions.width,
+              containerHeight: containerDimensions.height,
+              imageWidth: imageDimensions.width,
+              imageHeight: imageDimensions.height,
+              zoom: effectiveZoom,
+              panX: pan.x,
+              panY: pan.y,
+            }}
+            canvasWidth={imageDimensions.width}
+            canvasHeight={imageDimensions.height}
+            onCommit={() => setIsTransformActive(false)}
+            onCancel={() => setIsTransformActive(false)}
+          />
+        )}
+
+      {/* Mask Isolation Notice Banner */}
+      {activeLayer?.mask?.isolated && (
+        <div
+          className="mask-isolate-banner"
+          style={{
+            position: 'absolute',
+            top: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            background: 'rgba(15, 23, 42, 0.95)',
+            border: '1px solid var(--accent, #38bdf8)',
+            borderRadius: '20px',
+            padding: '6px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            fontSize: '12px',
+            color: '#f8fafc',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5)',
+            zIndex: 30,
+          }}
+        >
+          <span>
+            Viewing <b>Layer Mask (Grayscale Isolation)</b> — Alt/Option-click thumbnail to exit
+          </span>
+          <button
+            type="button"
+            className="secondary-btn"
+            style={{ padding: '2px 8px', fontSize: '11px', height: '22px' }}
+            onClick={() => layerStore.toggleLayerMaskIsolated(activeLayer.id)}
+          >
+            Exit Mask View
+          </button>
+        </div>
+      )}
+
+      {/* Drag & Drop Visual Target Overlay */}
+      {isDragOver && (
+        <div
+          className="canvas-dropzone-active-overlay"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(56, 189, 248, 0.12)',
+            border: '2px dashed var(--accent, #38bdf8)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '12px',
+            zIndex: 40,
+            pointerEvents: 'none',
+          }}
+        >
+          <UploadCloud size={48} style={{ color: 'var(--accent, #38bdf8)' }} />
+          <div style={{ fontSize: '16px', fontWeight: 600, color: '#f8fafc' }}>
+            {hasImage ? 'Drop Image to Add as Layer' : 'Drop Image to Open'}
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--text-secondary, #94a3b8)' }}>
+            Intrinsic aspect ratio will be preserved without distortion
+          </div>
+        </div>
       )}
 
       {/* Non-blocking GPU context lost notification */}

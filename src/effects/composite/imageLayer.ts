@@ -27,48 +27,47 @@ in vec2 v_texCoord;
 uniform sampler2D u_image;
 uniform bool u_hasImage;
 
-uniform float u_scale;
-uniform vec2 u_offset;
-uniform float u_rotation; // radians
-uniform float u_imageAspect;  // imageWidth / imageHeight
-uniform float u_targetAspect; // targetWidth / targetHeight
+uniform vec2 u_targetSize; // Target canvas dimensions (pixels)
+uniform vec2 u_imageSize;  // Source image dimensions (pixels)
+uniform vec2 u_offset;     // Position offset normalized to canvas
+uniform vec2 u_scale;      // Scale vector (scale * scaleX, scale * scaleY)
+uniform float u_fitScale;  // Fit scale factor
+uniform float u_rotation;  // Rotation in radians
+uniform bool u_flipH;      // Horizontal flip
+uniform bool u_flipV;      // Vertical flip
 
 out vec4 fragColor;
 
 void main() {
-  if (!u_hasImage) {
+  if (!u_hasImage || u_imageSize.x <= 0.0 || u_imageSize.y <= 0.0) {
     fragColor = vec4(0.0);
     return;
   }
 
-  // Center coordinate around (0.5, 0.5)
-  vec2 p = v_texCoord - vec2(0.5, 0.5);
+  // Target pixel coordinate relative to canvas center
+  vec2 targetPx = (v_texCoord - vec2(0.5, 0.5)) * u_targetSize;
 
-  // Apply position offset (fractions of viewport)
-  p -= u_offset;
+  // Apply position offset (normalized to canvas extents)
+  targetPx -= u_offset * u_targetSize;
 
-  // Aspect ratio adjustment for cover fit
-  float coverScale = 1.0;
-  vec2 aspectCorrected = p;
-
-  if (u_targetAspect > u_imageAspect) {
-    // Target is wider: match width, overflow height
-    aspectCorrected.y *= (u_targetAspect / u_imageAspect);
-  } else {
-    // Target is taller: match height, overflow width
-    aspectCorrected.x *= (u_imageAspect / u_targetAspect);
-  }
-
-  // Apply inverse rotation
+  // Apply inverse 2D rotation in isotropic Euclidean pixel space (zero shear / distortion)
   float c = cos(-u_rotation);
   float s = sin(-u_rotation);
-  vec2 rot = vec2(aspectCorrected.x * c - aspectCorrected.y * s,
-                  aspectCorrected.x * s + aspectCorrected.y * c);
+  vec2 rotPx = vec2(targetPx.x * c - targetPx.y * s,
+                    targetPx.x * s + targetPx.y * c);
 
-  // Apply user scale
-  vec2 uv = (rot / max(0.01, u_scale)) + vec2(0.5, 0.5);
+  // Apply horizontal and vertical flipping
+  if (u_flipH) rotPx.x = -rotPx.x;
+  if (u_flipV) rotPx.y = -rotPx.y;
 
-  // Transparent outside bounds (no edge clamp)
+  // Total scale = user scale * fitScale
+  vec2 totalScale = max(vec2(0.0001), abs(u_scale * u_fitScale));
+  vec2 imgPx = rotPx / totalScale;
+
+  // Convert image pixel coordinate to [0, 1] texture UV
+  vec2 uv = (imgPx / u_imageSize) + vec2(0.5, 0.5);
+
+  // Transparent outside bounds (strict bounding box, no edge-clamp smear)
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
     fragColor = vec4(0.0);
     return;
@@ -88,10 +87,15 @@ export class ImageLayerEffect implements EffectDefinition<ImageLayerParams> {
   readonly defaultParams: ImageLayerParams = {
     kind: 'image_layer',
     scale: 1.0,
+    scaleX: 1.0,
+    scaleY: 1.0,
     offsetX: 0.0,
     offsetY: 0.0,
     rotation: 0.0,
-    fit: 'cover',
+    fit: 'none',
+    flipH: false,
+    flipV: false,
+    maintainAspectRatio: true,
   };
 
   readonly paramSchema: readonly ParamSchemaItem[] = [
@@ -104,8 +108,8 @@ export class ImageLayerEffect implements EffectDefinition<ImageLayerParams> {
       type: 'slider',
       key: 'scale',
       label: 'Scale',
-      min: 0.5,
-      max: 2.5,
+      min: 0.05,
+      max: 5.0,
       step: 0.01,
       default: 1.0,
     },
@@ -113,51 +117,86 @@ export class ImageLayerEffect implements EffectDefinition<ImageLayerParams> {
       type: 'slider',
       key: 'offsetX',
       label: 'Position X',
-      min: -0.5,
-      max: 0.5,
-      step: 0.01,
+      min: -1.0,
+      max: 1.0,
+      step: 0.005,
       default: 0.0,
     },
     {
       type: 'slider',
       key: 'offsetY',
       label: 'Position Y',
-      min: -0.5,
-      max: 0.5,
-      step: 0.01,
+      min: -1.0,
+      max: 1.0,
+      step: 0.005,
       default: 0.0,
     },
     {
       type: 'slider',
       key: 'rotation',
       label: 'Rotation',
-      min: 0,
-      max: 360,
+      min: -180,
+      max: 180,
       step: 1,
       default: 0,
       unit: '°',
+    },
+    {
+      type: 'select',
+      key: 'fit',
+      label: 'Fit Mode',
+      options: [
+        { value: 'none', label: 'Original (1:1 Pixels)' },
+        { value: 'contain', label: 'Contain (Fit Canvas)' },
+        { value: 'cover', label: 'Cover (Fill Canvas)' },
+      ],
+      default: 'none',
+    },
+    {
+      type: 'toggle',
+      key: 'flipH',
+      label: 'Flip Horizontal',
+      default: false,
+    },
+    {
+      type: 'toggle',
+      key: 'flipV',
+      label: 'Flip Vertical',
+      default: false,
+    },
+    {
+      type: 'toggle',
+      key: 'maintainAspectRatio',
+      label: 'Lock Aspect Ratio',
+      default: true,
     },
   ];
 
   private program: WebGLProgram | null = null;
   private uImageLoc: WebGLUniformLocation | null = null;
   private uHasImageLoc: WebGLUniformLocation | null = null;
-  private uScaleLoc: WebGLUniformLocation | null = null;
+  private uTargetSizeLoc: WebGLUniformLocation | null = null;
+  private uImageSizeLoc: WebGLUniformLocation | null = null;
   private uOffsetLoc: WebGLUniformLocation | null = null;
+  private uScaleLoc: WebGLUniformLocation | null = null;
+  private uFitScaleLoc: WebGLUniformLocation | null = null;
   private uRotationLoc: WebGLUniformLocation | null = null;
-  private uImageAspectLoc: WebGLUniformLocation | null = null;
-  private uTargetAspectLoc: WebGLUniformLocation | null = null;
+  private uFlipHLoc: WebGLUniformLocation | null = null;
+  private uFlipVLoc: WebGLUniformLocation | null = null;
 
   init(gl: WebGL2RenderingContext): void {
     if (this.program) return;
     this.program = createProgram(gl, IMAGE_LAYER_VS, IMAGE_LAYER_FS);
     this.uImageLoc = gl.getUniformLocation(this.program, 'u_image');
     this.uHasImageLoc = gl.getUniformLocation(this.program, 'u_hasImage');
-    this.uScaleLoc = gl.getUniformLocation(this.program, 'u_scale');
+    this.uTargetSizeLoc = gl.getUniformLocation(this.program, 'u_targetSize');
+    this.uImageSizeLoc = gl.getUniformLocation(this.program, 'u_imageSize');
     this.uOffsetLoc = gl.getUniformLocation(this.program, 'u_offset');
+    this.uScaleLoc = gl.getUniformLocation(this.program, 'u_scale');
+    this.uFitScaleLoc = gl.getUniformLocation(this.program, 'u_fitScale');
     this.uRotationLoc = gl.getUniformLocation(this.program, 'u_rotation');
-    this.uImageAspectLoc = gl.getUniformLocation(this.program, 'u_imageAspect');
-    this.uTargetAspectLoc = gl.getUniformLocation(this.program, 'u_targetAspect');
+    this.uFlipHLoc = gl.getUniformLocation(this.program, 'u_flipH');
+    this.uFlipVLoc = gl.getUniformLocation(this.program, 'u_flipV');
   }
 
   render(context: EffectRenderContext, params: ImageLayerParams): void {
@@ -169,25 +208,43 @@ export class ImageLayerEffect implements EffectDefinition<ImageLayerParams> {
     gl.viewport(0, 0, width, height);
     gl.useProgram(this.program);
 
-    const hasImage = !!layerTexture;
+    const hasImage = !!layerTexture && layerTexture.width > 0 && layerTexture.height > 0;
     if (this.uHasImageLoc) gl.uniform1i(this.uHasImageLoc, hasImage ? 1 : 0);
 
+    let fitScale = 1.0;
     if (hasImage && layerTexture) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, layerTexture.texture);
       if (this.uImageLoc) gl.uniform1i(this.uImageLoc, 0);
 
-      const imgAspect = layerTexture.width / Math.max(1, layerTexture.height);
-      const tgtAspect = width / Math.max(1, height);
+      const imgW = layerTexture.width;
+      const imgH = layerTexture.height;
+      if (this.uTargetSizeLoc) gl.uniform2f(this.uTargetSizeLoc, width, height);
+      if (this.uImageSizeLoc) gl.uniform2f(this.uImageSizeLoc, imgW, imgH);
 
-      if (this.uImageAspectLoc) gl.uniform1f(this.uImageAspectLoc, imgAspect);
-      if (this.uTargetAspectLoc) gl.uniform1f(this.uTargetAspectLoc, tgtAspect);
+      const fitMode = params.fit || 'none';
+      if (fitMode === 'cover') {
+        fitScale = Math.max(width / imgW, height / imgH);
+      } else if (fitMode === 'contain') {
+        fitScale = Math.min(width / imgW, height / imgH);
+      } else {
+        fitScale = 1.0;
+      }
+    } else {
+      if (this.uTargetSizeLoc) gl.uniform2f(this.uTargetSizeLoc, width, height);
+      if (this.uImageSizeLoc) gl.uniform2f(this.uImageSizeLoc, 1, 1);
     }
 
-    if (this.uScaleLoc) gl.uniform1f(this.uScaleLoc, params.scale || 1.0);
+    if (this.uFitScaleLoc) gl.uniform1f(this.uFitScaleLoc, fitScale);
+    const baseScale = params.scale ?? 1.0;
+    const sx = baseScale * (params.scaleX ?? 1.0);
+    const sy = baseScale * (params.scaleY ?? 1.0);
+    if (this.uScaleLoc) gl.uniform2f(this.uScaleLoc, sx, sy);
     if (this.uOffsetLoc) gl.uniform2f(this.uOffsetLoc, params.offsetX || 0.0, params.offsetY || 0.0);
     const rad = ((params.rotation || 0) * Math.PI) / 180.0;
     if (this.uRotationLoc) gl.uniform1f(this.uRotationLoc, rad);
+    if (this.uFlipHLoc) gl.uniform1i(this.uFlipHLoc, params.flipH ? 1 : 0);
+    if (this.uFlipVLoc) gl.uniform1i(this.uFlipVLoc, params.flipV ? 1 : 0);
 
     drawFullscreenQuad(gl, quad);
   }

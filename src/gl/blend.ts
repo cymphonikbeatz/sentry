@@ -30,6 +30,7 @@ uniform sampler2D u_source;   // Active layer output (linear light)
 uniform sampler2D u_mask;     // Optional layer mask (R8 single-channel)
 uniform bool u_hasMask;
 uniform bool u_maskInverted;
+uniform float u_maskDensity;  // 0.0 .. 1.0 (default 1.0)
 uniform float u_opacity;     // 0.0 .. 1.0
 uniform int u_blendMode;     // 0: Normal, 1: Multiply, 2: Screen, 3: Overlay, 4: Lighten, 5: Soft Light
 uniform int u_blendSpace;    // 0: Perceptual (sRGB), 1: Linear
@@ -113,9 +114,10 @@ void main() {
   float maskFactor = 1.0;
   if (u_hasMask) {
     float m = texture(u_mask, v_texCoord).r;
-    maskFactor = u_maskInverted ? (1.0 - m) : m;
+    float rawMask = u_maskInverted ? (1.0 - m) : m;
+    maskFactor = mix(1.0, rawMask, clamp(u_maskDensity, 0.0, 1.0));
   }
-  float effectiveOpacity = clamp(u_opacity * maskFactor, 0.0, 1.0);
+  float effectiveOpacity = clamp(u_opacity * maskFactor * S_raw.a, 0.0, 1.0);
 
   if (u_blendSpace == 0) {
     // Perceptual space: convert to sRGB [0, 1], blend, interpolate opacity, convert to linear
@@ -165,6 +167,7 @@ export class BlendRenderer {
   private uMaskLoc: WebGLUniformLocation | null;
   private uHasMaskLoc: WebGLUniformLocation | null;
   private uMaskInvertedLoc: WebGLUniformLocation | null;
+  private uMaskDensityLoc: WebGLUniformLocation | null;
   private uOpacityLoc: WebGLUniformLocation | null;
   private uBlendModeLoc: WebGLUniformLocation | null;
   private uBlendSpaceLoc: WebGLUniformLocation | null;
@@ -177,6 +180,7 @@ export class BlendRenderer {
     this.uMaskLoc = gl.getUniformLocation(this.program, 'u_mask');
     this.uHasMaskLoc = gl.getUniformLocation(this.program, 'u_hasMask');
     this.uMaskInvertedLoc = gl.getUniformLocation(this.program, 'u_maskInverted');
+    this.uMaskDensityLoc = gl.getUniformLocation(this.program, 'u_maskDensity');
     this.uOpacityLoc = gl.getUniformLocation(this.program, 'u_opacity');
     this.uBlendModeLoc = gl.getUniformLocation(this.program, 'u_blendMode');
     this.uBlendSpaceLoc = gl.getUniformLocation(this.program, 'u_blendSpace');
@@ -193,7 +197,8 @@ export class BlendRenderer {
     blendMode: BlendMode,
     blendSpace: BlendSpace,
     maskTexture: WebGLTexture | null = null,
-    maskInverted: boolean = false
+    maskInverted: boolean = false,
+    maskDensity: number = 1.0
   ): void {
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, targetFramebuffer);
@@ -219,9 +224,11 @@ export class BlendRenderer {
       gl.uniform1i(this.uMaskLoc, 2);
       if (this.uHasMaskLoc) gl.uniform1i(this.uHasMaskLoc, 1);
       if (this.uMaskInvertedLoc) gl.uniform1i(this.uMaskInvertedLoc, maskInverted ? 1 : 0);
+      if (this.uMaskDensityLoc) gl.uniform1f(this.uMaskDensityLoc, maskDensity);
     } else {
       if (this.uHasMaskLoc) gl.uniform1i(this.uHasMaskLoc, 0);
       if (this.uMaskInvertedLoc) gl.uniform1i(this.uMaskInvertedLoc, 0);
+      if (this.uMaskDensityLoc) gl.uniform1f(this.uMaskDensityLoc, 1.0);
     }
 
     if (this.uOpacityLoc !== null) {
