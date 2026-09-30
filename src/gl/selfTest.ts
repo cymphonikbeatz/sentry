@@ -597,9 +597,9 @@ export async function runGpuSelfTest(
       }
     );
 
-    const textPixelBuf = new Uint8Array(64 * 64 * 4);
+    const textPixelBuf = new Float32Array(64 * 64 * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, textOutTarget.framebuffer);
-    gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, textPixelBuf);
+    gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.FLOAT, textPixelBuf);
 
     let leftSum = 0;
     let rightSum = 0;
@@ -613,8 +613,8 @@ export async function runGpuSelfTest(
         }
       }
     }
-    leftDensity = leftSum / (32 * 64 * 255);
-    rightDensity = rightSum / (32 * 64 * 255);
+    leftDensity = leftSum / (32 * 64);
+    rightDensity = rightSum / (32 * 64);
 
     // Left density must be ~0 (empty space), right density must be > 0.05 (@ glyph ink)
     shapeDistinct = leftDensity < 0.01 && rightDensity > 0.05;

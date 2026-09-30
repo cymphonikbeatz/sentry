@@ -10,6 +10,8 @@ import { runGpuSelfTest } from '../gl/selfTest';
 import { compositor, CompositorDiagnostics } from '../layers/compositor';
 import { useLayerStore, layerStore, useEditingMaskLayerId, useMaskBrushSettings } from '../layers/store';
 import { LineSegment, isLiveLayer } from '../layers/types';
+import { fontAtlasManager } from '../effects/text/atlas';
+import { textSubsystem } from '../effects/text/textSubsystem';
 import { imageToScreenCoords, screenToImageCoords, calculateAspectFit } from '../layers/coordinates';
 import { paintStrokeSegment } from '../layers/mask';
 import { LineHandleDragController } from './lineHandleDrag';
@@ -483,6 +485,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         decodeAndUploadBlob,
         createTextureFromSource,
         drawFullscreenQuad,
+        fontAtlasManager,
+        textSubsystem,
       };
     }
 
