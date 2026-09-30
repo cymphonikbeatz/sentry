@@ -23,6 +23,7 @@ export function App() {
 
   // File open trigger from TopBar/MenuBar to Canvas
   const [openTrigger, setOpenTrigger] = useState<number>(0);
+  const [openImageLayerTrigger, setOpenImageLayerTrigger] = useState<number>(0);
 
   // Canvas zoom percentage & fit state
   const [zoomPercent, setZoomPercent] = useState<number>(100);
@@ -43,6 +44,10 @@ export function App() {
 
   const handleOpenImage = useCallback(() => {
     setOpenTrigger((c) => c + 1);
+  }, []);
+
+  const handleAddImageLayer = useCallback(() => {
+    setOpenImageLayerTrigger((c) => c + 1);
   }, []);
 
   const handleNewProject = useCallback(() => {
@@ -96,6 +101,7 @@ export function App() {
       {/* Desktop Menu Bar: File, Edit, View (Priority 2 Item 6) */}
       <MenuBar
         onOpenImage={handleOpenImage}
+        onAddImageLayer={handleAddImageLayer}
         onNewProject={handleNewProject}
         onOpenPresetManager={() => setIsPresetManagerOpen(true)}
         onToggleSidebar={() => setShowSidebar((s) => !s)}
@@ -112,6 +118,7 @@ export function App() {
       {/* Top Toolbar */}
       <TopBar
         onOpenImage={handleOpenImage}
+        onAddImageLayer={handleAddImageLayer}
         imageLoaded={imageDimensions !== undefined}
         imageDimensions={imageDimensions}
         getGlContext={getGlContext}
@@ -132,7 +139,10 @@ export function App() {
       <main className="workspace-layout">
         {showSidebar && (
           <div style={{ width: `${sidebarWidth}px`, flexShrink: 0, height: '100%' }}>
-            <Sidebar onOpenPresetManager={() => setIsPresetManagerOpen(true)} />
+            <Sidebar
+              onOpenPresetManager={() => setIsPresetManagerOpen(true)}
+              onAddImageLayer={handleAddImageLayer}
+            />
           </div>
         )}
 
@@ -149,6 +159,7 @@ export function App() {
             onImageDimensionsChange={setImageDimensions}
             onZoomChange={handleZoomChange}
             openFileDialogTrigger={openTrigger}
+            openImageLayerTrigger={openImageLayerTrigger}
           />
         </div>
 
@@ -161,7 +172,7 @@ export function App() {
 
         {showLayers && (
           <div style={{ width: `${layersWidth}px`, flexShrink: 0, height: '100%' }}>
-            <LayersPanel />
+            <LayersPanel onAddImageLayer={handleAddImageLayer} />
           </div>
         )}
 

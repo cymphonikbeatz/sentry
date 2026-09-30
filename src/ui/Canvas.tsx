@@ -32,21 +32,24 @@ export interface CanvasHandle {
   zoomFit: () => void;
   getZoom: () => number;
   isFit: () => boolean;
+  openImageLayerDialog: () => void;
 }
 
 interface CanvasProps {
   onImageDimensionsChange?: (dim: { width: number; height: number } | undefined) => void;
   onZoomChange?: (zoomPercent: number, isFit: boolean) => void;
   openFileDialogTrigger: number;
+  openImageLayerTrigger?: number;
 }
 
 export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
-  { onImageDimensionsChange, onZoomChange, openFileDialogTrigger },
+  { onImageDimensionsChange, onZoomChange, openFileDialogTrigger, openImageLayerTrigger },
   ref
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageLayerFileInputRef = useRef<HTMLInputElement>(null);
 
   // WebGL context and resources
   const glRef = useRef<WebGL2RenderingContext | null>(null);
@@ -124,6 +127,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     applyZoom(1.0, true);
   }, [applyZoom]);
 
+  const handleOpenImageLayerDialogRef = useRef<() => void>(() => {});
+
   // Expose WebGL context & zoom controls via ref
   useImperativeHandle(ref, () => ({
     getGlContext: () => glRef.current,
@@ -133,6 +138,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     getZoom: () => zoomRef.current,
     isFit: () => isFitRef.current,
     getPan: () => panRef.current,
+    openImageLayerDialog: () => handleOpenImageLayerDialogRef.current(),
   }));
 
   // Track file open triggers from topbar
@@ -141,6 +147,12 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       handleOpenDialog();
     }
   }, [openFileDialogTrigger]);
+
+  useEffect(() => {
+    if (openImageLayerTrigger && openImageLayerTrigger > 0) {
+      handleOpenImageLayerDialogRef.current();
+    }
+  }, [openImageLayerTrigger]);
 
   /**
    * On-Demand Render Execution
@@ -529,6 +541,50 @@ async function loadBitmapFromBlob(
     [imageDimensions, markDirty]
   );
 
+  const handleOpenImageLayerDialog = useCallback(async () => {
+    try {
+      const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+      if (isTauri) {
+        const { open } = await import('@tauri-apps/plugin-dialog');
+        const { invoke } = await import('@tauri-apps/api/core');
+
+        const selected = await open({
+          multiple: false,
+          filters: [
+            {
+              name: 'Images',
+              extensions: ['png', 'jpg', 'jpeg', 'webp', 'avif', 'bmp', 'svg'],
+            },
+          ],
+        });
+
+        if (selected) {
+          const filePath =
+            typeof selected === 'string'
+              ? selected
+              : (selected as { path?: string }).path;
+
+          if (filePath) {
+            const bytes = await invoke<number[]>('read_image_bytes', { path: filePath });
+            const fileName = filePath.split(/[/\\]/).pop() || 'image.png';
+            const ext = fileName.split('.').pop()?.toLowerCase() || 'png';
+            const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+            const file = new File([new Uint8Array(bytes)], fileName, { type: mime });
+            await addImageFileAsLayer(file);
+            return;
+          }
+        }
+      } else {
+        imageLayerFileInputRef.current?.click();
+      }
+    } catch (err) {
+      console.warn('Tauri open image layer dialog fallback:', err);
+      imageLayerFileInputRef.current?.click();
+    }
+  }, [addImageFileAsLayer]);
+
+  handleOpenImageLayerDialogRef.current = handleOpenImageLayerDialog;
+
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -546,11 +602,16 @@ async function loadBitmapFromBlob(
     e.stopPropagation();
     setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      if (!hasImage) {
-        await decodeAndUploadBlob(file);
-      } else {
-        await addImageFileAsLayer(file);
+    if (file) {
+      const isImg =
+        (file.type && file.type.startsWith('image/')) ||
+        /\.(png|jpe?g|webp|avif|gif|svg|bmp|tiff?)$/i.test(file.name);
+      if (isImg) {
+        if (!hasImage) {
+          await decodeAndUploadBlob(file);
+        } else {
+          await addImageFileAsLayer(file);
+        }
       }
     }
   };
@@ -584,6 +645,7 @@ async function loadBitmapFromBlob(
     // Initialize Layer Compositor engine
     compositor.initialize(gl);
 
+    let unlistenTauriDragDrop: (() => void) | null = null;
     if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
       (async () => {
         try {
@@ -600,6 +662,38 @@ async function loadBitmapFromBlob(
           });
         } catch (e) {
           console.error('Failed to log Tauri telemetry:', e);
+        }
+
+        try {
+          const { getCurrentWebview } = await import('@tauri-apps/api/webview');
+          const { invoke } = await import('@tauri-apps/api/core');
+          const unlisten = await getCurrentWebview().onDragDropEvent(async (event) => {
+            if (event.payload.type === 'drop') {
+              const paths = event.payload.paths;
+              for (const filePath of paths) {
+                const isImg = /\.(png|jpe?g|webp|avif|gif|svg|bmp|tiff?)$/i.test(filePath);
+                if (isImg) {
+                  try {
+                    const bytes = await invoke<number[]>('read_image_bytes', { path: filePath });
+                    const fileName = filePath.split(/[/\\]/).pop() || 'image.png';
+                    const ext = fileName.split('.').pop()?.toLowerCase() || 'png';
+                    const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+                    const file = new File([new Uint8Array(bytes)], fileName, { type: mime });
+                    if (!hasImageRef.current) {
+                      await decodeAndUploadBlob(file);
+                    } else {
+                      await addImageFileAsLayer(file);
+                    }
+                  } catch (err) {
+                    console.error('Failed to load dropped file from Tauri:', err);
+                  }
+                }
+              }
+            }
+          });
+          unlistenTauriDragDrop = unlisten;
+        } catch (e) {
+          console.warn('Tauri onDragDropEvent listener registration failed:', e);
         }
       })();
     }
@@ -724,6 +818,8 @@ async function loadBitmapFromBlob(
         resizeObserver.disconnect();
       }
 
+      if (unlistenTauriDragDrop) unlistenTauriDragDrop();
+
       if (textureRef.current) {
         textureRef.current.destroy();
         textureRef.current = null;
@@ -750,6 +846,20 @@ async function loadBitmapFromBlob(
   );
   const isPaintingMaskRef = useRef<boolean>(false);
   const lastMaskPointRef = useRef<{ x: number; y: number } | null>(null);
+
+  const isEditingMaskRef = useRef(isEditingMask);
+  isEditingMaskRef.current = isEditingMask;
+  const maskBrushSettingsRef = useRef(maskBrushSettings);
+  maskBrushSettingsRef.current = maskBrushSettings;
+  const hasImageRef = useRef(hasImage);
+  hasImageRef.current = hasImage;
+
+  // Auto-activate transform overlay whenever an image layer is active
+  useEffect(() => {
+    if (activeLayer?.type === 'image_layer') {
+      setIsTransformActive(true);
+    }
+  }, [activeLayer?.id, activeLayer?.type]);
   const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; visible: boolean }>({
     x: 0,
     y: 0,
@@ -871,6 +981,13 @@ async function loadBitmapFromBlob(
 
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
 
+      // Import Image Layer Shortcut: Cmd/Ctrl + Shift + O
+      if (isCmdOrCtrl && e.shiftKey && (e.key === 'o' || e.key === 'O')) {
+        e.preventDefault();
+        handleOpenImageLayerDialogRef.current();
+        return;
+      }
+
       // Transform Layer Shortcut: Cmd/Ctrl + T
       if (isCmdOrCtrl && (e.key === 't' || e.key === 'T')) {
         const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
@@ -892,11 +1009,11 @@ async function loadBitmapFromBlob(
       }
 
       // Photoshop Mask Painting Shortcuts (X to swap, [ ] for size/hardness)
-      if (isEditingMask) {
+      if (isEditingMaskRef.current) {
         if (e.key === 'x' || e.key === 'X') {
           e.preventDefault();
           layerStore.setBrushSettings({
-            mode: maskBrushSettings.mode === 'hide' ? 'reveal' : 'hide',
+            mode: maskBrushSettingsRef.current.mode === 'hide' ? 'reveal' : 'hide',
           });
           return;
         }
@@ -904,11 +1021,11 @@ async function loadBitmapFromBlob(
           e.preventDefault();
           if (e.shiftKey) {
             layerStore.setBrushSettings({
-              hardness: Math.max(0, parseFloat((maskBrushSettings.hardness - 0.1).toFixed(2))),
+              hardness: Math.max(0, parseFloat((maskBrushSettingsRef.current.hardness - 0.1).toFixed(2))),
             });
           } else {
             layerStore.setBrushSettings({
-              size: Math.max(5, maskBrushSettings.size - 10),
+              size: Math.max(5, maskBrushSettingsRef.current.size - 10),
             });
           }
           return;
@@ -917,11 +1034,11 @@ async function loadBitmapFromBlob(
           e.preventDefault();
           if (e.shiftKey) {
             layerStore.setBrushSettings({
-              hardness: Math.min(1.0, parseFloat((maskBrushSettings.hardness + 0.1).toFixed(2))),
+              hardness: Math.min(1.0, parseFloat((maskBrushSettingsRef.current.hardness + 0.1).toFixed(2))),
             });
           } else {
             layerStore.setBrushSettings({
-              size: Math.min(500, maskBrushSettings.size + 10),
+              size: Math.min(500, maskBrushSettingsRef.current.size + 10),
             });
           }
           return;
@@ -1094,7 +1211,7 @@ async function loadBitmapFromBlob(
 
     const mask = activeLayer.mask;
     const imgX = Math.round(u * mask.width);
-    const imgY = Math.round(v * mask.height);
+    const imgY = Math.round((1.0 - v) * mask.height);
     lastMaskPointRef.current = { x: imgX, y: imgY };
 
     const isReveal = maskBrushSettings.mode === 'reveal' ? !e.altKey : e.altKey;
@@ -1139,7 +1256,7 @@ async function loadBitmapFromBlob(
     const { u, v } = screenToImageCoords({ x: screenX, y: screenY }, bounds, true);
     const mask = activeLayer.mask;
     const currX = Math.round(u * mask.width);
-    const currY = Math.round(v * mask.height);
+    const currY = Math.round((1.0 - v) * mask.height);
 
     const isReveal = maskBrushSettings.mode === 'reveal' ? !e.altKey : e.altKey;
     paintStrokeSegment(
@@ -1203,9 +1320,21 @@ async function loadBitmapFromBlob(
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/png, image/jpeg, image/webp, image/avif, image/gif, image/bmp"
+        accept="image/png, image/jpeg, image/webp, image/avif, image/gif, image/bmp, image/svg+xml"
         style={{ display: 'none' }}
         onChange={handleFileInputChange}
+      />
+      <input
+        ref={imageLayerFileInputRef}
+        type="file"
+        accept="image/png, image/jpeg, image/webp, image/avif, image/gif, image/bmp, image/svg+xml"
+        style={{ display: 'none' }}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          await addImageFileAsLayer(file);
+          e.target.value = '';
+        }}
       />
 
       <canvas ref={canvasRef} className="gl-canvas" />

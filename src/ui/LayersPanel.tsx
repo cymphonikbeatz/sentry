@@ -135,7 +135,11 @@ export const LayerOpacitySlider: React.FC<LayerOpacitySliderProps> = ({
   );
 };
 
-export const LayersPanel: React.FC = () => {
+interface LayersPanelProps {
+  onAddImageLayer?: () => void;
+}
+
+export const LayersPanel: React.FC<LayersPanelProps> = ({ onAddImageLayer }) => {
   const layers = useLayerStore((s) => s.layers);
   const activeLayerId = useLayerStore((s) => s.activeLayerId);
   const selectedLayerIds = useLayerStore(
@@ -718,6 +722,16 @@ export const LayersPanel: React.FC = () => {
                 >
                   <ChevronDown size={12} />
                 </button>
+                {onAddImageLayer && (
+                  <button
+                    className="footer-action-btn"
+                    onClick={onAddImageLayer}
+                    title="Add Image Layer (Select Image File)"
+                    data-testid="footer-add-image-layer"
+                  >
+                    <ImageIcon size={12} style={{ color: 'var(--accent)' }} />
+                  </button>
+                )}
                 <button
                   className="footer-action-btn"
                   disabled={!activeLayerId || !layers.find((l) => l.id === activeLayerId) || !!layers.find((l) => l.id === activeLayerId)?.mask}

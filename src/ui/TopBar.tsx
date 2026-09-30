@@ -24,6 +24,7 @@ import {
 
 interface TopBarProps {
   onOpenImage: () => void;
+  onAddImageLayer?: () => void;
   imageLoaded: boolean;
   imageDimensions?: { width: number; height: number };
   getGlContext: () => WebGL2RenderingContext | null;
@@ -42,6 +43,7 @@ interface TopBarProps {
 
 export const TopBar: React.FC<TopBarProps> = ({
   onOpenImage,
+  onAddImageLayer,
   imageLoaded,
   imageDimensions,
   getGlContext,
@@ -146,6 +148,18 @@ export const TopBar: React.FC<TopBarProps> = ({
             <FolderOpen size={14} />
             <span>Open Image</span>
           </button>
+
+          {imageLoaded && onAddImageLayer && (
+            <button
+              className="topbar-btn"
+              onClick={onAddImageLayer}
+              title="Add Image Layer (Overlay / Secondary Photo)"
+              data-testid="topbar-add-image-layer"
+            >
+              <ImageIcon size={14} style={{ color: 'var(--accent)' }} />
+              <span>+ Image Layer</span>
+            </button>
+          )}
 
           <button
             className="topbar-btn"

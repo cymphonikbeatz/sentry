@@ -16,6 +16,7 @@ import { useLayerStore, layerStore } from '../layers/store';
 
 export interface MenuBarProps {
   onOpenImage: () => void;
+  onAddImageLayer?: () => void;
   onNewProject: () => void;
   onOpenPresetManager: () => void;
   onToggleSidebar: () => void;
@@ -31,6 +32,7 @@ export interface MenuBarProps {
 
 export const MenuBar: React.FC<MenuBarProps> = ({
   onOpenImage,
+  onAddImageLayer,
   onNewProject,
   onOpenPresetManager,
   onToggleSidebar,
@@ -90,6 +92,16 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               </div>
               <span className="menu-shortcut">Cmd+O</span>
             </button>
+
+            {onAddImageLayer && (
+              <button className="menu-action" onClick={() => handleItemClick(onAddImageLayer)}>
+                <div className="menu-action-left">
+                  <FolderOpen size={13} style={{ color: 'var(--accent)' }} />
+                  <span>Import Image Layer...</span>
+                </div>
+                <span className="menu-shortcut">Cmd+Shift+O</span>
+              </button>
+            )}
 
             <button className="menu-action" onClick={() => handleItemClick(onNewProject)}>
               <div className="menu-action-left">

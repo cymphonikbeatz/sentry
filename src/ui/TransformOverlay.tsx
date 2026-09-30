@@ -163,15 +163,30 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
     `${handleCoords.sw.x},${handleCoords.sw.y}`,
   ].join(' ');
 
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (dragCleanupRef.current) {
+        dragCleanupRef.current();
+        dragCleanupRef.current = null;
+      }
+    };
+  }, []);
+
   const handlePointerDown = (e: React.PointerEvent, handle: HandleType) => {
     e.stopPropagation();
     e.preventDefault();
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+
+    if (dragCleanupRef.current) {
+      dragCleanupRef.current();
+      dragCleanupRef.current = null;
+    }
 
     setActiveHandle(handle);
     layerStore.beginTransaction();
 
-    dragSessionRef.current = {
+    const session = {
       handle,
       startX: e.clientX,
       startY: e.clientY,
@@ -181,6 +196,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
       unscaledHalfH: (imgHeight * fitScale * fitRect.scale) / 2.0,
       fitScale,
     };
+    dragSessionRef.current = session;
 
     setHudInfo({
       x: Math.round((params.offsetX || 0) * canvasWidth),
@@ -193,144 +209,150 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
       screenX: e.clientX + 16,
       screenY: e.clientY - 30,
     });
-  };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    const session = dragSessionRef.current;
-    if (!session) return;
-    e.stopPropagation();
-    e.preventDefault();
+    const onWindowPointerMove = (moveEv: PointerEvent) => {
+      moveEv.preventDefault();
+      moveEv.stopPropagation();
 
-    const dx = e.clientX - session.startX;
-    const dy = e.clientY - session.startY;
+      const dx = moveEv.clientX - session.startX;
+      const dy = moveEv.clientY - session.startY;
 
-    const startP = session.startParams;
-    let nextParams: ImageLayerParams = { ...startP };
+      const startP = session.startParams;
+      let nextParams: ImageLayerParams = { ...startP };
 
-    if (session.handle === 'move') {
-      // Convert screen delta to normalized canvas units
-      const dU = dx / fitRect.width;
-      const dV = -dy / fitRect.height;
-      nextParams = {
-        ...nextParams,
-        offsetX: parseFloat((startP.offsetX + dU).toFixed(4)),
-        offsetY: parseFloat((startP.offsetY + dV).toFixed(4)),
-      };
-    } else if (session.handle.startsWith('rot-')) {
-      // Rotation relative to center point on screen
-      const currentMouseAngle = Math.atan2(e.clientY - session.centerScreen.y, e.clientX - session.centerScreen.x);
-      const startMouseAngle = Math.atan2(session.startY - session.centerScreen.y, session.startX - session.centerScreen.x);
-      let angleDiff = ((currentMouseAngle - startMouseAngle) * 180) / Math.PI;
+      if (session.handle === 'move') {
+        // Convert screen delta to normalized canvas units
+        const dU = dx / fitRect.width;
+        const dV = -dy / fitRect.height;
+        nextParams = {
+          ...nextParams,
+          offsetX: parseFloat(((startP.offsetX || 0) + dU).toFixed(4)),
+          offsetY: parseFloat(((startP.offsetY || 0) + dV).toFixed(4)),
+        };
+      } else if (session.handle.startsWith('rot-')) {
+        // Rotation relative to center point on screen
+        const currentMouseAngle = Math.atan2(moveEv.clientY - session.centerScreen.y, moveEv.clientX - session.centerScreen.x);
+        const startMouseAngle = Math.atan2(session.startY - session.centerScreen.y, session.startX - session.centerScreen.x);
+        let angleDiff = ((currentMouseAngle - startMouseAngle) * 180) / Math.PI;
 
-      let newAngle = (startP.rotation || 0) + angleDiff;
-      if (e.shiftKey) {
-        // Shift-key snaps to 15° increments (Photoshop parity)
-        newAngle = Math.round(newAngle / 15) * 15;
-      }
-      // Keep within -180..180 or normalize
-      while (newAngle > 180) newAngle -= 360;
-      while (newAngle < -180) newAngle += 360;
-
-      nextParams = {
-        ...nextParams,
-        rotation: Math.round(newAngle),
-      };
-    } else {
-      // Scaling through handles: NW, NE, SE, SW, N, S, E, W
-      // Project mouse movement onto layer's local coordinate axes
-      const radR = ((startP.rotation || 0) * Math.PI) / 180;
-      const localDx = dx * Math.cos(-radR) - dy * Math.sin(-radR);
-      const localDy = dx * Math.sin(-radR) + dy * Math.cos(-radR);
-
-      const unscaledW = session.unscaledHalfW * 2.0;
-      const unscaledH = session.unscaledHalfH * 2.0;
-
-      let curW = unscaledW * (startP.scale ?? 1.0) * (startP.scaleX ?? 1.0);
-      let curH = unscaledH * (startP.scale ?? 1.0) * (startP.scaleY ?? 1.0);
-
-      const handle = session.handle;
-      let newW = curW;
-      let newH = curH;
-
-      if (handle === 'e') {
-        newW = Math.max(20, curW + localDx * 2);
-      } else if (handle === 'w') {
-        newW = Math.max(20, curW - localDx * 2);
-      } else if (handle === 's') {
-        newH = Math.max(20, curH + localDy * 2);
-      } else if (handle === 'n') {
-        newH = Math.max(20, curH - localDy * 2);
-      } else if (handle === 'se') {
-        newW = Math.max(20, curW + localDx * 2);
-        newH = Math.max(20, curH + localDy * 2);
-      } else if (handle === 'sw') {
-        newW = Math.max(20, curW - localDx * 2);
-        newH = Math.max(20, curH + localDy * 2);
-      } else if (handle === 'ne') {
-        newW = Math.max(20, curW + localDx * 2);
-        newH = Math.max(20, curH - localDy * 2);
-      } else if (handle === 'nw') {
-        newW = Math.max(20, curW - localDx * 2);
-        newH = Math.max(20, curH - localDy * 2);
-      }
-
-      const lockAspect = startP.maintainAspectRatio ?? true;
-      // In Photoshop, holding Shift toggles aspect ratio lock
-      const shouldLockAspect = e.shiftKey ? !lockAspect : lockAspect;
-
-      if (shouldLockAspect && ['nw', 'ne', 'se', 'sw'].includes(handle)) {
-        const scaleFromW = newW / curW;
-        const scaleFromH = newH / curH;
-        const uniformScaleFactor = Math.abs(scaleFromW - 1) > Math.abs(scaleFromH - 1) ? scaleFromW : scaleFromH;
-        const targetScale = Math.max(0.05, Math.min(10.0, (startP.scale ?? 1.0) * uniformScaleFactor));
+        let newAngle = (startP.rotation || 0) + angleDiff;
+        if (moveEv.shiftKey) {
+          // Shift-key snaps to 15° increments (Photoshop parity)
+          newAngle = Math.round(newAngle / 15) * 15;
+        }
+        while (newAngle > 180) newAngle -= 360;
+        while (newAngle < -180) newAngle += 360;
 
         nextParams = {
           ...nextParams,
-          scale: parseFloat(targetScale.toFixed(3)),
-          scaleX: 1.0,
-          scaleY: 1.0,
+          rotation: Math.round(newAngle),
         };
       } else {
-        const scaleFactorX = newW / unscaledW;
-        const scaleFactorY = newH / unscaledH;
-        nextParams = {
-          ...nextParams,
-          scale: 1.0,
-          scaleX: parseFloat(Math.max(0.05, scaleFactorX).toFixed(3)),
-          scaleY: parseFloat(Math.max(0.05, scaleFactorY).toFixed(3)),
-        };
+        // Scaling through handles: NW, NE, SE, SW, N, S, E, W
+        const radR = ((startP.rotation || 0) * Math.PI) / 180;
+        const localDx = dx * Math.cos(-radR) - dy * Math.sin(-radR);
+        const localDy = dx * Math.sin(-radR) + dy * Math.cos(-radR);
+
+        const unscaledW = session.unscaledHalfW * 2.0;
+        const unscaledH = session.unscaledHalfH * 2.0;
+
+        let curW = unscaledW * (startP.scale ?? 1.0) * (startP.scaleX ?? 1.0);
+        let curH = unscaledH * (startP.scale ?? 1.0) * (startP.scaleY ?? 1.0);
+
+        const hdl = session.handle;
+        let newW = curW;
+        let newH = curH;
+
+        if (hdl === 'e') {
+          newW = Math.max(20, curW + localDx * 2);
+        } else if (hdl === 'w') {
+          newW = Math.max(20, curW - localDx * 2);
+        } else if (hdl === 's') {
+          newH = Math.max(20, curH + localDy * 2);
+        } else if (hdl === 'n') {
+          newH = Math.max(20, curH - localDy * 2);
+        } else if (hdl === 'se') {
+          newW = Math.max(20, curW + localDx * 2);
+          newH = Math.max(20, curH + localDy * 2);
+        } else if (hdl === 'sw') {
+          newW = Math.max(20, curW - localDx * 2);
+          newH = Math.max(20, curH + localDy * 2);
+        } else if (hdl === 'ne') {
+          newW = Math.max(20, curW + localDx * 2);
+          newH = Math.max(20, curH - localDy * 2);
+        } else if (hdl === 'nw') {
+          newW = Math.max(20, curW - localDx * 2);
+          newH = Math.max(20, curH - localDy * 2);
+        }
+
+        const lockAspect = startP.maintainAspectRatio ?? true;
+        const shouldLockAspect = moveEv.shiftKey ? !lockAspect : lockAspect;
+
+        if (shouldLockAspect && ['nw', 'ne', 'se', 'sw'].includes(hdl)) {
+          const scaleFromW = newW / curW;
+          const scaleFromH = newH / curH;
+          const uniformScaleFactor = Math.abs(scaleFromW - 1) > Math.abs(scaleFromH - 1) ? scaleFromW : scaleFromH;
+          const targetScale = Math.max(0.05, Math.min(10.0, (startP.scale ?? 1.0) * uniformScaleFactor));
+
+          nextParams = {
+            ...nextParams,
+            scale: parseFloat(targetScale.toFixed(3)),
+            scaleX: 1.0,
+            scaleY: 1.0,
+          };
+        } else {
+          const scaleFactorX = newW / unscaledW;
+          const scaleFactorY = newH / unscaledH;
+          nextParams = {
+            ...nextParams,
+            scale: 1.0,
+            scaleX: parseFloat(Math.max(0.05, scaleFactorX).toFixed(3)),
+            scaleY: parseFloat(Math.max(0.05, scaleFactorY).toFixed(3)),
+          };
+        }
       }
-    }
 
-    layerStore.updateParams(layer.id, nextParams);
+      layerStore.updateParams(layer.id, nextParams);
 
-    const updatedBase = nextParams.scale ?? 1.0;
-    const updatedW = imgWidth * updatedBase * (nextParams.scaleX ?? 1.0) * session.fitScale;
-    const updatedH = imgHeight * updatedBase * (nextParams.scaleY ?? 1.0) * session.fitScale;
+      const updatedBase = nextParams.scale ?? 1.0;
+      const updatedW = imgWidth * updatedBase * (nextParams.scaleX ?? 1.0) * session.fitScale;
+      const updatedH = imgHeight * updatedBase * (nextParams.scaleY ?? 1.0) * session.fitScale;
 
-    setHudInfo({
-      x: Math.round((nextParams.offsetX || 0) * canvasWidth),
-      y: Math.round(-(nextParams.offsetY || 0) * canvasHeight),
-      w: Math.round(updatedW),
-      h: Math.round(updatedH),
-      angle: Math.round(nextParams.rotation || 0),
-      scale: parseFloat(updatedBase.toFixed(2)),
-      visible: true,
-      screenX: e.clientX + 16,
-      screenY: e.clientY - 30,
-    });
-  };
+      setHudInfo({
+        x: Math.round((nextParams.offsetX || 0) * canvasWidth),
+        y: Math.round(-(nextParams.offsetY || 0) * canvasHeight),
+        w: Math.round(updatedW),
+        h: Math.round(updatedH),
+        angle: Math.round(nextParams.rotation || 0),
+        scale: parseFloat(updatedBase.toFixed(2)),
+        visible: true,
+        screenX: moveEv.clientX + 16,
+        screenY: moveEv.clientY - 30,
+      });
+    };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (dragSessionRef.current) {
+    const onWindowPointerUp = (upEv: PointerEvent) => {
+      upEv.preventDefault();
+      upEv.stopPropagation();
+
+      if (dragCleanupRef.current) {
+        dragCleanupRef.current();
+        dragCleanupRef.current = null;
+      }
+
       dragSessionRef.current = null;
       setActiveHandle(null);
       setHudInfo((prev) => ({ ...prev, visible: false }));
-      try {
-        (e.currentTarget as Element).releasePointerCapture(e.pointerId);
-      } catch {}
       layerStore.commit();
-    }
+    };
+
+    window.addEventListener('pointermove', onWindowPointerMove);
+    window.addEventListener('pointerup', onWindowPointerUp);
+
+    dragCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerup', onWindowPointerUp);
+    };
   };
 
   // Keyboard navigation: Enter to commit, Escape to cancel, Arrow keys to nudge
@@ -391,8 +413,6 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
           left: 0,
           overflow: 'visible',
         }}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
       >
         {/* Bounding Box Polygon */}
         <polygon

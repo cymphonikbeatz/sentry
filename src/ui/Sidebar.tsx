@@ -57,12 +57,14 @@ function getCategoryIcon(cat: EffectCategory) {
 
 interface SidebarProps {
   onOpenPresetManager?: () => void;
+  onAddImageLayer?: () => void;
   activeTab?: 'effects' | 'presets';
   onTabChange?: (tab: 'effects' | 'presets') => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   onOpenPresetManager,
+  onAddImageLayer,
   activeTab: controlledTab,
   onTabChange,
 }) => {
@@ -159,7 +161,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <button
                           key={eff.id}
                           className="effect-item real-effect"
-                          onClick={() => layerStore.addEffectLayer(eff.id)}
+                          onClick={() => {
+                            if (eff.id === 'image_layer' && onAddImageLayer) {
+                              onAddImageLayer();
+                            } else {
+                              layerStore.addEffectLayer(eff.id);
+                            }
+                          }}
                           title={eff.description}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

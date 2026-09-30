@@ -295,8 +295,9 @@ export class LayerCompositor {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
-    // Single-channel R8 unpack alignment
+    // Single-channel R8 unpack alignment and Y-orientation (row 0 at top matches NDC +1.0)
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
     if (mask.width === targetWidth && mask.height === targetHeight) {
       gl.texImage2D(
@@ -327,6 +328,7 @@ export class LayerCompositor {
     }
 
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
     this.maskTextures.set(mask.id, {
       texture: tex,
