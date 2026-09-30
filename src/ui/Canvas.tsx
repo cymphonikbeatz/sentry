@@ -16,6 +16,7 @@ import { imageToScreenCoords, screenToImageCoords, calculateAspectFit } from '..
 import { paintStrokeSegment } from '../layers/mask';
 import { LineHandleDragController } from './lineHandleDrag';
 import { TransformOverlay } from './TransformOverlay';
+import { shortcutManager } from './shortcutManager';
 import { HALATION_PRESETS } from '../presets';
 import {
   Image as ImageIcon,
@@ -311,7 +312,7 @@ async function loadBitmapFromBlob(
 }
 
   const decodeAndUploadBlob = useCallback(
-    async (blob: Blob) => {
+    async (blob: Blob, fileName?: string) => {
       const gl = glRef.current;
       if (!gl || gl.isContextLost()) return;
 
@@ -366,6 +367,10 @@ async function loadBitmapFromBlob(
         setImageDimensions({ width, height });
 
         compositor.setBaseTexture(tex.texture, width, height);
+
+        if (fileName) {
+          layerStore.setBackgroundName(fileName);
+        }
 
         if (onImageDimensionsChange) {
           onImageDimensionsChange({ width, height });
@@ -431,9 +436,10 @@ async function loadBitmapFromBlob(
 
           if (filePath) {
             const bytes = await invoke<number[]>('read_image_bytes', { path: filePath });
+            const fileName = filePath.split(/[/\\]/).pop() || 'Background';
             const u8 = new Uint8Array(bytes);
             const blob = new Blob([u8]);
-            await decodeAndUploadBlob(blob);
+            await decodeAndUploadBlob(blob, fileName);
             return;
           }
         }
@@ -449,7 +455,7 @@ async function loadBitmapFromBlob(
   const handleFileInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    await decodeAndUploadBlob(file);
+    await decodeAndUploadBlob(file, file.name);
     e.target.value = '';
   };
 
@@ -608,7 +614,7 @@ async function loadBitmapFromBlob(
         /\.(png|jpe?g|webp|avif|gif|svg|bmp|tiff?)$/i.test(file.name);
       if (isImg) {
         if (!hasImage) {
-          await decodeAndUploadBlob(file);
+          await decodeAndUploadBlob(file, file.name);
         } else {
           await addImageFileAsLayer(file);
         }
@@ -680,7 +686,7 @@ async function loadBitmapFromBlob(
                     const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
                     const file = new File([new Uint8Array(bytes)], fileName, { type: mime });
                     if (!hasImageRef.current) {
-                      await decodeAndUploadBlob(file);
+                      await decodeAndUploadBlob(file, fileName);
                     } else {
                       await addImageFileAsLayer(file);
                     }
@@ -981,15 +987,15 @@ async function loadBitmapFromBlob(
 
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
 
-      // Import Image Layer Shortcut: Cmd/Ctrl + Shift + O
-      if (isCmdOrCtrl && e.shiftKey && (e.key === 'o' || e.key === 'O')) {
+      // Import Image Layer Shortcut (Default: Cmd/Ctrl + Shift + O)
+      if (shortcutManager.matches(e, 'import_image_layer')) {
         e.preventDefault();
         handleOpenImageLayerDialogRef.current();
         return;
       }
 
-      // Transform Layer Shortcut: Cmd/Ctrl + T
-      if (isCmdOrCtrl && (e.key === 't' || e.key === 'T')) {
+      // Transform Layer Shortcut (Default: Cmd/Ctrl + T)
+      if (shortcutManager.matches(e, 'transform_layer')) {
         const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
         if (curActive?.type === 'image_layer') {
           e.preventDefault();
@@ -998,8 +1004,8 @@ async function loadBitmapFromBlob(
         }
       }
 
-      // Mask Invert Shortcut: Cmd/Ctrl + I
-      if (isCmdOrCtrl && (e.key === 'i' || e.key === 'I')) {
+      // Mask Invert Shortcut (Default: Cmd/Ctrl + I)
+      if (shortcutManager.matches(e, 'invert_mask')) {
         const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
         if (curActive?.mask) {
           e.preventDefault();
@@ -1010,7 +1016,7 @@ async function loadBitmapFromBlob(
 
       // Photoshop Mask Painting Shortcuts (X to swap, [ ] for size/hardness)
       if (isEditingMaskRef.current) {
-        if (e.key === 'x' || e.key === 'X') {
+        if (shortcutManager.matches(e, 'swap_brush_mode') || e.key === 'x' || e.key === 'X') {
           e.preventDefault();
           layerStore.setBrushSettings({
             mode: maskBrushSettingsRef.current.mode === 'hide' ? 'reveal' : 'hide',
@@ -1045,6 +1051,21 @@ async function loadBitmapFromBlob(
         }
       }
 
+      // Zoom Shortcuts
+      if (shortcutManager.matches(e, 'zoom_in')) {
+        e.preventDefault();
+        zoomIn();
+        return;
+      } else if (shortcutManager.matches(e, 'zoom_out')) {
+        e.preventDefault();
+        zoomOut();
+        return;
+      } else if (shortcutManager.matches(e, 'zoom_fit')) {
+        e.preventDefault();
+        zoomFit();
+        return;
+      }
+
       if (!isCmdOrCtrl) return;
 
       // Cmd/Ctrl + 1..9: Toggle visibility of layers by position (Task 0c)
@@ -1060,17 +1081,6 @@ async function loadBitmapFromBlob(
           layerStore.setVisible(targetLayer.id, !targetLayer.visible);
           return;
         }
-      }
-
-      if (e.key === '=' || e.key === '+') {
-        e.preventDefault();
-        zoomIn();
-      } else if (e.key === '-' || e.key === '_') {
-        e.preventDefault();
-        zoomOut();
-      } else if (e.key === '0') {
-        e.preventDefault();
-        zoomFit();
       }
     };
 

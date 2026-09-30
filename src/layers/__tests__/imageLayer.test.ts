@@ -9,13 +9,13 @@ import {
 } from '../ops';
 
 describe('Image Layer Operations (Task 3)', () => {
-  it('creates image layer with required defaults (blend Screen, opacity 0.55, fit cover)', () => {
+  it('creates image layer with required defaults (blend Normal, opacity 1.0, fit cover)', () => {
     const imgLayer = createImageLayer('Second Photo', 'asset-123');
     expect(imgLayer.type).toBe('image_layer');
     expect(imgLayer.effectId).toBe('image_layer');
     expect(imgLayer.name).toBe('Second Photo');
-    expect(imgLayer.blendMode).toBe('Screen');
-    expect(imgLayer.opacity).toBe(0.55);
+    expect(imgLayer.blendMode).toBe('Normal');
+    expect(imgLayer.opacity).toBe(1.0);
     expect(imgLayer.params.kind).toBe('image_layer');
     expect((imgLayer.params as any).fit).toBe('cover');
     expect((imgLayer.params as any).scale).toBe(1.0);

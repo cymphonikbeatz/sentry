@@ -44,17 +44,18 @@ void main() {
     return;
   }
 
-  // Target pixel coordinate relative to canvas center
-  vec2 targetPx = (v_texCoord - vec2(0.5, 0.5)) * u_targetSize;
+  // Convert WebGL texture coordinate (v=0 bottom, v=1 top) to screen space (y=0 top, y increases down)
+  vec2 screenPos = vec2((v_texCoord.x - 0.5) * u_targetSize.x, (0.5 - v_texCoord.y) * u_targetSize.y);
 
-  // Apply position offset (normalized to canvas extents)
-  targetPx -= u_offset * u_targetSize;
+  // Position offset: in screen space, +u_offset.y means shifted up (-y in screen space)
+  vec2 centerPos = vec2(u_offset.x, -u_offset.y) * u_targetSize;
+  vec2 relPx = screenPos - centerPos;
 
-  // Apply inverse 2D rotation in isotropic Euclidean pixel space (zero shear / distortion)
-  float c = cos(-u_rotation);
-  float s = sin(-u_rotation);
-  vec2 rotPx = vec2(targetPx.x * c - targetPx.y * s,
-                    targetPx.x * s + targetPx.y * c);
+  // Inverse clockwise rotation in screen space (screen Y increases downward)
+  float c = cos(u_rotation);
+  float s = sin(u_rotation);
+  vec2 rotPx = vec2(relPx.x * c + relPx.y * s,
+                    -relPx.x * s + relPx.y * c);
 
   // Apply horizontal and vertical flipping
   if (u_flipH) rotPx.x = -rotPx.x;
@@ -64,7 +65,9 @@ void main() {
   vec2 totalScale = max(vec2(0.0001), abs(u_scale * u_fitScale));
   vec2 imgPx = rotPx / totalScale;
 
-  // Convert image pixel coordinate to [0, 1] texture UV
+  // Convert unrotated, centered image pixel to [0, 1] texture UV.
+  // Uploaded ImageBitmap row 0 (top of image) is at texture v = 0.0.
+  // In our screen coordinate space, negative imgPx.y is top of image, mapping to uv.y < 0.5.
   vec2 uv = (imgPx / u_imageSize) + vec2(0.5, 0.5);
 
   // Transparent outside bounds (strict bounding box, no edge-clamp smear)

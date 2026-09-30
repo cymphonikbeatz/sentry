@@ -288,26 +288,42 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
         const lockAspect = startP.maintainAspectRatio ?? true;
         const shouldLockAspect = moveEv.shiftKey ? !lockAspect : lockAspect;
 
-        if (shouldLockAspect && ['nw', 'ne', 'se', 'sw'].includes(hdl)) {
-          const scaleFromW = newW / curW;
-          const scaleFromH = newH / curH;
-          const uniformScaleFactor = Math.abs(scaleFromW - 1) > Math.abs(scaleFromH - 1) ? scaleFromW : scaleFromH;
-          const targetScale = Math.max(0.05, Math.min(10.0, (startP.scale ?? 1.0) * uniformScaleFactor));
+        if (shouldLockAspect) {
+          let uniformScaleFactor = 1.0;
+          if (['e', 'w'].includes(hdl)) {
+            // Dragging horizontal edge: proportional scale driven by width
+            uniformScaleFactor = newW / curW;
+          } else if (['n', 's'].includes(hdl)) {
+            // Dragging vertical edge: proportional scale driven by height
+            uniformScaleFactor = newH / curH;
+          } else {
+            // Corner handles (nw, ne, se, sw): pick dominant movement axis
+            const scaleFromW = newW / curW;
+            const scaleFromH = newH / curH;
+            uniformScaleFactor =
+              Math.abs(scaleFromW - 1) > Math.abs(scaleFromH - 1) ? scaleFromW : scaleFromH;
+          }
+
+          const targetScale = Math.max(
+            0.05,
+            Math.min(10.0, (startP.scale ?? 1.0) * uniformScaleFactor)
+          );
 
           nextParams = {
             ...nextParams,
             scale: parseFloat(targetScale.toFixed(3)),
-            scaleX: 1.0,
-            scaleY: 1.0,
+            scaleX: startP.scaleX ?? 1.0,
+            scaleY: startP.scaleY ?? 1.0,
           };
         } else {
-          const scaleFactorX = newW / unscaledW;
-          const scaleFactorY = newH / unscaledH;
+          // Free transform: scaleX and scaleY adjust independently
+          const scaleFactorX = (newW / curW) * (startP.scaleX ?? 1.0);
+          const scaleFactorY = (newH / curH) * (startP.scaleY ?? 1.0);
           nextParams = {
             ...nextParams,
-            scale: 1.0,
-            scaleX: parseFloat(Math.max(0.05, scaleFactorX).toFixed(3)),
-            scaleY: parseFloat(Math.max(0.05, scaleFactorY).toFixed(3)),
+            scale: startP.scale ?? 1.0,
+            scaleX: parseFloat(Math.max(0.05, Math.min(10.0, scaleFactorX)).toFixed(3)),
+            scaleY: parseFloat(Math.max(0.05, Math.min(10.0, scaleFactorY)).toFixed(3)),
           };
         }
       }

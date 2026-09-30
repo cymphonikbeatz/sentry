@@ -11,6 +11,7 @@ import {
   ZoomOut,
   Maximize2,
   Check,
+  Keyboard,
 } from 'lucide-react';
 import { useLayerStore, layerStore } from '../layers/store';
 
@@ -19,6 +20,7 @@ export interface MenuBarProps {
   onAddImageLayer?: () => void;
   onNewProject: () => void;
   onOpenPresetManager: () => void;
+  onOpenShortcuts?: () => void;
   onToggleSidebar: () => void;
   onToggleLayers: () => void;
   onToggleSettings: () => void;
@@ -35,6 +37,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   onAddImageLayer,
   onNewProject,
   onOpenPresetManager,
+  onOpenShortcuts,
   onToggleSidebar,
   onToggleLayers,
   onToggleSettings,
@@ -45,7 +48,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   showLayers,
   showSettings,
 }) => {
-  const [openMenu, setOpenMenu] = useState<'file' | 'edit' | 'view' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'file' | 'edit' | 'settings' | 'view' | null>(null);
   const menuBarRef = useRef<HTMLDivElement>(null);
 
   const canUndo = useLayerStore(() => layerStore.canUndo);
@@ -63,7 +66,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
     return () => window.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleMenuClick = (menu: 'file' | 'edit' | 'view') => {
+  const handleMenuClick = (menu: 'file' | 'edit' | 'settings' | 'view') => {
     setOpenMenu((current) => (current === menu ? null : menu));
   };
 
@@ -182,6 +185,45 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               <div className="menu-action-left">
                 <Bookmark size={13} style={{ color: 'var(--accent)' }} />
                 <span>Manage Presets...</span>
+              </div>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Settings Menu */}
+      <div className="menubar-item-wrap">
+        <button
+          className={`menubar-trigger ${openMenu === 'settings' ? 'active' : ''}`}
+          onClick={() => handleMenuClick('settings')}
+          data-testid="menu-settings-trigger"
+        >
+          Settings
+        </button>
+
+        {openMenu === 'settings' && (
+          <div className="menubar-dropdown">
+            {onOpenShortcuts && (
+              <button
+                className="menu-action"
+                onClick={() => handleItemClick(onOpenShortcuts)}
+                data-testid="menu-action-shortcuts"
+              >
+                <div className="menu-action-left">
+                  <Keyboard size={13} style={{ color: 'var(--accent)' }} />
+                  <span>Keyboard Shortcuts...</span>
+                </div>
+                <span className="menu-shortcut">Cmd+,</span>
+              </button>
+            )}
+
+            <button
+              className="menu-action"
+              onClick={() => handleItemClick(onOpenPresetManager)}
+            >
+              <div className="menu-action-left">
+                <Bookmark size={13} style={{ color: 'var(--accent)' }} />
+                <span>Preset Manager...</span>
               </div>
             </button>
           </div>

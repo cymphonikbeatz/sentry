@@ -7,7 +7,6 @@ import { Sidebar } from '../Sidebar';
 import { layerStore } from '../../layers/store';
 import { ImageLayerParams } from '../../layers/types';
 import { createEmptyMask, paintStrokeSegment } from '../../layers/mask';
-import { compositor } from '../../layers/compositor';
 
 describe('Image Layer, Transform Overlay & Masking Parity Tests', () => {
   beforeEach(() => {
@@ -157,32 +156,22 @@ describe('Image Layer, Transform Overlay & Masking Parity Tests', () => {
   });
 
   describe('UI Add Image Layer Discoverability', () => {
-    it('renders + Image Layer button in TopBar when an image is loaded', () => {
-      const onAddSpy = vi.fn();
-      const { getByTestId } = render(
+    it('does not render + Image Layer button in TopBar', () => {
+      const { queryByTestId } = render(
         <TopBar
           onOpenImage={() => {}}
-          onAddImageLayer={onAddSpy}
           imageLoaded={true}
           imageDimensions={{ width: 1920, height: 1080 }}
           getGlContext={() => null}
         />
       );
 
-      const addBtn = getByTestId('topbar-add-image-layer');
-      expect(addBtn).not.toBeNull();
-      fireEvent.click(addBtn);
-      expect(onAddSpy).toHaveBeenCalledTimes(1);
+      expect(queryByTestId('topbar-add-image-layer')).toBeNull();
     });
 
-    it('renders + Image Layer button in LayersPanel footer', () => {
-      const onAddSpy = vi.fn();
-      const { getByTestId } = render(<LayersPanel onAddImageLayer={onAddSpy} />);
-
-      const addBtn = getByTestId('footer-add-image-layer');
-      expect(addBtn).not.toBeNull();
-      fireEvent.click(addBtn);
-      expect(onAddSpy).toHaveBeenCalledTimes(1);
+    it('does not render + Image Layer button in LayersPanel footer', () => {
+      const { queryByTestId } = render(<LayersPanel />);
+      expect(queryByTestId('footer-add-image-layer')).toBeNull();
     });
 
     it('invokes onAddImageLayer when clicking Image Layer effect in Sidebar', () => {

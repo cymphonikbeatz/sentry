@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import {
   TopBar,
   Sidebar,
@@ -9,6 +9,8 @@ import {
   MenuBar,
   Splitter,
   PresetManagerModal,
+  ShortcutsModal,
+  shortcutManager,
   tokens,
 } from './ui';
 import { layerStore } from './layers/store';
@@ -39,8 +41,20 @@ export function App() {
   const [layersWidth, setLayersWidth] = useState<number>(tokens.density.layersWidthDefault);
   const [settingsWidth, setSettingsWidth] = useState<number>(tokens.density.settingsWidthDefault);
 
-  // Preset Manager Modal
+  // Modals
   const [isPresetManagerOpen, setIsPresetManagerOpen] = useState<boolean>(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (shortcutManager.matches(e, 'shortcuts_manager')) {
+        e.preventDefault();
+        setIsShortcutsOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleOpenImage = useCallback(() => {
     setOpenTrigger((c) => c + 1);
@@ -98,12 +112,13 @@ export function App() {
 
   return (
     <div className="app-container">
-      {/* Desktop Menu Bar: File, Edit, View (Priority 2 Item 6) */}
+      {/* Desktop Menu Bar: File, Edit, Settings, View */}
       <MenuBar
         onOpenImage={handleOpenImage}
         onAddImageLayer={handleAddImageLayer}
         onNewProject={handleNewProject}
         onOpenPresetManager={() => setIsPresetManagerOpen(true)}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onToggleSidebar={() => setShowSidebar((s) => !s)}
         onToggleLayers={() => setShowLayers((s) => !s)}
         onToggleSettings={() => setShowSettings((s) => !s)}
@@ -118,7 +133,6 @@ export function App() {
       {/* Top Toolbar */}
       <TopBar
         onOpenImage={handleOpenImage}
-        onAddImageLayer={handleAddImageLayer}
         imageLoaded={imageDimensions !== undefined}
         imageDimensions={imageDimensions}
         getGlContext={getGlContext}
@@ -172,7 +186,7 @@ export function App() {
 
         {showLayers && (
           <div style={{ width: `${layersWidth}px`, flexShrink: 0, height: '100%' }}>
-            <LayersPanel onAddImageLayer={handleAddImageLayer} />
+            <LayersPanel />
           </div>
         )}
 
@@ -194,6 +208,12 @@ export function App() {
       <PresetManagerModal
         isOpen={isPresetManagerOpen}
         onClose={() => setIsPresetManagerOpen(false)}
+      />
+
+      {/* Keyboard Shortcuts Manager Modal */}
+      <ShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
       />
     </div>
   );

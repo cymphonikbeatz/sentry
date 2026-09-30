@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useLayerStore, layerStore } from '../layers/store';
 import { runGpuSelfTest, GpuSelfTestReport } from '../gl/selfTest';
+import { shortcutManager } from './shortcutManager';
 
 import {
   ZoomIn,
@@ -24,7 +25,6 @@ import {
 
 interface TopBarProps {
   onOpenImage: () => void;
-  onAddImageLayer?: () => void;
   imageLoaded: boolean;
   imageDimensions?: { width: number; height: number };
   getGlContext: () => WebGL2RenderingContext | null;
@@ -43,7 +43,6 @@ interface TopBarProps {
 
 export const TopBar: React.FC<TopBarProps> = ({
   onOpenImage,
-  onAddImageLayer,
   imageLoaded,
   imageDimensions,
   getGlContext,
@@ -69,19 +68,24 @@ export const TopBar: React.FC<TopBarProps> = ({
   // Global Keyboard Shortcuts (Cmd+Z / Ctrl+Z and Shift+Cmd+Z / Shift+Ctrl+Z / Ctrl+Y)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (shortcutManager.matches(e, 'undo')) {
+        e.preventDefault();
+        if (layerStore.canUndo) layerStore.undo();
+        return;
+      }
+
+      if (shortcutManager.matches(e, 'redo')) {
+        e.preventDefault();
+        if (layerStore.canRedo) layerStore.redo();
+        return;
+      }
+
       const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
       const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
 
       if (!isCmdOrCtrl) return;
 
-      if (e.key === 'z' || e.key === 'Z') {
-        e.preventDefault();
-        if (e.shiftKey) {
-          if (layerStore.canRedo) layerStore.redo();
-        } else {
-          if (layerStore.canUndo) layerStore.undo();
-        }
-      } else if (e.key === 'y' || e.key === 'Y') {
+      if (e.key === 'y' || e.key === 'Y') {
         e.preventDefault();
         if (layerStore.canRedo) layerStore.redo();
       }
@@ -149,17 +153,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span>Open Image</span>
           </button>
 
-          {imageLoaded && onAddImageLayer && (
-            <button
-              className="topbar-btn"
-              onClick={onAddImageLayer}
-              title="Add Image Layer (Overlay / Secondary Photo)"
-              data-testid="topbar-add-image-layer"
-            >
-              <ImageIcon size={14} style={{ color: 'var(--accent)' }} />
-              <span>+ Image Layer</span>
-            </button>
-          )}
 
           <button
             className="topbar-btn"

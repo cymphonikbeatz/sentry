@@ -447,7 +447,7 @@ export function createEffectLayer(
 }
 
 /**
- * Creates a new secondary Image Layer (Task 3 specification: default blend Screen, opacity 0.55).
+ * Creates a new secondary Image Layer (default blend Normal, opacity 1.0).
  */
 export function createImageLayer(
   name: string = 'Image Layer',
@@ -459,8 +459,8 @@ export function createImageLayer(
     effectId: 'image_layer',
     name,
     visible: true,
-    opacity: 0.55,
-    blendMode: 'Screen',
+    opacity: 1.0,
+    blendMode: 'Normal',
     params: {
       kind: 'image_layer',
       imageAssetId,

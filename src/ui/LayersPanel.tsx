@@ -11,6 +11,7 @@ import {
   Palette,
   Image as ImageIcon,
   Lock,
+  Unlock,
   Layers as LayersIcon,
   SquareDot,
   RotateCcw,
@@ -135,11 +136,7 @@ export const LayerOpacitySlider: React.FC<LayerOpacitySliderProps> = ({
   );
 };
 
-interface LayersPanelProps {
-  onAddImageLayer?: () => void;
-}
-
-export const LayersPanel: React.FC<LayersPanelProps> = ({ onAddImageLayer }) => {
+export const LayersPanel: React.FC = () => {
   const layers = useLayerStore((s) => s.layers);
   const activeLayerId = useLayerStore((s) => s.activeLayerId);
   const selectedLayerIds = useLayerStore(
@@ -501,6 +498,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({ onAddImageLayer }) => 
           const isSelected = selectedLayerIds.includes(layer.id);
           const isActive = layer.id === activeLayerId;
           const isBackground = layer.type === 'image' || stackIndex === 0;
+          const isLocked = isBackground ? (layer.locked !== false) : false;
           const isEditing = editingLayerId === layer.id;
           const isDropHovered = dropTarget?.targetLayerId === layer.id;
           const isDraggingRow = activeDragIds?.includes(layer.id) ?? false;
@@ -513,7 +511,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({ onAddImageLayer }) => 
               } ${isBackground ? 'background-row' : ''} ${isDraggingRow ? 'is-dragging' : ''}`}
               data-layer-id={layer.id}
               data-stack-index={stackIndex}
-              onPointerDown={(e) => handleRowPointerDown(e, layer.id, isBackground)}
+              onPointerDown={(e) => handleRowPointerDown(e, layer.id, isLocked)}
               onPointerMove={handleRowPointerMove}
               onPointerUp={handleRowPointerUp}
               onPointerCancel={handleRowPointerCancel}
@@ -639,15 +637,28 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({ onAddImageLayer }) => 
                 </div>
 
                 {isBackground && (
-                  <span className="background-lock-badge" title="Base background image (locked)">
-                    <Lock size={10} />
-                    <span>BASE</span>
-                  </span>
+                  <button
+                    type="button"
+                    className={`background-lock-toggle-btn ${isLocked ? 'locked' : 'unlocked'}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      layerStore.toggleLayerLock(layer.id);
+                    }}
+                    title={
+                      isLocked
+                        ? 'Base layer locked (click to unlock)'
+                        : 'Base layer unlocked (click to lock as base)'
+                    }
+                    data-testid={`layer-lock-toggle-${layer.id}`}
+                  >
+                    {isLocked ? <Lock size={10} /> : <Unlock size={10} />}
+                    <span>{isLocked ? 'BASE' : 'UNLOCKED'}</span>
+                  </button>
                 )}
               </div>
 
               {/* Row Right: Compact Inline Controls & Actions */}
-              {!isBackground ? (
+              {!isLocked ? (
                 <div className="layer-inline-controls" onClick={(e) => e.stopPropagation()}>
                   <select
                     className="blend-mode-select compact"
@@ -722,16 +733,6 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({ onAddImageLayer }) => 
                 >
                   <ChevronDown size={12} />
                 </button>
-                {onAddImageLayer && (
-                  <button
-                    className="footer-action-btn"
-                    onClick={onAddImageLayer}
-                    title="Add Image Layer (Select Image File)"
-                    data-testid="footer-add-image-layer"
-                  >
-                    <ImageIcon size={12} style={{ color: 'var(--accent)' }} />
-                  </button>
-                )}
                 <button
                   className="footer-action-btn"
                   disabled={!activeLayerId || !layers.find((l) => l.id === activeLayerId) || !!layers.find((l) => l.id === activeLayerId)?.mask}

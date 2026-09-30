@@ -1,0 +1,246 @@
+import { useState, useEffect } from 'react';
+
+export interface ShortcutBinding {
+  key: string;
+  metaOrCtrl: boolean;
+  shift: boolean;
+  alt: boolean;
+}
+
+export interface ShortcutItem {
+  id: string;
+  label: string;
+  category: 'File' | 'Edit' | 'Layers & Mask' | 'View & Navigation';
+  binding: ShortcutBinding;
+  defaultBinding: ShortcutBinding;
+}
+
+const DEFAULT_SHORTCUTS: ShortcutItem[] = [
+  {
+    id: 'open_image',
+    label: 'Open Image',
+    category: 'File',
+    defaultBinding: { key: 'o', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: 'o', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'import_image_layer',
+    label: 'Import Image Layer',
+    category: 'File',
+    defaultBinding: { key: 'o', metaOrCtrl: true, shift: true, alt: false },
+    binding: { key: 'o', metaOrCtrl: true, shift: true, alt: false },
+  },
+  {
+    id: 'new_project',
+    label: 'New Project',
+    category: 'File',
+    defaultBinding: { key: 'n', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: 'n', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'undo',
+    label: 'Undo',
+    category: 'Edit',
+    defaultBinding: { key: 'z', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: 'z', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'redo',
+    label: 'Redo',
+    category: 'Edit',
+    defaultBinding: { key: 'z', metaOrCtrl: true, shift: true, alt: false },
+    binding: { key: 'z', metaOrCtrl: true, shift: true, alt: false },
+  },
+  {
+    id: 'transform_layer',
+    label: 'Free Transform Layer',
+    category: 'Layers & Mask',
+    defaultBinding: { key: 't', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: 't', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'invert_mask',
+    label: 'Invert Layer Mask',
+    category: 'Layers & Mask',
+    defaultBinding: { key: 'i', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: 'i', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'swap_brush_mode',
+    label: 'Swap Mask Brush (Hide / Reveal)',
+    category: 'Layers & Mask',
+    defaultBinding: { key: 'x', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: 'x', metaOrCtrl: false, shift: false, alt: false },
+  },
+  {
+    id: 'zoom_in',
+    label: 'Zoom In',
+    category: 'View & Navigation',
+    defaultBinding: { key: '=', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '=', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'zoom_out',
+    label: 'Zoom Out',
+    category: 'View & Navigation',
+    defaultBinding: { key: '-', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '-', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'zoom_fit',
+    label: 'Fit to Window (Reset Zoom)',
+    category: 'View & Navigation',
+    defaultBinding: { key: '0', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '0', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'shortcuts_manager',
+    label: 'Keyboard Shortcuts Settings',
+    category: 'Edit',
+    defaultBinding: { key: ',', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: ',', metaOrCtrl: true, shift: false, alt: false },
+  },
+];
+
+const STORAGE_KEY = 'sentry_keyboard_shortcuts';
+
+class ShortcutManager {
+  private shortcuts: ShortcutItem[] = [];
+  private listeners = new Set<() => void>();
+
+  constructor() {
+    this.load();
+  }
+
+  private load(): void {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed: Record<string, ShortcutBinding> = JSON.parse(stored);
+        this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
+          ...item,
+          binding: parsed[item.id] ? { ...parsed[item.id] } : { ...item.defaultBinding },
+        }));
+        return;
+      }
+    } catch {
+      // Fallback to defaults
+    }
+    this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
+      ...item,
+      binding: { ...item.defaultBinding },
+    }));
+  }
+
+  private persist(): void {
+    try {
+      const record: Record<string, ShortcutBinding> = {};
+      for (const item of this.shortcuts) {
+        record[item.id] = item.binding;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+    } catch {
+      // Ignore localStorage quotas / private browsing errors
+    }
+    this.notify();
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  getAll(): ShortcutItem[] {
+    return [...this.shortcuts];
+  }
+
+  get(id: string): ShortcutItem | undefined {
+    return this.shortcuts.find((s) => s.id === id);
+  }
+
+  update(id: string, binding: ShortcutBinding): void {
+    this.shortcuts = this.shortcuts.map((item) =>
+      item.id === id ? { ...item, binding } : item
+    );
+    this.persist();
+  }
+
+  reset(id: string): void {
+    this.shortcuts = this.shortcuts.map((item) =>
+      item.id === id ? { ...item, binding: { ...item.defaultBinding } } : item
+    );
+    this.persist();
+  }
+
+  resetAll(): void {
+    this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
+      ...item,
+      binding: { ...item.defaultBinding },
+    }));
+    this.persist();
+  }
+
+  matches(e: KeyboardEvent, id: string): boolean {
+    const item = this.get(id);
+    if (!item) return false;
+
+    const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+    const hasCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+
+    if (item.binding.metaOrCtrl !== hasCmdOrCtrl) return false;
+    if (item.binding.shift !== e.shiftKey) return false;
+    if (item.binding.alt !== e.altKey) return false;
+
+    const pressedKey = e.key.toLowerCase();
+    const boundKey = item.binding.key.toLowerCase();
+
+    // Normalizing keys like '+' / '=' or '_' / '-'
+    if (boundKey === '=' && (pressedKey === '=' || pressedKey === '+')) return true;
+    if (boundKey === '-' && (pressedKey === '-' || pressedKey === '_')) return true;
+
+    return pressedKey === boundKey;
+  }
+}
+
+export const shortcutManager = new ShortcutManager();
+
+export function formatBinding(binding: ShortcutBinding): string {
+  const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+  const parts: string[] = [];
+
+  if (binding.metaOrCtrl) {
+    parts.push(isMac ? 'Cmd' : 'Ctrl');
+  }
+  if (binding.shift) {
+    parts.push('Shift');
+  }
+  if (binding.alt) {
+    parts.push(isMac ? 'Option' : 'Alt');
+  }
+
+  let keyDisplay = binding.key.toUpperCase();
+  if (binding.key === '=') keyDisplay = '+';
+  if (binding.key === '-') keyDisplay = '-';
+  if (binding.key === ',') keyDisplay = ',';
+
+  parts.push(keyDisplay);
+  return parts.join('+');
+}
+
+export function useShortcuts(): ShortcutItem[] {
+  const [shortcuts, setShortcuts] = useState<ShortcutItem[]>(() => shortcutManager.getAll());
+
+  useEffect(() => {
+    return shortcutManager.subscribe(() => {
+      setShortcuts(shortcutManager.getAll());
+    });
+  }, []);
+
+  return shortcuts;
+}

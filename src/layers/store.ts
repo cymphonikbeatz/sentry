@@ -124,22 +124,8 @@ export class LayerStore {
     if (!effectDef) return undefined;
 
     const count = this.history.current.layers.filter((l) => l.effectId === effectId).length + 1;
-    let defaultBlend: BlendMode = 'Normal';
-    let defaultOpacity = 1.0;
-    if (effectId === 'solid_color' || effectId === 'paper_texture') {
-      defaultBlend = 'Multiply';
-      if (effectId === 'paper_texture') defaultOpacity = 0.6;
-    } else if (
-      effectId === 'bloom' ||
-      effectId === 'image_layer' ||
-      effectId === 'light_leaks' ||
-      effectId === 'dust_and_scratches'
-    ) {
-      defaultBlend = 'Screen';
-      if (effectId === 'image_layer') defaultOpacity = 0.55;
-      if (effectId === 'light_leaks') defaultOpacity = 0.85;
-      if (effectId === 'dust_and_scratches') defaultOpacity = 0.8;
-    }
+    const defaultBlend: BlendMode = 'Normal';
+    const defaultOpacity = 1.0;
 
     const newLayer: Layer = {
       id: generateId(),
@@ -161,7 +147,7 @@ export class LayerStore {
   }
 
   /**
-   * Adds a secondary Image Layer (default blend Screen, opacity 0.55).
+   * Adds a secondary Image Layer (default blend Normal, opacity 1.0).
    */
   addImageLayer(
     optionsOrName?:
@@ -176,6 +162,11 @@ export class LayerStore {
           fit?: 'none' | 'contain' | 'cover';
           blendMode?: BlendMode;
           opacity?: number;
+          offsetX?: number;
+          offsetY?: number;
+          rotation?: number;
+          flipH?: boolean;
+          flipV?: boolean;
         },
     imageAssetId?: string
   ): Layer {
@@ -189,8 +180,13 @@ export class LayerStore {
     const scaleY = typeof opts?.scaleY === 'number' ? opts.scaleY : 1.0;
     const maintainAspectRatio = opts?.maintainAspectRatio ?? true;
     const fit = opts?.fit ?? 'none';
-    const blendMode = opts?.blendMode ?? 'Screen';
-    const opacity = opts?.opacity ?? 0.55;
+    const blendMode = opts?.blendMode ?? 'Normal';
+    const opacity = typeof opts?.opacity === 'number' ? opts.opacity : 1.0;
+    const offsetX = typeof opts?.offsetX === 'number' ? opts.offsetX : 0.0;
+    const offsetY = typeof opts?.offsetY === 'number' ? opts.offsetY : 0.0;
+    const rotation = typeof opts?.rotation === 'number' ? opts.rotation : 0;
+    const flipH = opts?.flipH ?? false;
+    const flipV = opts?.flipV ?? false;
 
     const newLayer: Layer = {
       id: generateId(),
@@ -206,12 +202,12 @@ export class LayerStore {
         scale,
         scaleX,
         scaleY,
-        offsetX: 0.0,
-        offsetY: 0.0,
-        rotation: 0,
+        offsetX,
+        offsetY,
+        rotation,
         fit,
-        flipH: false,
-        flipV: false,
+        flipH,
+        flipV,
         maintainAspectRatio,
       },
       seed: 0,
@@ -222,6 +218,34 @@ export class LayerStore {
     this.history.push(next);
     this.notify();
     return newLayer;
+  }
+
+  /**
+   * Toggles base lock state for a layer (Photoshop base lock toggle parity).
+   */
+  toggleLayerLock(id: string): void {
+    const layer = this.history.current.layers.find((l) => l.id === id);
+    if (!layer) return;
+    const isLocked = layer.locked ?? (layer.type === 'image');
+    const nextLayers = this.history.current.layers.map((l) =>
+      l.id === id ? { ...l, locked: !isLocked } : l
+    );
+    this.history.push({ ...this.history.current, layers: nextLayers });
+    this.notify();
+  }
+
+  /**
+   * Sets the Background layer name to the opened or dropped file name.
+   */
+  setBackgroundName(name: string): void {
+    if (!name || !name.trim()) return;
+    const bgLayer = this.history.current.layers[0];
+    if (!bgLayer) return;
+    const nextLayers = this.history.current.layers.map((l, idx) =>
+      idx === 0 ? { ...l, name: name.trim() } : l
+    );
+    this.history.push({ ...this.history.current, layers: nextLayers });
+    this.notify();
   }
 
   /**

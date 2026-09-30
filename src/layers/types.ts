@@ -426,6 +426,7 @@ export interface Layer {
   readonly params: LayerParams;
   readonly seed: number; // Deterministic integer seed
   readonly mask: LayerMask | null;
+  readonly locked?: boolean; // Optional base lock flag
 }
 
 export interface LayerStackState {
@@ -438,17 +439,22 @@ export interface LayerStackState {
 /**
  * Creates a default Background layer for an opened image.
  */
-export function createBackgroundLayer(id: string = 'background-layer'): Layer {
+export function createBackgroundLayer(
+  id: string = 'background-layer',
+  name: string = 'Background',
+  locked: boolean = true
+): Layer {
   return {
     id,
     type: 'image',
-    name: 'Background',
+    name,
     visible: true,
     opacity: 1.0,
     blendMode: 'Normal',
     params: { kind: 'image' },
     seed: 0,
     mask: null,
+    locked,
   };
 }
 
