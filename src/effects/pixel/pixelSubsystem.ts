@@ -10,9 +10,7 @@
 import { EffectRenderContext } from '../registry';
 import { createProgram } from '../../gl/shader';
 import { drawFullscreenQuad } from '../../gl/quad';
-import { RenderTarget } from '../../gl/renderTargetPool';
-import { hexToLinearRgb } from '../../gl/color';
-import { bayerTextureManager } from './bayerTexture';
+import { RenderTarget } from '../../gl/framebuffer';
 import { computeGridDimensions } from '../text/math';
 
 // ============================================================================

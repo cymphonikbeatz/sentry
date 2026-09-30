@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { getEffect, getEffectsByCategory, getAllEffects } from '../registry';
+import { getEffect, getEffectsByCategory } from '../registry';
 import { layerStore } from '../../layers/store';
 
 describe('Phase 6: PIXEL Category Effects & Registry Suite', () => {
@@ -45,6 +45,7 @@ describe('Phase 6: PIXEL Category Effects & Registry Suite', () => {
     for (const id of PIXEL_EFFECT_IDS) {
       const layer = layerStore.addEffectLayer(id);
       expect(layer).toBeDefined();
+      if (!layer) continue;
       expect(layer.type).toBe('effect');
       expect(layer.params.kind).toBe(id);
 
@@ -91,11 +92,16 @@ describe('Phase 6: PIXEL Category Effects & Registry Suite', () => {
 
   it('supports updating parameters on a pixel effect layer', () => {
     const layer = layerStore.addEffectLayer('dithering');
+    expect(layer).toBeDefined();
+    if (!layer) return;
     layerStore.updateParams(layer.id, {
+      kind: 'dithering',
       matrixSize: '8x8',
       bitDepth: 4,
       pixelSize: 2,
       preserveColors: true,
+      color: '#ffffff',
+      backgroundColor: '#000000',
     });
 
     const updated = layerStore.getState().layers.find((l) => l.id === layer.id);
