@@ -660,7 +660,7 @@ export async function runGpuSelfTest(
     const pixelateEffect = new PixelateEffect();
 
     const pixPool = new RenderTargetPool(gl);
-    const pixQuad = createFullscreenQuad(gl);
+    const pixQuad = createFullscreenQuad(gl, false);
 
     // 16x16 gradient test pattern from 0.0 to 1.0
     const pixData = new Float32Array(16 * 16 * 4);
@@ -680,7 +680,13 @@ export async function runGpuSelfTest(
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
     // 7a. Test Threshold
-    const threshOutTarget = createRenderTarget(gl, 16, 16);
+    const threshOutTarget = createRenderTarget(gl, 16, 16, {
+      internalFormat: gl.RGBA16F,
+      format: gl.RGBA,
+      type: gl.HALF_FLOAT,
+      minFilter: gl.NEAREST,
+      magFilter: gl.NEAREST,
+    });
     thresholdEffect.render(
       {
         gl,
@@ -719,7 +725,13 @@ export async function runGpuSelfTest(
     }
 
     // 7b. Test Pixelate (16x16 with 4x4 blocks -> cellSize = 4/16 = 0.25)
-    const pixelateOutTarget = createRenderTarget(gl, 16, 16);
+    const pixelateOutTarget = createRenderTarget(gl, 16, 16, {
+      internalFormat: gl.RGBA16F,
+      format: gl.RGBA,
+      type: gl.HALF_FLOAT,
+      minFilter: gl.NEAREST,
+      magFilter: gl.NEAREST,
+    });
     pixelateEffect.render(
       {
         gl,

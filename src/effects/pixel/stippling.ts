@@ -57,29 +57,29 @@ void main() {
   // Local UV in [0..1] within the cell
   vec2 localUV = fract(pixelCoord / u_cellSize);
 
-  // Base 9 sub-cell locations (3x3 grid) jittered deterministically
-  const int MAX_DOTS = 9;
+  // Base 16 sub-cell locations (4x4 grid) jittered deterministically
+  const int MAX_DOTS = 16;
   float activeDotCount = clamp(inkCoverage * u_density * float(MAX_DOTS), 0.0, float(MAX_DOTS));
 
   float dotAccum = 0.0;
-  float dotRadiusPx = max(0.5, u_dotSize);
+  float dotRadiusPx = max(0.6, u_dotSize * (0.85 + 0.45 * inkCoverage));
 
   for (int i = 0; i < MAX_DOTS; i++) {
     if (float(i) >= activeDotCount) break;
 
-    int gx = i % 3;
-    int gy = i / 3;
-    vec2 baseSubPos = (vec2(float(gx) + 0.5, float(gy) + 0.5)) / 3.0;
+    int gx = i % 4;
+    int gy = i / 4;
+    vec2 baseSubPos = (vec2(float(gx) + 0.5, float(gy) + 0.5)) / 4.0;
 
     // Pseudo-random jitter offset from hash22
-    vec2 randOffset = (hash22(cellIndex * 13.37 + vec2(float(i) * 7.19, float(i) * 3.41)) - 0.5) * u_jitter * 0.3;
+    vec2 randOffset = (hash22(cellIndex * 13.37 + vec2(float(i) * 7.19, float(i) * 3.41)) - 0.5) * u_jitter * 0.25;
     vec2 dotCenter = baseSubPos + randOffset;
 
     // Distance in physical pixels
     vec2 diffPx = (localUV - dotCenter) * u_cellSize;
     float dist = length(diffPx);
 
-    float aa = 1.0;
+    float aa = 0.75;
     float dotAlpha = smoothstep(dotRadiusPx + aa, dotRadiusPx - aa, dist);
     dotAccum = max(dotAccum, dotAlpha);
   }
