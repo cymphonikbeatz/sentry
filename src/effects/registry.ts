@@ -39,6 +39,16 @@ import { MorseCodeEffect } from './text/morse';
 import { MatrixRainEffect } from './text/matrixRain';
 import { TypewriterEffect } from './text/typewriter';
 
+import { DitheringEffect } from './pixel/dithering';
+import { HalftoneEffect } from './pixel/halftone';
+import { DotsEffect } from './pixel/dots';
+import { PixelateEffect } from './pixel/pixelate';
+import { ThresholdEffect } from './pixel/threshold';
+import { StipplingEffect } from './pixel/stippling';
+import { HeatmapEffect } from './pixel/heatmap';
+import { RisographEffect } from './pixel/risograph';
+import { PointillismEffect } from './pixel/pointillism';
+
 export type EffectCategory =
   | 'TONE'
   | 'LIGHT'
@@ -333,6 +343,15 @@ export const effectRegistry: Record<string, EffectDefinition<any>> = {
   morse_code: new MorseCodeEffect(),
   matrix_rain: new MatrixRainEffect(),
   typewriter: new TypewriterEffect(),
+  dithering: new DitheringEffect(),
+  halftone: new HalftoneEffect(),
+  dots: new DotsEffect(),
+  pixelate: new PixelateEffect(),
+  threshold: new ThresholdEffect(),
+  stippling: new StipplingEffect(),
+  heatmap: new HeatmapEffect(),
+  risograph: new RisographEffect(),
+  pointillism: new PointillismEffect(),
 };
 
 export function getEffect(id: string): EffectDefinition<any> | undefined {

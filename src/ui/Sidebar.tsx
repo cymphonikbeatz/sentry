@@ -13,6 +13,7 @@ import {
   BookmarkPlus,
   Settings,
   Type,
+  Grid,
 } from 'lucide-react';
 import { layerStore } from '../layers/store';
 import { EffectCategory, getEffectsByCategory } from '../effects/registry';
@@ -47,6 +48,8 @@ function getCategoryIcon(cat: EffectCategory) {
       return <Palette size={13} style={{ color: '#ec4899' }} />;
     case 'TEXT':
       return <Type size={13} style={{ color: '#10b981' }} />;
+    case 'PIXEL':
+      return <Grid size={13} style={{ color: '#f59e0b' }} />;
     default:
       return <Sparkles size={13} style={{ color: 'var(--accent)' }} />;
   }
