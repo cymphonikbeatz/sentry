@@ -9,7 +9,7 @@ import {
 import { runGpuSelfTest } from '../gl/selfTest';
 import { compositor, CompositorDiagnostics } from '../layers/compositor';
 import { useLayerStore, layerStore, useEditingMaskLayerId, useMaskBrushSettings } from '../layers/store';
-import { LineSegment } from '../layers/types';
+import { LineSegment, isLiveLayer } from '../layers/types';
 import { imageToScreenCoords, screenToImageCoords, calculateAspectFit } from '../layers/coordinates';
 import { paintStrokeSegment } from '../layers/mask';
 import { LineHandleDragController } from './lineHandleDrag';
@@ -189,6 +189,15 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
     setDiagnostics(compositor.diagnostics);
     setRenderStatus('idle');
+
+    // Live Layer Continuous Animation Loop:
+    // If any active, visible layer is a live animated layer (Matrix Rain / Typewriter), keep ticking!
+    // When no live layers are visible, idle zero GL calls is strictly maintained.
+    const hasLive = stack.layers.some((l) => isLiveLayer(l));
+    if (hasLive && !(window as unknown as { __PAUSE_CANVAS_RAF__?: boolean }).__PAUSE_CANVAS_RAF__) {
+      isDirtyRef.current = true;
+      rafIdRef.current = requestAnimationFrame(executeRender);
+    }
   }, []);
 
   /**

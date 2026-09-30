@@ -12,6 +12,7 @@ import {
   Bookmark,
   BookmarkPlus,
   Settings,
+  Type,
 } from 'lucide-react';
 import { layerStore } from '../layers/store';
 import { EffectCategory, getEffectsByCategory } from '../effects/registry';
@@ -44,6 +45,8 @@ function getCategoryIcon(cat: EffectCategory) {
       return <Sliders size={13} style={{ color: '#a78bfa' }} />;
     case 'COMPOSITE':
       return <Palette size={13} style={{ color: '#ec4899' }} />;
+    case 'TEXT':
+      return <Type size={13} style={{ color: '#10b981' }} />;
     default:
       return <Sparkles size={13} style={{ color: 'var(--accent)' }} />;
   }
@@ -88,6 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     FOCUS: true,
     TEXTURE: true,
     COMPOSITE: true,
+    TEXT: true,
   });
 
   const toggleCategory = (cat: string) => {

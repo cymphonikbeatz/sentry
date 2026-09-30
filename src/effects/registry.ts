@@ -30,6 +30,15 @@ import { DustAndScratchesEffect } from './texture/dustAndScratches';
 import { LightLeaksEffect } from './light/lightLeaks';
 import { PaperTextureEffect } from './texture/paperTexture';
 
+import { AsciiEffect } from './text/ascii';
+import { BinaryCodeEffect } from './text/binary';
+import { HexDumpEffect } from './text/hexDump';
+import { BrailleEffect } from './text/braille';
+import { EmojiEffect } from './text/emoji';
+import { MorseCodeEffect } from './text/morse';
+import { MatrixRainEffect } from './text/matrixRain';
+import { TypewriterEffect } from './text/typewriter';
+
 export type EffectCategory =
   | 'TONE'
   | 'LIGHT'
@@ -110,6 +119,7 @@ export interface EffectRenderContext {
   pool: RenderTargetPool;
   blurRenderer: BlurRenderer;
   layerTexture?: { texture: WebGLTexture; width: number; height: number } | null;
+  time?: number;
 }
 
 export interface EffectDefinition<P extends LayerParams = LayerParams> {
@@ -119,6 +129,7 @@ export interface EffectDefinition<P extends LayerParams = LayerParams> {
   readonly description: string;
   readonly defaultParams: P;
   readonly paramSchema: readonly ParamSchemaItem[];
+  readonly isLive?: boolean;
   init?(gl: WebGL2RenderingContext): void;
   render(context: EffectRenderContext, params: P): void;
   dispose(): void;
@@ -314,6 +325,14 @@ export const effectRegistry: Record<string, EffectDefinition<any>> = {
   dust_and_scratches: new DustAndScratchesEffect(),
   light_leaks: new LightLeaksEffect(),
   paper_texture: new PaperTextureEffect(),
+  ascii: new AsciiEffect(),
+  binary_code: new BinaryCodeEffect(),
+  hex_dump: new HexDumpEffect(),
+  braille: new BrailleEffect(),
+  emoji: new EmojiEffect(),
+  morse_code: new MorseCodeEffect(),
+  matrix_rain: new MatrixRainEffect(),
+  typewriter: new TypewriterEffect(),
 };
 
 export function getEffect(id: string): EffectDefinition<any> | undefined {

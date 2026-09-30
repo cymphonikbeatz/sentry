@@ -164,6 +164,104 @@ export interface PaperTextureParams {
   readonly fiberAngle: number; // 0 .. 180 degrees
 }
 
+export interface AsciiParams {
+  readonly kind: 'ascii';
+  readonly cellSize: number; // normalized spatial, default 0.015 (approx 14px on 900px)
+  readonly characterOpacity: number; // 0.0 .. 1.0, default 1.0
+  readonly color: string; // Hex, default '#ffffff'
+  readonly backgroundColor: string; // Hex, default '#0b1017'
+  readonly preserveColors: boolean; // default false
+  readonly drawBackground: boolean; // default true
+  readonly backgroundBlur: number; // 0 .. 50px, default 0
+  readonly invert: boolean; // default false
+}
+
+export interface BinaryCodeParams {
+  readonly kind: 'binary_code';
+  readonly cellSize: number; // normalized spatial, default 0.015
+  readonly characterOpacity: number; // 0.0 .. 1.0, default 1.0
+  readonly color: string; // Hex, default '#00ff66'
+  readonly backgroundColor: string; // Hex, default '#0b1017'
+  readonly preserveColors: boolean; // default false
+  readonly drawBackground: boolean; // default true
+  readonly backgroundBlur: number; // 0 .. 50px, default 0
+  readonly density: number; // 0.1 .. 2.0, default 1.0
+}
+
+export interface HexDumpParams {
+  readonly kind: 'hex_dump';
+  readonly cellSize: number; // normalized spatial, default 0.020
+  readonly characterOpacity: number; // 0.0 .. 1.0, default 1.0
+  readonly color: string; // Hex, default '#38bdf8'
+  readonly backgroundColor: string; // Hex, default '#0b1017'
+  readonly preserveColors: boolean; // default false
+  readonly drawBackground: boolean; // default true
+  readonly backgroundBlur: number; // 0 .. 50px, default 0
+}
+
+export interface BrailleParams {
+  readonly kind: 'braille';
+  readonly cellSize: number; // normalized spatial, default 0.018
+  readonly characterOpacity: number; // 0.0 .. 1.0, default 1.0
+  readonly color: string; // Hex, default '#ffffff'
+  readonly backgroundColor: string; // Hex, default '#0b1017'
+  readonly preserveColors: boolean; // default false
+  readonly drawBackground: boolean; // default true
+  readonly backgroundBlur: number; // 0 .. 50px, default 0
+  readonly threshold: number; // 0.1 .. 0.9, default 0.5
+  readonly invert: boolean; // default false
+}
+
+export interface EmojiParams {
+  readonly kind: 'emoji';
+  readonly cellSize: number; // normalized spatial, default 0.024
+  readonly characterOpacity: number; // 0.0 .. 1.0, default 1.0
+  readonly color: string; // Hex, default '#ffffff'
+  readonly backgroundColor: string; // Hex, default '#0b1017'
+  readonly preserveColors: boolean; // default true
+  readonly drawBackground: boolean; // default true
+  readonly backgroundBlur: number; // 0 .. 50px, default 0
+}
+
+export interface MorseCodeParams {
+  readonly kind: 'morse_code';
+  readonly cellSize: number; // normalized spatial, default 0.020
+  readonly characterOpacity: number; // 0.0 .. 1.0, default 1.0
+  readonly color: string; // Hex, default '#fbbf24'
+  readonly backgroundColor: string; // Hex, default '#0b1017'
+  readonly preserveColors: boolean; // default false
+  readonly drawBackground: boolean; // default true
+  readonly backgroundBlur: number; // 0 .. 50px, default 0
+}
+
+export interface MatrixRainParams {
+  readonly kind: 'matrix_rain';
+  readonly cellSize: number; // normalized spatial, default 0.016
+  readonly characterOpacity: number; // 0.0 .. 1.0, default 1.0
+  readonly color: string; // Hex, default '#00ff66'
+  readonly headColor: string; // Hex, default '#d1fae5'
+  readonly backgroundColor: string; // Hex, default '#0b1017'
+  readonly preserveColors: boolean; // default false
+  readonly drawBackground: boolean; // default false
+  readonly backgroundBlur: number; // 0 .. 50px, default 0
+  readonly speed: number; // 0.2 .. 5.0, default 1.5
+  readonly tailLength: number; // 4 .. 32, default 12
+}
+
+export interface TypewriterParams {
+  readonly kind: 'typewriter';
+  readonly cellSize: number; // normalized spatial, default 0.016
+  readonly characterOpacity: number; // 0.0 .. 1.0, default 1.0
+  readonly color: string; // Hex, default '#ffffff'
+  readonly backgroundColor: string; // Hex, default '#0b1017'
+  readonly preserveColors: boolean; // default false
+  readonly drawBackground: boolean; // default true
+  readonly backgroundBlur: number; // 0 .. 50px, default 0
+  readonly speed: number; // 0.0 .. 5.0, default 1.0 (0 = paused/manual scrub)
+  readonly progress: number; // 0.0 .. 1.0, default 1.0
+  readonly showCursor: boolean; // default true
+}
+
 export type LayerParams =
   | ExposureParams
   | SolidColorParams
@@ -183,7 +281,30 @@ export type LayerParams =
   | SharpenParams
   | DustAndScratchesParams
   | LightLeaksParams
-  | PaperTextureParams;
+  | PaperTextureParams
+  | AsciiParams
+  | BinaryCodeParams
+  | HexDumpParams
+  | BrailleParams
+  | EmojiParams
+  | MorseCodeParams
+  | MatrixRainParams
+  | TypewriterParams;
+
+/**
+ * Returns true if a layer is a "live" animated layer that requires
+ * a per-frame render loop while visible.
+ */
+export function isLiveLayer(layer: Layer): boolean {
+  if (!layer.visible) return false;
+  const kind = layer.params.kind;
+  if (kind === 'matrix_rain') return true;
+  if (kind === 'typewriter') {
+    // Typewriter is live when animated (speed > 0)
+    return (layer.params as TypewriterParams).speed > 0;
+  }
+  return false;
+}
 
 export interface LayerMask {
   readonly id: string;
