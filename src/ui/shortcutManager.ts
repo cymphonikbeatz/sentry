@@ -7,10 +7,17 @@ export interface ShortcutBinding {
   alt: boolean;
 }
 
+export type ShortcutCategory =
+  | 'File'
+  | 'Edit'
+  | 'Transform'
+  | 'Layers & Mask'
+  | 'View & Navigation';
+
 export interface ShortcutItem {
   id: string;
   label: string;
-  category: 'File' | 'Edit' | 'Layers & Mask' | 'View & Navigation';
+  category: ShortcutCategory;
   binding: ShortcutBinding;
   defaultBinding: ShortcutBinding;
 }
@@ -54,16 +61,30 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
   {
     id: 'transform_layer',
     label: 'Free Transform Layer',
-    category: 'Layers & Mask',
+    category: 'Transform',
     defaultBinding: { key: 't', metaOrCtrl: true, shift: false, alt: false },
     binding: { key: 't', metaOrCtrl: true, shift: false, alt: false },
   },
   {
     id: 'toggle_transform_snap',
     label: 'Toggle Transform Snap',
-    category: 'Layers & Mask',
+    category: 'Transform',
     defaultBinding: { key: 't', metaOrCtrl: true, shift: true, alt: false },
     binding: { key: 't', metaOrCtrl: true, shift: true, alt: false },
+  },
+  {
+    id: 'commit_transform',
+    label: 'Commit Transform',
+    category: 'Transform',
+    defaultBinding: { key: 'enter', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: 'enter', metaOrCtrl: false, shift: false, alt: false },
+  },
+  {
+    id: 'cancel_transform',
+    label: 'Cancel Transform',
+    category: 'Transform',
+    defaultBinding: { key: 'escape', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: 'escape', metaOrCtrl: false, shift: false, alt: false },
   },
   {
     id: 'invert_mask',
@@ -124,11 +145,13 @@ class ShortcutManager {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed: Record<string, ShortcutBinding> = JSON.parse(stored);
-        this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
-          ...item,
-          binding: parsed[item.id] ? { ...parsed[item.id] } : { ...item.defaultBinding },
-        }));
-        return;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
+            ...item,
+            binding: parsed[item.id] ? { ...parsed[item.id] } : { ...item.defaultBinding },
+          }));
+          return;
+        }
       }
     } catch {
       // Fallback to defaults
@@ -169,6 +192,50 @@ class ShortcutManager {
 
   get(id: string): ShortcutItem | undefined {
     return this.shortcuts.find((s) => s.id === id);
+  }
+
+  register(item: ShortcutItem): void {
+    const existingIndex = this.shortcuts.findIndex((s) => s.id === item.id);
+    if (existingIndex >= 0) {
+      const existing = this.shortcuts[existingIndex];
+      const isCustomized =
+        JSON.stringify(existing.binding) !== JSON.stringify(existing.defaultBinding);
+      this.shortcuts[existingIndex] = {
+        ...item,
+        binding: isCustomized ? existing.binding : item.binding,
+      };
+    } else {
+      let binding = { ...item.defaultBinding };
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed[item.id]) {
+            binding = { ...parsed[item.id] };
+          }
+        }
+      } catch {
+        // use default
+      }
+      this.shortcuts.push({
+        ...item,
+        binding,
+      });
+    }
+
+    if (!DEFAULT_SHORTCUTS.some((s) => s.id === item.id)) {
+      DEFAULT_SHORTCUTS.push({ ...item });
+    }
+
+    this.notify();
+  }
+
+  unregister(id: string): void {
+    const index = this.shortcuts.findIndex((s) => s.id === id);
+    if (index >= 0) {
+      this.shortcuts.splice(index, 1);
+      this.notify();
+    }
   }
 
   update(id: string, binding: ShortcutBinding): void {
@@ -224,10 +291,12 @@ class ShortcutManager {
     const pressedKey = e.key.toLowerCase();
     const boundKey = item.binding.key.toLowerCase();
 
-    // Normalizing keys like '+' / '=' or '_' / '-' or ';' / ':'
+    // Normalizing keys like '+' / '=' or '_' / '-' or ';' / ':' or 'Enter' / 'Escape'
     if (boundKey === '=' && (pressedKey === '=' || pressedKey === '+')) return true;
     if (boundKey === '-' && (pressedKey === '-' || pressedKey === '_')) return true;
     if (boundKey === ';' && (pressedKey === ';' || pressedKey === ':')) return true;
+    if (boundKey === 'enter' && pressedKey === 'enter') return true;
+    if (boundKey === 'escape' && (pressedKey === 'escape' || pressedKey === 'esc')) return true;
 
     return pressedKey === boundKey;
   }
@@ -254,6 +323,8 @@ export function formatBinding(binding: ShortcutBinding): string {
   if (binding.key === '-') keyDisplay = '-';
   if (binding.key === ',') keyDisplay = ',';
   if (binding.key === ';') keyDisplay = ';';
+  if (binding.key.toLowerCase() === 'enter') keyDisplay = 'Enter';
+  if (binding.key.toLowerCase() === 'escape') keyDisplay = 'Esc';
 
   parts.push(keyDisplay);
   return parts.join('+');

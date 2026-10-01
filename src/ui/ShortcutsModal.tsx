@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, RotateCcw, Keyboard, Check } from 'lucide-react';
+import { X, RotateCcw, Keyboard, Check, Search } from 'lucide-react';
 import {
   shortcutManager,
   useShortcuts,
   formatBinding,
   ShortcutBinding,
+  ShortcutCategory,
 } from './shortcutManager';
 
 interface ShortcutsModalProps {
@@ -16,10 +17,12 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
   const shortcuts = useShortcuts();
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
     if (!isOpen) {
       setRecordingId(null);
+      setSearchQuery('');
       return;
     }
 
@@ -44,8 +47,11 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           return;
         }
 
-        const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-        const hasCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+        const isMac =
+          typeof navigator !== 'undefined' &&
+          (navigator.platform.toUpperCase().indexOf('MAC') >= 0 ||
+            (typeof process !== 'undefined' && process.platform === 'darwin'));
+        const hasCmdOrCtrl = isMac ? (e.metaKey || e.ctrlKey) : (e.ctrlKey || e.metaKey);
 
         const newBinding: ShortcutBinding = {
           key: e.key.toLowerCase(),
@@ -65,11 +71,27 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
 
   if (!isOpen) return null;
 
-  const categories = ['All', 'File', 'Edit', 'Layers & Mask', 'View & Navigation'];
-  const filteredShortcuts =
-    activeTab === 'All'
-      ? shortcuts
-      : shortcuts.filter((item) => item.category === activeTab);
+  const categories: (ShortcutCategory | 'All')[] = [
+    'All',
+    'File',
+    'Edit',
+    'Transform',
+    'Layers & Mask',
+    'View & Navigation',
+  ];
+
+  const query = searchQuery.trim().toLowerCase();
+  const filteredShortcuts = shortcuts.filter((item) => {
+    const matchesTab = activeTab === 'All' || item.category === activeTab;
+    if (!matchesTab) return false;
+    if (!query) return true;
+    return (
+      item.label.toLowerCase().includes(query) ||
+      item.category.toLowerCase().includes(query) ||
+      formatBinding(item.binding).toLowerCase().includes(query) ||
+      item.id.toLowerCase().includes(query)
+    );
+  });
 
   return (
     <div className="modal-backdrop" data-testid="shortcuts-modal-backdrop">
@@ -91,6 +113,27 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           >
             <X size={16} />
           </button>
+        </div>
+
+        <div className="shortcuts-search-wrap">
+          <Search size={14} className="shortcuts-search-icon" />
+          <input
+            type="text"
+            placeholder="Search shortcuts (e.g. snap, transform, zoom)..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="shortcuts-search-input"
+            data-testid="shortcuts-search-input"
+          />
+          {searchQuery && (
+            <button
+              className="shortcuts-search-clear"
+              onClick={() => setSearchQuery('')}
+              title="Clear search"
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
 
         <div className="shortcuts-modal-tabs">

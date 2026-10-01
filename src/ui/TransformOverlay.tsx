@@ -60,7 +60,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
   // Read shortcut live from shortcutManager
   const shortcuts = useShortcuts();
   const snapShortcut = shortcuts.find((s) => s.id === 'toggle_transform_snap');
-  const shortcutDisplay = snapShortcut ? formatBinding(snapShortcut.binding) : 'Cmd+;';
+  const shortcutDisplay = snapShortcut ? formatBinding(snapShortcut.binding) : 'Cmd+Shift+T';
 
   // Drag interaction state
   const [, setActiveHandle] = useState<HandleType | null>(null);
@@ -479,10 +479,10 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
         return;
       }
 
-      if (e.key === 'Enter') {
+      if (shortcutManager.matches(e, 'commit_transform') || e.key === 'Enter') {
         e.preventDefault();
         onCommit?.();
-      } else if (e.key === 'Escape') {
+      } else if (shortcutManager.matches(e, 'cancel_transform') || e.key === 'Escape') {
         e.preventDefault();
         layerStore.updateParams(layer.id, initialParamsRef.current);
         onCancel?.();

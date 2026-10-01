@@ -17,6 +17,7 @@ import { paintStrokeSegment } from '../layers/mask';
 import { LineHandleDragController } from './lineHandleDrag';
 import { TransformOverlay } from './TransformOverlay';
 import { shortcutManager } from './shortcutManager';
+import { saveSnapSettings, loadSnapSettings } from '../layers/transformSnap';
 import { HALATION_PRESETS } from '../presets';
 import {
   Image as ImageIcon,
@@ -1000,6 +1001,17 @@ async function loadBitmapFromBlob(
         if (curActive?.type === 'image_layer') {
           e.preventDefault();
           setIsTransformActive((prev) => !prev);
+          return;
+        }
+      }
+
+      // Toggle Transform Snap Shortcut (Default: Cmd/Ctrl + Shift + T)
+      if (shortcutManager.matches(e, 'toggle_transform_snap') && !isTransformActive) {
+        const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
+        if (curActive?.type === 'image_layer') {
+          e.preventDefault();
+          const { enabled, config } = loadSnapSettings();
+          saveSnapSettings(!enabled, config);
           return;
         }
       }

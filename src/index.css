@@ -2395,6 +2395,54 @@ input[type="text"]:focus, input[type="number"]:focus,
   overflow: hidden;
 }
 
+.shortcuts-search-wrap {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px 0 16px;
+  position: relative;
+  background: var(--bg-surface);
+}
+
+.shortcuts-search-icon {
+  position: absolute;
+  left: 26px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.shortcuts-search-input {
+  width: 100%;
+  padding: 6px 28px 6px 30px;
+  background: var(--bg-control);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.shortcuts-search-input:focus {
+  border-color: var(--accent);
+}
+
+.shortcuts-search-clear {
+  position: absolute;
+  right: 24px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shortcuts-search-clear:hover {
+  color: var(--text-primary);
+}
+
 .shortcuts-modal-tabs {
   display: flex;
   gap: 6px;
