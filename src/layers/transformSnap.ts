@@ -82,7 +82,17 @@ export function snapAngle(angleDeg: number, stepDeg: number): number {
 
 /**
  * Snaps a 2D position in source-image pixels to the nearest grid step.
+ *
+ * GRID ORIGIN:
+ * The move grid is strictly anchored to the SOURCE-IMAGE TOP-LEFT CORNER (0, 0),
+ * NOT the image center. Grid lines fall at exact multiples of `gridSize`:
+ *   x = k * gridSize, y = m * gridSize (where k, m are integers).
+ *
  * Reference point: Layer center in source-image pixels.
+ * For an odd-dimensioned image (e.g. 4001 x 3001 px), the image center is at
+ * (2000.5, 1500.5). With default gridSize = 10 px, the center snaps to
+ * (2000.0, 1500.0) or (2010.0, 1500.0), maintaining alignment to the source grid.
+ *
  * Rounding: Uses Math.round (round half-up).
  */
 export function snapPosition(

@@ -65,15 +65,42 @@ describe('TransformOverlay Discrete Snapping Integration Tests', () => {
     expect(localStorage.getItem('sentry_transform_snap_enabled')).toBe('false');
   });
 
-  it('toggles snap via keyboard shortcut', () => {
+  it('toggles snap via keyboard shortcut (Cmd/Ctrl + Shift + T) and ignores when text input is focused', () => {
     const { container } = setupOverlay();
     const toggleBtn = container.querySelector('[data-testid="transform-snap-toggle"]') as HTMLButtonElement;
     expect(toggleBtn.classList.contains('active')).toBe(false);
 
-    // Default shortcut is Cmd/Ctrl + ;
+    // 1. Should ignore when a text input is focused
+    const textInput = document.createElement('input');
+    textInput.type = 'text';
+    document.body.appendChild(textInput);
+    textInput.focus();
+
+    act(() => {
+      textInput.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 't',
+          shiftKey: true,
+          metaKey: true,
+          ctrlKey: true,
+          bubbles: true,
+        })
+      );
+    });
+
+    expect(toggleBtn.classList.contains('active')).toBe(false);
+    document.body.removeChild(textInput);
+
+    // 2. Normal shortcut dispatch on window toggles snap
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: ';', metaKey: true, ctrlKey: true, bubbles: true })
+        new KeyboardEvent('keydown', {
+          key: 't',
+          shiftKey: true,
+          metaKey: true,
+          ctrlKey: true,
+          bubbles: true,
+        })
       );
     });
 
@@ -204,5 +231,53 @@ describe('TransformOverlay Discrete Snapping Integration Tests', () => {
     expect(Math.abs(params.scale! - steps * 0.05)).toBeLessThan(0.0001);
 
     window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+  });
+
+  it('snaps scale independently per-axis when maintainAspectRatio is false', () => {
+    saveSnapSettings(true, { rotationStep: 15, gridSize: 10, scaleStep: 5 });
+    const { container, layer } = setupOverlay({ maintainAspectRatio: false, scale: 1.0 });
+
+    const handleE = container.querySelector('[data-testid="transform-handle-e"]')!;
+    fireEvent.pointerDown(handleE, { clientX: 500, clientY: 300, pointerId: 1 });
+
+    window.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 520, clientY: 300, pointerId: 1 })
+    );
+
+    const params = layerStore.getState().layers.find((l) => l.id === layer.id)
+      ?.params as ImageLayerParams;
+    const steps = Math.round(params.scale! / 0.05);
+    expect(Math.abs(params.scale! - steps * 0.05)).toBeLessThan(0.0001);
+
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+  });
+
+  it('records exactly ONE undo step per drag and does not record undo steps for toggling snap', () => {
+    saveSnapSettings(true, { rotationStep: 15, gridSize: 10, scaleStep: 5 });
+    const { container, layer } = setupOverlay();
+
+    const initialCanUndo = layerStore.canUndo;
+
+    // Toggling snap should not create an undo history entry
+    const toggleBtn = container.querySelector('[data-testid="transform-snap-toggle"]') as HTMLButtonElement;
+    fireEvent.click(toggleBtn);
+    expect(layerStore.canUndo).toBe(initialCanUndo);
+    fireEvent.click(toggleBtn);
+    expect(layerStore.canUndo).toBe(initialCanUndo);
+
+    // Perform a move drag with snap active
+    const bbox = container.querySelector('[data-testid="transform-bounding-box"]')!;
+    fireEvent.pointerDown(bbox, { clientX: 400, clientY: 300, pointerId: 1 });
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 414, clientY: 300, pointerId: 1 }));
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 420, clientY: 300, pointerId: 1 }));
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+
+    // Verify exactly one undo step was created
+    expect(layerStore.canUndo).toBe(true);
+    layerStore.undo();
+    const revertedParams = layerStore.getState().layers.find((l) => l.id === layer.id)
+      ?.params as ImageLayerParams;
+    expect(revertedParams.offsetX).toBe(0.0);
+    expect(revertedParams.offsetY).toBe(0.0);
   });
 });

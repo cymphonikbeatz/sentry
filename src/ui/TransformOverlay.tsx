@@ -282,14 +282,21 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
           snapConfigRef.current
         );
 
-        const finalOffsetX = moveRes.position.x / canvasWidth - 0.5;
-        const finalOffsetY = 0.5 - moveRes.position.y / canvasHeight;
-
-        nextParams = {
-          ...nextParams,
-          offsetX: parseFloat(finalOffsetX.toFixed(4)),
-          offsetY: parseFloat(finalOffsetY.toFixed(4)),
-        };
+        if (moveRes.isSnapped) {
+          const finalOffsetX = parseFloat((moveRes.position.x / canvasWidth - 0.5).toFixed(6));
+          const finalOffsetY = parseFloat((0.5 - moveRes.position.y / canvasHeight).toFixed(6));
+          nextParams = {
+            ...nextParams,
+            offsetX: finalOffsetX,
+            offsetY: finalOffsetY,
+          };
+        } else {
+          nextParams = {
+            ...nextParams,
+            offsetX: rawOffsetX,
+            offsetY: rawOffsetY,
+          };
+        }
         currentIsSnapped = moveRes.isSnapped;
       } else if (session.handle.startsWith('rot-')) {
         // Rotation relative to center point on screen
@@ -832,32 +839,42 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
             </div>
 
             {/* Move Grid Size */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label htmlFor="snap-grid-size" style={{ color: '#cbd5e1', fontSize: '10.5px' }}>
-                Move Grid
-              </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                <input
-                  id="snap-grid-size"
-                  data-testid="transform-snap-grid-size"
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={snapConfig.gridSize}
-                  onChange={(e) => handleUpdateStep('gridSize', Number(e.target.value))}
-                  style={{
-                    width: '44px',
-                    padding: '2px 4px',
-                    fontSize: '11px',
-                    background: 'rgba(0,0,0,0.4)',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    borderRadius: '3px',
-                    color: '#fff',
-                    textAlign: 'right',
-                  }}
-                />
-                <span style={{ color: '#64748b', fontSize: '10.5px' }}>px</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label
+                  htmlFor="snap-grid-size"
+                  title="Move grid is anchored to source-image top-left corner (0, 0)"
+                  style={{ color: '#cbd5e1', fontSize: '10.5px', cursor: 'help' }}
+                >
+                  Move Grid
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                  <input
+                    id="snap-grid-size"
+                    data-testid="transform-snap-grid-size"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={snapConfig.gridSize}
+                    onChange={(e) => handleUpdateStep('gridSize', Number(e.target.value))}
+                    title="Move grid step in source-image pixels (anchored to top-left 0,0)"
+                    style={{
+                      width: '44px',
+                      padding: '2px 4px',
+                      fontSize: '11px',
+                      background: 'rgba(0,0,0,0.4)',
+                      border: '1px solid rgba(255,255,255,0.15)',
+                      borderRadius: '3px',
+                      color: '#fff',
+                      textAlign: 'right',
+                    }}
+                  />
+                  <span style={{ color: '#64748b', fontSize: '10.5px' }}>px</span>
+                </div>
               </div>
+              <span style={{ fontSize: '9px', color: '#64748b' }}>
+                Anchored to top-left (0,0)
+              </span>
             </div>
 
             {/* Scale Step */}

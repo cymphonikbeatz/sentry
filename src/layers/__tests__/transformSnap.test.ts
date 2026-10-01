@@ -251,6 +251,55 @@ describe('transformSnap Pure Math & Logic Tests', () => {
       expect(resAtZoom1x.position).toEqual({ x: 500, y: 300 });
       expect(resAtZoom4x.position).toEqual({ x: 500, y: 300 });
     });
+
+    it('proves snap off equals raw pointer-derived value exactly without whole-pixel rounding', () => {
+      const rawCenter = { x: 414.0, y: 306.8 };
+
+      // Snap OFF with no Alt: returns exact raw value, not rounded to (414, 307)
+      const resOff = resolveMovePosition(rawCenter, false, { altKey: false }, config);
+      expect(resOff.position.x).toBe(414.0);
+      expect(resOff.position.y).toBe(306.8);
+      expect(resOff.position).toEqual({ x: 414.0, y: 306.8 });
+      expect(resOff.isSnapped).toBe(false);
+
+      // Snap ON with Alt held: inverts to continuous and returns exact raw value
+      const resAltInvert = resolveMovePosition(rawCenter, true, { altKey: true }, config);
+      expect(resAltInvert.position.x).toBe(414.0);
+      expect(resAltInvert.position.y).toBe(306.8);
+      expect(resAltInvert.position).toEqual({ x: 414.0, y: 306.8 });
+      expect(resAltInvert.isSnapped).toBe(false);
+
+      // High-precision fractional coordinates are preserved with bitwise precision
+      const fracCenter = { x: 123.456789, y: 789.012345 };
+      const resFrac = resolveMovePosition(fracCenter, false, { altKey: false }, config);
+      expect(resFrac.position.x).toBe(123.456789);
+      expect(resFrac.position.y).toBe(789.012345);
+      expect(resFrac.position).toEqual(fracCenter);
+      expect(resFrac.isSnapped).toBe(false);
+    });
+
+    it('anchors move grid to image top-left (0, 0) and demonstrates behavior on odd-sized images (4001 x 3001)', () => {
+      const oddWidth = 4001;
+      const oddHeight = 3001;
+      // Natural center of the 4001 x 3001 canvas in source-image pixels:
+      const naturalCenter = { x: oddWidth / 2, y: oddHeight / 2 };
+      expect(naturalCenter).toEqual({ x: 2000.5, y: 1500.5 });
+
+      // Grid is anchored to top-left (0, 0), so grid lines are exact multiples of gridSize (10px):
+      // 0, 10, 20, ..., 1990, 2000, 2010, ...
+      // 2000.5 / 10 = 200.05 -> Math.round is 200 -> 2000.0px (NOT anchored to 2000.5)
+      const snappedCenter = snapPosition(naturalCenter, 10);
+      expect(snappedCenter).toEqual({ x: 2000, y: 1500 });
+
+      // If displaced to (2005.5, 1505.5), 2005.5 / 10 = 200.55 -> Math.round is 201 -> 2010.0px
+      const displacedCenter = { x: 2005.5, y: 1505.5 };
+      expect(snapPosition(displacedCenter, 10)).toEqual({ x: 2010, y: 1510 });
+
+      // Validated through resolveMovePosition
+      const moveRes = resolveMovePosition(naturalCenter, true, { altKey: false }, config);
+      expect(moveRes.position).toEqual({ x: 2000, y: 1500 });
+      expect(moveRes.isSnapped).toBe(true);
+    });
   });
 
   describe('resolveScale', () => {
@@ -276,6 +325,27 @@ describe('transformSnap Pure Math & Logic Tests', () => {
       const resOnWithAlt = resolveScale(1.037, true, { altKey: true }, config);
       expect(resOnWithAlt.scale).toBe(1.037);
       expect(resOnWithAlt.isSnapped).toBe(false);
+    });
+
+    it('supports scale with aspect lock on (uniform) and aspect lock off (independent axes)', () => {
+      // Aspect lock ON: single uniform scale factor snapped to 5% increments
+      const rawUniformScale = 1.037;
+      const uniformSnapped = resolveScale(rawUniformScale, true, { altKey: false }, config);
+      expect(uniformSnapped).toEqual({ scale: 1.05, isSnapped: true });
+
+      // Aspect lock OFF: non-uniform scaling where width and height scale independently
+      const rawScaleX = 1.037;
+      const rawScaleY = 1.118;
+      const snappedX = resolveScale(rawScaleX, true, { altKey: false }, config);
+      const snappedY = resolveScale(rawScaleY, true, { altKey: false }, config);
+      expect(snappedX).toEqual({ scale: 1.05, isSnapped: true });
+      expect(snappedY).toEqual({ scale: 1.10, isSnapped: true });
+
+      // Continuous mode preserves non-uniform aspect ratio without snapping
+      const contX = resolveScale(rawScaleX, false, { altKey: false }, config);
+      const contY = resolveScale(rawScaleY, false, { altKey: false }, config);
+      expect(contX).toEqual({ scale: 1.037, isSnapped: false });
+      expect(contY).toEqual({ scale: 1.118, isSnapped: false });
     });
   });
 

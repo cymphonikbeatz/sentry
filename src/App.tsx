@@ -15,6 +15,10 @@ import {
 } from './ui';
 import { layerStore } from './layers/store';
 
+if (typeof window !== 'undefined') {
+  (window as unknown as { __LAYER_STORE__: typeof layerStore }).__LAYER_STORE__ = layerStore;
+}
+
 export function App() {
   const canvasRef = useRef<CanvasHandle>(null);
 

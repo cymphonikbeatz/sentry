@@ -62,8 +62,8 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
     id: 'toggle_transform_snap',
     label: 'Toggle Transform Snap',
     category: 'Layers & Mask',
-    defaultBinding: { key: ';', metaOrCtrl: true, shift: false, alt: false },
-    binding: { key: ';', metaOrCtrl: true, shift: false, alt: false },
+    defaultBinding: { key: 't', metaOrCtrl: true, shift: true, alt: false },
+    binding: { key: 't', metaOrCtrl: true, shift: true, alt: false },
   },
   {
     id: 'invert_mask',
@@ -196,6 +196,20 @@ class ShortcutManager {
   matches(e: KeyboardEvent, id: string): boolean {
     const item = this.get(id);
     if (!item) return false;
+
+    // Ignore shortcuts while user is actively typing in a text field or editable area
+    const target = e.target as HTMLElement | null;
+    if (target) {
+      const tag = target.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(target.isContentEditable)
+      ) {
+        return false;
+      }
+    }
 
     const isMac =
       typeof navigator !== 'undefined' &&
