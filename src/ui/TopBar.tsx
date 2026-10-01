@@ -250,10 +250,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             className={`panel-toggle-btn ${showSettings ? 'active' : ''}`}
             onClick={onToggleSettings}
-            title={`${showSettings ? 'Hide' : 'Show'} Settings Inspector`}
+            title={`${showSettings ? 'Hide' : 'Show'} Properties Panel`}
           >
             <Sliders size={13} />
-            <span>Settings</span>
+            <span>Properties</span>
           </button>
         </div>
 

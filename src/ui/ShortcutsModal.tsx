@@ -72,7 +72,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       : shortcuts.filter((item) => item.category === activeTab);
 
   return (
-    <div className="modal-backdrop" onClick={onClose} data-testid="shortcuts-modal-backdrop">
+    <div className="modal-backdrop" data-testid="shortcuts-modal-backdrop">
       <div
         className="modal-container shortcuts-modal"
         onClick={(e) => e.stopPropagation()}

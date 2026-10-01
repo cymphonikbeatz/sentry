@@ -635,7 +635,10 @@ export const LayersPanel: React.FC = () => {
                     </span>
                   )}
                 </div>
+              </div>
 
+              {/* Row Right: Compact Inline Controls & Actions */}
+              <div className="layer-inline-controls" onClick={(e) => e.stopPropagation()}>
                 {isBackground && (
                   <button
                     type="button"
@@ -652,36 +655,37 @@ export const LayersPanel: React.FC = () => {
                     data-testid={`layer-lock-toggle-${layer.id}`}
                   >
                     {isLocked ? <Lock size={10} /> : <Unlock size={10} />}
-                    <span>{isLocked ? 'BASE' : 'UNLOCKED'}</span>
+                    <span>{isLocked ? 'BASE' : ''}</span>
                   </button>
                 )}
-              </div>
 
-              {/* Row Right: Compact Inline Controls & Actions */}
-              {!isLocked ? (
-                <div className="layer-inline-controls" onClick={(e) => e.stopPropagation()}>
-                  <select
-                    className="blend-mode-select compact"
-                    value={layer.blendMode}
-                    onChange={(e) =>
-                      handleBlendModeChange(layer.id, e.target.value as BlendMode)
-                    }
-                    title={`Blend Mode: ${layer.blendMode}`}
-                    data-testid={`layer-blend-${layer.id}`}
-                  >
-                    {BLEND_MODES.map((mode) => (
-                      <option key={mode} value={mode}>
-                        {mode}
-                      </option>
-                    ))}
-                  </select>
+                {!isLocked && (
+                  <>
+                    <select
+                      className="blend-mode-select compact"
+                      value={layer.blendMode}
+                      onChange={(e) =>
+                        handleBlendModeChange(layer.id, e.target.value as BlendMode)
+                      }
+                      title={`Blend Mode: ${layer.blendMode}`}
+                      data-testid={`layer-blend-${layer.id}`}
+                    >
+                      {BLEND_MODES.map((mode) => (
+                        <option key={mode} value={mode}>
+                          {mode}
+                        </option>
+                      ))}
+                    </select>
 
-                  <LayerOpacitySlider
-                    layerId={layer.id}
-                    opacity={layer.opacity}
-                    onChange={(val) => handleOpacityChange(layer.id, val)}
-                  />
+                    <LayerOpacitySlider
+                      layerId={layer.id}
+                      opacity={layer.opacity}
+                      onChange={(val) => handleOpacityChange(layer.id, val)}
+                    />
+                  </>
+                )}
 
+                {!isBackground && (
                   <button
                     className="layer-row-delete-btn"
                     onClick={() => handleRemove(layer.id)}
@@ -690,8 +694,8 @@ export const LayersPanel: React.FC = () => {
                   >
                     <Trash2 size={11} />
                   </button>
-                </div>
-              ) : null}
+                )}
+              </div>
             </div>
           );
         })}

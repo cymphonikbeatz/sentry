@@ -258,7 +258,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
             <button className="menu-action" onClick={() => handleItemClick(onToggleSettings)}>
               <div className="menu-action-left">
                 <span className="menu-check">{showSettings && <Check size={12} />}</span>
-                <span>Inspector (Settings)</span>
+                <span>Properties Panel</span>
               </div>
             </button>
 

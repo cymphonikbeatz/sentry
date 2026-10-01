@@ -449,21 +449,66 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
           <line x1={0} y1={-7} x2={0} y2={7} stroke="var(--accent, #38bdf8)" strokeWidth={1} />
         </g>
 
-        {/* Outer Rotation Zones around corners */}
-        {Object.entries(rotCoords).map(([key, pt]) => (
-          <circle
-            key={key}
-            cx={pt.x}
-            cy={pt.y}
-            r={14}
-            fill="transparent"
-            style={{ cursor: 'crosshair', pointerEvents: 'auto' }}
-            onPointerDown={(e) => handlePointerDown(e, key as HandleType)}
-            data-testid={`transform-${key}`}
-          >
-            <title>Drag to Rotate (Shift snaps 15°)</title>
-          </circle>
-        ))}
+        {/* Photoshop-style Rotation Arrows at Corners */}
+        {Object.entries(rotCoords).map(([key, pt]) => {
+          // Compute the angle from center to this corner's rotation zone
+          const angleToCenterDeg = Math.atan2(
+            pt.y - centerScreen.y,
+            pt.x - centerScreen.x
+          ) * 180 / Math.PI;
+
+          // Arc radius and sweep for the curved arrow
+          const arcR = 14;
+          const sweep = 60; // degrees of arc
+
+          const startAngleRad = ((angleToCenterDeg + 180 - sweep / 2) * Math.PI) / 180;
+          const endAngleRad = ((angleToCenterDeg + 180 + sweep / 2) * Math.PI) / 180;
+
+          const x1 = pt.x + arcR * Math.cos(startAngleRad);
+          const y1 = pt.y + arcR * Math.sin(startAngleRad);
+          const x2 = pt.x + arcR * Math.cos(endAngleRad);
+          const y2 = pt.y + arcR * Math.sin(endAngleRad);
+
+          // Arrowhead direction at end of arc
+          const arrowAngle = endAngleRad + Math.PI / 2;
+          const arrowLen = 5;
+          const ax1 = x2 - arrowLen * Math.cos(arrowAngle - 0.5);
+          const ay1 = y2 - arrowLen * Math.sin(arrowAngle - 0.5);
+          const ax2 = x2 - arrowLen * Math.cos(arrowAngle + 0.5);
+          const ay2 = y2 - arrowLen * Math.sin(arrowAngle + 0.5);
+
+          return (
+            <g key={key}>
+              {/* Invisible larger hit zone for easy grabbing */}
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={18}
+                fill="transparent"
+                style={{ cursor: 'grab', pointerEvents: 'auto' }}
+                onPointerDown={(e) => handlePointerDown(e, key as HandleType)}
+                data-testid={`transform-${key}`}
+              >
+                <title>Drag to Rotate (Shift snaps 15°)</title>
+              </circle>
+              {/* Visible curved arrow */}
+              <path
+                d={`M ${x1} ${y1} A ${arcR} ${arcR} 0 0 1 ${x2} ${y2}`}
+                fill="none"
+                stroke="var(--accent, #ff8a4c)"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                style={{ pointerEvents: 'none' }}
+              />
+              {/* Arrowhead */}
+              <polygon
+                points={`${x2},${y2} ${ax1},${ay1} ${ax2},${ay2}`}
+                fill="var(--accent, #ff8a4c)"
+                style={{ pointerEvents: 'none' }}
+              />
+            </g>
+          );
+        })}
 
         {/* 8 Anchor Control Handles */}
         {Object.entries(handleCoords).map(([key, pt]) => {
