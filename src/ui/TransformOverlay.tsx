@@ -451,31 +451,38 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
 
         {/* Photoshop-style Rotation Arrows at Corners */}
         {Object.entries(rotCoords).map(([key, pt]) => {
-          // Compute the angle from center to this corner's rotation zone
-          const angleToCenterDeg = Math.atan2(
+          // Angle FROM the center TO this corner (radial direction)
+          const radialAngle = Math.atan2(
             pt.y - centerScreen.y,
             pt.x - centerScreen.x
-          ) * 180 / Math.PI;
+          );
+
+          // The rotation arrow should be TANGENTIAL to the rotation circle,
+          // NOT radial. Tangent is perpendicular to the radius (+90°).
+          // This makes the arrow curve around the corner suggesting circular motion.
+          const tangentAngle = radialAngle + Math.PI / 2;
 
           // Arc radius and sweep for the curved arrow
           const arcR = 14;
-          const sweep = 60; // degrees of arc
+          const sweepRad = (60 * Math.PI) / 180; // 60° arc
 
-          const startAngleRad = ((angleToCenterDeg + 180 - sweep / 2) * Math.PI) / 180;
-          const endAngleRad = ((angleToCenterDeg + 180 + sweep / 2) * Math.PI) / 180;
+          const startAngleRad = tangentAngle - sweepRad / 2;
+          const endAngleRad = tangentAngle + sweepRad / 2;
 
           const x1 = pt.x + arcR * Math.cos(startAngleRad);
           const y1 = pt.y + arcR * Math.sin(startAngleRad);
           const x2 = pt.x + arcR * Math.cos(endAngleRad);
           const y2 = pt.y + arcR * Math.sin(endAngleRad);
 
-          // Arrowhead direction at end of arc
-          const arrowAngle = endAngleRad + Math.PI / 2;
+          // Arrowhead at end of arc, pointing in the arc's travel direction.
+          // For a CW arc (sweep-flag=1), the tangent at the endpoint
+          // is perpendicular to the radius, rotated -90° (clockwise).
+          const arrowTangent = endAngleRad - Math.PI / 2;
           const arrowLen = 5;
-          const ax1 = x2 - arrowLen * Math.cos(arrowAngle - 0.5);
-          const ay1 = y2 - arrowLen * Math.sin(arrowAngle - 0.5);
-          const ax2 = x2 - arrowLen * Math.cos(arrowAngle + 0.5);
-          const ay2 = y2 - arrowLen * Math.sin(arrowAngle + 0.5);
+          const ax1 = x2 + arrowLen * Math.cos(arrowTangent - 0.45);
+          const ay1 = y2 + arrowLen * Math.sin(arrowTangent - 0.45);
+          const ax2 = x2 + arrowLen * Math.cos(arrowTangent + 0.45);
+          const ay2 = y2 + arrowLen * Math.sin(arrowTangent + 0.45);
 
           return (
             <g key={key}>
