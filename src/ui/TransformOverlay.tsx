@@ -1,8 +1,23 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { Magnet, ChevronDown, RotateCcw } from 'lucide-react';
 import { Layer, ImageLayerParams } from '../layers/types';
 import { layerStore } from '../layers/store';
 import { compositor } from '../layers/compositor';
 import { ViewportBounds, calculateAspectFit, imageToScreenCoords } from '../layers/coordinates';
+import {
+  SnapConfig,
+  DEFAULT_SNAP_CONFIG,
+  loadSnapSettings,
+  saveSnapSettings,
+  resolveRotationAngle,
+  resolveMovePosition,
+  resolveScale,
+  clampRotationStep,
+  clampGridSize,
+  clampScaleStep,
+  isSnapActive,
+} from '../layers/transformSnap';
+import { shortcutManager, useShortcuts, formatBinding } from './shortcutManager';
 
 interface TransformOverlayProps {
   layer: Layer;
@@ -26,6 +41,27 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
   const params = layer.params as ImageLayerParams;
   const initialParamsRef = useRef<ImageLayerParams>(params);
 
+  // Snap settings & persistence
+  const [snapEnabled, setSnapEnabled] = useState<boolean>(() => loadSnapSettings().enabled);
+  const [snapConfig, setSnapConfig] = useState<SnapConfig>(() => loadSnapSettings().config);
+  const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
+  const snapEnabledRef = useRef<boolean>(snapEnabled);
+  const snapConfigRef = useRef<SnapConfig>(snapConfig);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    snapEnabledRef.current = snapEnabled;
+  }, [snapEnabled]);
+
+  useEffect(() => {
+    snapConfigRef.current = snapConfig;
+  }, [snapConfig]);
+
+  // Read shortcut live from shortcutManager
+  const shortcuts = useShortcuts();
+  const snapShortcut = shortcuts.find((s) => s.id === 'toggle_transform_snap');
+  const shortcutDisplay = snapShortcut ? formatBinding(snapShortcut.binding) : 'Cmd+;';
+
   // Drag interaction state
   const [, setActiveHandle] = useState<HandleType | null>(null);
   const [hudInfo, setHudInfo] = useState<{
@@ -38,6 +74,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
     visible: boolean;
     screenX: number;
     screenY: number;
+    isSnapped: boolean;
   }>({
     x: 0,
     y: 0,
@@ -48,6 +85,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
     visible: false,
     screenX: 0,
     screenY: 0,
+    isSnapped: false,
   });
 
   const dragSessionRef = useRef<{
@@ -198,6 +236,10 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
     };
     dragSessionRef.current = session;
 
+    const initialIsSnapped = handle.startsWith('rot-')
+      ? (e.shiftKey || isSnapActive(snapEnabledRef.current, { altKey: e.altKey }))
+      : isSnapActive(snapEnabledRef.current, { altKey: e.altKey });
+
     setHudInfo({
       x: Math.round((params.offsetX || 0) * canvasWidth),
       y: Math.round(-(params.offsetY || 0) * canvasHeight),
@@ -208,6 +250,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
       visible: true,
       screenX: e.clientX + 16,
       screenY: e.clientY - 30,
+      isSnapped: initialIsSnapped,
     });
 
     const onWindowPointerMove = (moveEv: PointerEvent) => {
@@ -219,34 +262,60 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
 
       const startP = session.startParams;
       let nextParams: ImageLayerParams = { ...startP };
+      let currentIsSnapped = false;
 
       if (session.handle === 'move') {
         // Convert screen delta to normalized canvas units
         const dU = dx / fitRect.width;
         const dV = -dy / fitRect.height;
+        const rawOffsetX = (startP.offsetX || 0) + dU;
+        const rawOffsetY = (startP.offsetY || 0) + dV;
+
+        // Convert layer center to source-image pixels for zoom-independent discrete snapping
+        const rawCenterSourceX = (0.5 + rawOffsetX) * canvasWidth;
+        const rawCenterSourceY = (0.5 - rawOffsetY) * canvasHeight;
+
+        const moveRes = resolveMovePosition(
+          { x: rawCenterSourceX, y: rawCenterSourceY },
+          snapEnabledRef.current,
+          { altKey: moveEv.altKey },
+          snapConfigRef.current
+        );
+
+        const finalOffsetX = moveRes.position.x / canvasWidth - 0.5;
+        const finalOffsetY = 0.5 - moveRes.position.y / canvasHeight;
+
         nextParams = {
           ...nextParams,
-          offsetX: parseFloat(((startP.offsetX || 0) + dU).toFixed(4)),
-          offsetY: parseFloat(((startP.offsetY || 0) + dV).toFixed(4)),
+          offsetX: parseFloat(finalOffsetX.toFixed(4)),
+          offsetY: parseFloat(finalOffsetY.toFixed(4)),
         };
+        currentIsSnapped = moveRes.isSnapped;
       } else if (session.handle.startsWith('rot-')) {
         // Rotation relative to center point on screen
-        const currentMouseAngle = Math.atan2(moveEv.clientY - session.centerScreen.y, moveEv.clientX - session.centerScreen.x);
-        const startMouseAngle = Math.atan2(session.startY - session.centerScreen.y, session.startX - session.centerScreen.x);
-        let angleDiff = ((currentMouseAngle - startMouseAngle) * 180) / Math.PI;
+        const currentMouseAngle = Math.atan2(
+          moveEv.clientY - session.centerScreen.y,
+          moveEv.clientX - session.centerScreen.x
+        );
+        const startMouseAngle = Math.atan2(
+          session.startY - session.centerScreen.y,
+          session.startX - session.centerScreen.x
+        );
+        const angleDiff = ((currentMouseAngle - startMouseAngle) * 180) / Math.PI;
+        const rawAngle = (startP.rotation || 0) + angleDiff;
 
-        let newAngle = (startP.rotation || 0) + angleDiff;
-        if (moveEv.shiftKey) {
-          // Shift-key snaps to 15° increments (Photoshop parity)
-          newAngle = Math.round(newAngle / 15) * 15;
-        }
-        while (newAngle > 180) newAngle -= 360;
-        while (newAngle < -180) newAngle += 360;
+        const rotRes = resolveRotationAngle(
+          rawAngle,
+          snapEnabledRef.current,
+          { altKey: moveEv.altKey, shiftKey: moveEv.shiftKey },
+          snapConfigRef.current
+        );
 
         nextParams = {
           ...nextParams,
-          rotation: Math.round(newAngle),
+          rotation: rotRes.angle,
         };
+        currentIsSnapped = rotRes.isSnapped;
       } else {
         // Scaling through handles: NW, NE, SE, SW, N, S, E, W
         const radR = ((startP.rotation || 0) * Math.PI) / 180;
@@ -291,40 +360,56 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
         if (shouldLockAspect) {
           let uniformScaleFactor = 1.0;
           if (['e', 'w'].includes(hdl)) {
-            // Dragging horizontal edge: proportional scale driven by width
             uniformScaleFactor = newW / curW;
           } else if (['n', 's'].includes(hdl)) {
-            // Dragging vertical edge: proportional scale driven by height
             uniformScaleFactor = newH / curH;
           } else {
-            // Corner handles (nw, ne, se, sw): pick dominant movement axis
             const scaleFromW = newW / curW;
             const scaleFromH = newH / curH;
             uniformScaleFactor =
               Math.abs(scaleFromW - 1) > Math.abs(scaleFromH - 1) ? scaleFromW : scaleFromH;
           }
 
-          const targetScale = Math.max(
-            0.05,
-            Math.min(10.0, (startP.scale ?? 1.0) * uniformScaleFactor)
+          const rawTargetScale = (startP.scale ?? 1.0) * uniformScaleFactor;
+          const scaleRes = resolveScale(
+            rawTargetScale,
+            snapEnabledRef.current,
+            { altKey: moveEv.altKey },
+            snapConfigRef.current
           );
 
           nextParams = {
             ...nextParams,
-            scale: parseFloat(targetScale.toFixed(3)),
+            scale: scaleRes.scale,
             scaleX: startP.scaleX ?? 1.0,
             scaleY: startP.scaleY ?? 1.0,
           };
+          currentIsSnapped = scaleRes.isSnapped;
         } else {
           // Free transform: scaleX and scaleY adjust independently
-          const scaleFactorX = (newW / curW) * (startP.scaleX ?? 1.0);
-          const scaleFactorY = (newH / curH) * (startP.scaleY ?? 1.0);
+          const rawScaleFactorX = (newW / curW) * (startP.scaleX ?? 1.0);
+          const rawScaleFactorY = (newH / curH) * (startP.scaleY ?? 1.0);
+
+          const scaleResX = resolveScale(
+            rawScaleFactorX,
+            snapEnabledRef.current,
+            { altKey: moveEv.altKey },
+            snapConfigRef.current
+          );
+          const scaleResY = resolveScale(
+            rawScaleFactorY,
+            snapEnabledRef.current,
+            { altKey: moveEv.altKey },
+            snapConfigRef.current
+          );
+
           nextParams = {
             ...nextParams,
             scale: startP.scale ?? 1.0,
-            scaleX: parseFloat(Math.max(0.05, Math.min(10.0, scaleFactorX)).toFixed(3)),
-            scaleY: parseFloat(Math.max(0.05, Math.min(10.0, scaleFactorY)).toFixed(3)),
+            scaleX: scaleResX.scale,
+            scaleY: scaleResY.scale,
           };
+          currentIsSnapped = scaleResX.isSnapped || scaleResY.isSnapped;
         }
       }
 
@@ -344,6 +429,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
         visible: true,
         screenX: moveEv.clientX + 16,
         screenY: moveEv.clientY - 30,
+        isSnapped: currentIsSnapped,
       });
     };
 
@@ -371,9 +457,19 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
     };
   };
 
-  // Keyboard navigation: Enter to commit, Escape to cancel, Arrow keys to nudge
+  // Keyboard navigation & Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (shortcutManager.matches(e, 'toggle_transform_snap')) {
+        e.preventDefault();
+        setSnapEnabled((prev) => {
+          const next = !prev;
+          saveSnapSettings(next, snapConfigRef.current);
+          return next;
+        });
+        return;
+      }
+
       if (e.key === 'Enter') {
         e.preventDefault();
         onCommit?.();
@@ -406,6 +502,34 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [canvasWidth, canvasHeight, layer.id, onCommit, onCancel, params]);
+
+  // Click outside to close popover
+  useEffect(() => {
+    if (!isPopoverOpen) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setIsPopoverOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutsideClick);
+    return () => window.removeEventListener('mousedown', handleOutsideClick);
+  }, [isPopoverOpen]);
+
+  const handleResetDefaults = () => {
+    setSnapConfig({ ...DEFAULT_SNAP_CONFIG });
+    saveSnapSettings(snapEnabled, { ...DEFAULT_SNAP_CONFIG });
+  };
+
+  const handleUpdateStep = (key: keyof SnapConfig, value: number) => {
+    setSnapConfig((prev) => {
+      const updated: SnapConfig = { ...prev };
+      if (key === 'rotationStep') updated.rotationStep = clampRotationStep(value);
+      if (key === 'gridSize') updated.gridSize = clampGridSize(value);
+      if (key === 'scaleStep') updated.scaleStep = clampScaleStep(value);
+      saveSnapSettings(snapEnabled, updated);
+      return updated;
+    });
+  };
 
   return (
     <div
@@ -542,15 +666,242 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
         })}
       </svg>
 
-      {/* Floating HUD Tooltip (Position, Dimensions, Scale, Angle) */}
+      {/* Transform Options Bar (Snap Toggle + Step Config Popover) */}
+      <div
+        className="transform-options-bar"
+        data-testid="transform-options-bar"
+        ref={popoverRef}
+        style={{
+          position: 'absolute',
+          left: `${Math.round(centerScreen.x)}px`,
+          top: `${Math.max(14, Math.round(centerScreen.y - halfH - 40))}px`,
+          transform: 'translateX(-50%)',
+          pointerEvents: 'auto',
+          display: 'flex',
+          alignItems: 'center',
+          background: 'rgba(15, 23, 42, 0.92)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid rgba(255, 255, 255, 0.14)',
+          borderRadius: '5px',
+          padding: '2px 3px',
+          gap: '2px',
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.45)',
+          zIndex: 25,
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setSnapEnabled((prev) => {
+              const next = !prev;
+              saveSnapSettings(next, snapConfig);
+              return next;
+            });
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setIsPopoverOpen((prev) => !prev);
+          }}
+          className={`transform-snap-btn ${snapEnabled ? 'active' : ''}`}
+          data-testid="transform-snap-toggle"
+          title={`Toggle Transform Snap (${shortcutDisplay}) • Currently ${snapEnabled ? 'ON (Discrete)' : 'OFF (Continuous)'} • Right-click for options`}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '24px',
+            height: '24px',
+            borderRadius: '4px',
+            border: snapEnabled ? '1px solid var(--accent, #38bdf8)' : '1px solid transparent',
+            background: snapEnabled ? 'var(--accent, #38bdf8)' : 'transparent',
+            color: snapEnabled ? '#0f172a' : 'rgba(248, 250, 252, 0.75)',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+          }}
+        >
+          <Magnet size={13} strokeWidth={snapEnabled ? 2.5 : 2} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsPopoverOpen((prev) => !prev)}
+          className="transform-snap-chevron"
+          data-testid="transform-snap-popover-toggle"
+          title="Configure Snap Steps"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '14px',
+            height: '24px',
+            borderRadius: '3px',
+            border: 'none',
+            background: isPopoverOpen ? 'rgba(255, 255, 255, 0.1)' : 'transparent',
+            color: 'rgba(248, 250, 252, 0.7)',
+            cursor: 'pointer',
+            padding: 0,
+          }}
+        >
+          <ChevronDown size={11} />
+        </button>
+
+        {isPopoverOpen && (
+          <div
+            className="transform-snap-popover"
+            data-testid="transform-snap-popover"
+            style={{
+              position: 'absolute',
+              top: '32px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: '190px',
+              background: 'rgba(15, 23, 42, 0.96)',
+              backdropFilter: 'blur(12px)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              borderRadius: '6px',
+              padding: '8px 10px',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.65)',
+              color: '#f8fafc',
+              fontSize: '11px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
+              zIndex: 35,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                paddingBottom: '4px',
+              }}
+            >
+              <span style={{ fontWeight: 600, fontSize: '10.5px', color: '#94a3b8' }}>
+                Snap Increments
+              </span>
+              <button
+                type="button"
+                onClick={handleResetDefaults}
+                data-testid="transform-snap-reset"
+                title="Reset to defaults"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--accent, #38bdf8)',
+                  cursor: 'pointer',
+                  fontSize: '10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '2px',
+                  padding: '2px 4px',
+                }}
+              >
+                <RotateCcw size={9} /> Reset
+              </button>
+            </div>
+
+            {/* Rotation Step */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label htmlFor="snap-rot-step" style={{ color: '#cbd5e1', fontSize: '10.5px' }}>
+                Rotation Step
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                <input
+                  id="snap-rot-step"
+                  data-testid="transform-snap-rotation-step"
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={snapConfig.rotationStep}
+                  onChange={(e) => handleUpdateStep('rotationStep', Number(e.target.value))}
+                  style={{
+                    width: '44px',
+                    padding: '2px 4px',
+                    fontSize: '11px',
+                    background: 'rgba(0,0,0,0.4)',
+                    border: '1px solid rgba(255,255,255,0.15)',
+                    borderRadius: '3px',
+                    color: '#fff',
+                    textAlign: 'right',
+                  }}
+                />
+                <span style={{ color: '#64748b', fontSize: '10.5px' }}>°</span>
+              </div>
+            </div>
+
+            {/* Move Grid Size */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label htmlFor="snap-grid-size" style={{ color: '#cbd5e1', fontSize: '10.5px' }}>
+                Move Grid
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                <input
+                  id="snap-grid-size"
+                  data-testid="transform-snap-grid-size"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={snapConfig.gridSize}
+                  onChange={(e) => handleUpdateStep('gridSize', Number(e.target.value))}
+                  style={{
+                    width: '44px',
+                    padding: '2px 4px',
+                    fontSize: '11px',
+                    background: 'rgba(0,0,0,0.4)',
+                    border: '1px solid rgba(255,255,255,0.15)',
+                    borderRadius: '3px',
+                    color: '#fff',
+                    textAlign: 'right',
+                  }}
+                />
+                <span style={{ color: '#64748b', fontSize: '10.5px' }}>px</span>
+              </div>
+            </div>
+
+            {/* Scale Step */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label htmlFor="snap-scale-step" style={{ color: '#cbd5e1', fontSize: '10.5px' }}>
+                Scale Step
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                <input
+                  id="snap-scale-step"
+                  data-testid="transform-snap-scale-step"
+                  type="number"
+                  min={1}
+                  max={25}
+                  value={snapConfig.scaleStep}
+                  onChange={(e) => handleUpdateStep('scaleStep', Number(e.target.value))}
+                  style={{
+                    width: '44px',
+                    padding: '2px 4px',
+                    fontSize: '11px',
+                    background: 'rgba(0,0,0,0.4)',
+                    border: '1px solid rgba(255,255,255,0.15)',
+                    borderRadius: '3px',
+                    color: '#fff',
+                    textAlign: 'right',
+                  }}
+                />
+                <span style={{ color: '#64748b', fontSize: '10.5px' }}>%</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Floating HUD Tooltip (Position, Dimensions, Scale, Angle, SNAP Badge) */}
       {hudInfo.visible && (
         <div
           className="transform-hud-tooltip"
+          data-testid="transform-hud"
           style={{
             position: 'absolute',
             left: `${hudInfo.screenX}px`,
             top: `${hudInfo.screenY}px`,
-            background: 'rgba(15, 23, 42, 0.92)',
+            background: 'rgba(15, 23, 42, 0.94)',
             backdropFilter: 'blur(8px)',
             border: '1px solid rgba(56, 189, 248, 0.4)',
             borderRadius: '4px',
@@ -562,9 +913,30 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
             pointerEvents: 'none',
             zIndex: 20,
             display: 'flex',
+            alignItems: 'center',
             gap: '8px',
           }}
         >
+          {hudInfo.isSnapped && (
+            <span
+              className="transform-snap-badge"
+              data-testid="transform-snap-badge"
+              style={{
+                background: 'var(--accent, #38bdf8)',
+                color: '#0f172a',
+                fontWeight: 700,
+                fontSize: '9px',
+                padding: '1px 4px',
+                borderRadius: '2px',
+                letterSpacing: '0.5px',
+                textTransform: 'uppercase',
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
+            >
+              SNAP
+            </span>
+          )}
           <span>
             W: <b>{hudInfo.w}px</b>
           </span>

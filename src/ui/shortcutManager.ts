@@ -59,6 +59,13 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
     binding: { key: 't', metaOrCtrl: true, shift: false, alt: false },
   },
   {
+    id: 'toggle_transform_snap',
+    label: 'Toggle Transform Snap',
+    category: 'Layers & Mask',
+    defaultBinding: { key: ';', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: ';', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
     id: 'invert_mask',
     label: 'Invert Layer Mask',
     category: 'Layers & Mask',
@@ -190,8 +197,11 @@ class ShortcutManager {
     const item = this.get(id);
     if (!item) return false;
 
-    const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-    const hasCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+    const isMac =
+      typeof navigator !== 'undefined' &&
+      (navigator.platform.toUpperCase().indexOf('MAC') >= 0 ||
+        (typeof process !== 'undefined' && process.platform === 'darwin'));
+    const hasCmdOrCtrl = isMac ? (e.metaKey || e.ctrlKey) : (e.ctrlKey || e.metaKey);
 
     if (item.binding.metaOrCtrl !== hasCmdOrCtrl) return false;
     if (item.binding.shift !== e.shiftKey) return false;
@@ -200,9 +210,10 @@ class ShortcutManager {
     const pressedKey = e.key.toLowerCase();
     const boundKey = item.binding.key.toLowerCase();
 
-    // Normalizing keys like '+' / '=' or '_' / '-'
+    // Normalizing keys like '+' / '=' or '_' / '-' or ';' / ':'
     if (boundKey === '=' && (pressedKey === '=' || pressedKey === '+')) return true;
     if (boundKey === '-' && (pressedKey === '-' || pressedKey === '_')) return true;
+    if (boundKey === ';' && (pressedKey === ';' || pressedKey === ':')) return true;
 
     return pressedKey === boundKey;
   }
@@ -228,6 +239,7 @@ export function formatBinding(binding: ShortcutBinding): string {
   if (binding.key === '=') keyDisplay = '+';
   if (binding.key === '-') keyDisplay = '-';
   if (binding.key === ',') keyDisplay = ',';
+  if (binding.key === ';') keyDisplay = ';';
 
   parts.push(keyDisplay);
   return parts.join('+');
