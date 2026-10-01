@@ -140,8 +140,8 @@ export class ImageLayerEffect implements EffectDefinition<ImageLayerParams> {
       label: 'Rotation',
       min: -180,
       max: 180,
-      step: 1,
-      default: 0,
+      step: 0.01,
+      default: 0.0,
       unit: '°',
     },
     {

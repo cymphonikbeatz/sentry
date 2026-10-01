@@ -175,7 +175,7 @@ export function resolveRotationAngle(
   }
 
   return {
-    angle: Math.round(normalizeAngle(rawAngleDeg)),
+    angle: parseFloat(normalizeAngle(rawAngleDeg).toFixed(2)),
     isSnapped: false,
   };
 }

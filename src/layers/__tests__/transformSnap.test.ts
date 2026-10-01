@@ -194,16 +194,16 @@ describe('transformSnap Pure Math & Logic Tests', () => {
       });
     });
 
-    it('with snap on and Alt held, reverts to continuous (unsnapped) rotation', () => {
-      expect(resolveRotationAngle(22.4, true, { altKey: true, shiftKey: false }, config)).toEqual({
-        angle: 22,
+    it('with snap on and Alt held, reverts to continuous (unsnapped) rotation to 2 decimal places', () => {
+      expect(resolveRotationAngle(22.456, true, { altKey: true, shiftKey: false }, config)).toEqual({
+        angle: 22.46,
         isSnapped: false,
       });
     });
 
-    it('with snap off and no modifiers, rotates continuously', () => {
-      expect(resolveRotationAngle(22.4, false, { altKey: false, shiftKey: false }, config)).toEqual({
-        angle: 22,
+    it('with snap off and no modifiers, rotates continuously to 2 decimal places', () => {
+      expect(resolveRotationAngle(22.45, false, { altKey: false, shiftKey: false }, config)).toEqual({
+        angle: 22.45,
         isSnapped: false,
       });
     });

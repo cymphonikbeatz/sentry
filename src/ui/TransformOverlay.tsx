@@ -245,7 +245,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
       y: Math.round(-(params.offsetY || 0) * canvasHeight),
       w: Math.round(layerWidthCanvasPx),
       h: Math.round(layerHeightCanvasPx),
-      angle: Math.round(rotationDeg),
+      angle: initialIsSnapped ? Math.round(rotationDeg) : parseFloat(rotationDeg.toFixed(2)),
       scale: parseFloat(baseScale.toFixed(2)),
       visible: true,
       screenX: e.clientX + 16,
@@ -431,7 +431,9 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
         y: Math.round(-(nextParams.offsetY || 0) * canvasHeight),
         w: Math.round(updatedW),
         h: Math.round(updatedH),
-        angle: Math.round(nextParams.rotation || 0),
+        angle: currentIsSnapped
+          ? Math.round(nextParams.rotation || 0)
+          : parseFloat((nextParams.rotation || 0).toFixed(2)),
         scale: parseFloat(updatedBase.toFixed(2)),
         visible: true,
         screenX: moveEv.clientX + 16,
@@ -962,7 +964,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
           </span>
           {hudInfo.angle !== 0 && (
             <span>
-              ∠ <b>{hudInfo.angle}°</b>
+              ∠ <b>{hudInfo.isSnapped ? hudInfo.angle : (typeof hudInfo.angle === 'number' ? hudInfo.angle.toFixed(2) : hudInfo.angle)}°</b>
             </span>
           )}
           <span>

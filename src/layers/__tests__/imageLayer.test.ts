@@ -7,6 +7,7 @@ import {
   updateParams,
   duplicateLayer,
 } from '../ops';
+import { ImageLayerEffect } from '../../effects/composite/imageLayer';
 
 describe('Image Layer Operations (Task 3)', () => {
   it('creates image layer with required defaults (blend Normal, opacity 1.0, fit cover)', () => {
@@ -135,6 +136,26 @@ describe('Image Layer Operations (Task 3)', () => {
     expect(updated.flipV).toBe(false);
     expect(updated.maintainAspectRatio).toBe(false);
     expect(updated.fit).toBe('none');
+  });
+
+  it('supports float rotation to 2 decimal places with step 0.01 in paramSchema', () => {
+    const effect = new ImageLayerEffect();
+    const rotParam = effect.paramSchema.find((p) => p.key === 'rotation');
+    expect(rotParam).toBeDefined();
+    expect((rotParam as any)?.step).toBe(0.01);
+
+    let state = createInitialStack();
+    const layer = createImageLayer('Float Rotation Test');
+    state = addLayer(state, layer);
+
+    state = updateParams(state, layer.id, {
+      kind: 'image_layer',
+      scale: 1.0,
+      offsetX: 0.0,
+      offsetY: 0.0,
+      rotation: -1.25,
+    });
+    expect((state.layers[1].params as any).rotation).toBe(-1.25);
   });
 });
 
