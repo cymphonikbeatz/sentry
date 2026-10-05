@@ -55,8 +55,15 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             (typeof process !== 'undefined' && process.platform === 'darwin'));
         const hasCmdOrCtrl = isMac ? (e.metaKey || e.ctrlKey) : (e.ctrlKey || e.metaKey);
 
+        let recordedKey = e.key.toLowerCase();
+        if (e.code === 'BracketLeft') recordedKey = '[';
+        else if (e.code === 'BracketRight') recordedKey = ']';
+        else if (e.code === 'Equal') recordedKey = '=';
+        else if (e.code === 'Minus') recordedKey = '-';
+        else if (e.code === 'Space' || e.key === ' ') recordedKey = 'space';
+
         const newBinding: ShortcutBinding = {
-          key: e.key.toLowerCase(),
+          key: recordedKey,
           metaOrCtrl: hasCmdOrCtrl,
           shift: e.shiftKey,
           alt: e.altKey,

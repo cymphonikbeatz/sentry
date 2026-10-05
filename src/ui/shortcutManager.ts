@@ -5,6 +5,7 @@ export interface ShortcutBinding {
   metaOrCtrl: boolean;
   shift: boolean;
   alt: boolean;
+  platform?: 'mac' | 'windows-linux' | 'all';
 }
 
 export type ShortcutCategory =
@@ -81,7 +82,7 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
     category: 'Edit',
     defaultBinding: { key: 'z', metaOrCtrl: true, shift: true, alt: false },
     binding: { key: 'z', metaOrCtrl: true, shift: true, alt: false },
-    alternateBindings: [{ key: 'y', metaOrCtrl: true, shift: false, alt: false }],
+    alternateBindings: [{ key: 'y', metaOrCtrl: true, shift: false, alt: false, platform: 'windows-linux' }],
   },
   {
     id: 'transform_layer',
@@ -305,23 +306,55 @@ class ShortcutManager {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        const parsed: Record<string, ShortcutBinding> = JSON.parse(stored);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          this.shortcuts = DEFAULT_SHORTCUTS.map((item) => {
-            const userBinding = parsed[item.id];
-            const isValid =
+        const parsed = JSON.parse(stored);
+        const overrides: Record<string, ShortcutBinding> = {};
+
+        if (Array.isArray(parsed)) {
+          // Migration from legacy array storage format:
+          // Extract only user overrides by comparing against defaults
+          for (const oldItem of parsed) {
+            if (oldItem && typeof oldItem.id === 'string' && oldItem.binding) {
+              const defaultItem = DEFAULT_SHORTCUTS.find((d) => d.id === oldItem.id);
+              if (defaultItem) {
+                // If oldItem stored defaultBinding, compare against it to check if user customized it
+                const oldDefault = oldItem.defaultBinding || defaultItem.defaultBinding;
+                if (!isSameBinding(oldItem.binding, oldDefault)) {
+                  overrides[oldItem.id] = { ...oldItem.binding };
+                }
+              }
+            }
+          }
+          // Persist the migrated overrides format immediately
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+          } catch {
+            // Ignore storage errors
+          }
+        } else if (parsed && typeof parsed === 'object') {
+          // Object format (id -> binding): validate each override and prune any matching code defaults
+          for (const [id, userBinding] of Object.entries(parsed)) {
+            const defaultItem = DEFAULT_SHORTCUTS.find((d) => d.id === id);
+            if (
+              defaultItem &&
               userBinding &&
-              typeof userBinding.key === 'string' &&
-              typeof userBinding.metaOrCtrl === 'boolean' &&
-              typeof userBinding.shift === 'boolean' &&
-              typeof userBinding.alt === 'boolean';
-            return {
-              ...item,
-              binding: isValid ? { ...userBinding } : { ...item.defaultBinding },
-            };
-          });
-          return;
+              typeof (userBinding as any).key === 'string' &&
+              typeof (userBinding as any).metaOrCtrl === 'boolean' &&
+              typeof (userBinding as any).shift === 'boolean' &&
+              typeof (userBinding as any).alt === 'boolean'
+            ) {
+              const binding = userBinding as ShortcutBinding;
+              if (!isSameBinding(binding, defaultItem.defaultBinding)) {
+                overrides[id] = { ...binding };
+              }
+            }
+          }
         }
+
+        this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
+          ...item,
+          binding: overrides[item.id] ? { ...overrides[item.id] } : { ...item.defaultBinding },
+        }));
+        return;
       }
     } catch {
       // Fallback to defaults
@@ -332,13 +365,20 @@ class ShortcutManager {
     }));
   }
 
+  init(): void {
+    this.load();
+    this.notify();
+  }
+
   private persist(): void {
     try {
-      const record: Record<string, ShortcutBinding> = {};
+      const overrides: Record<string, ShortcutBinding> = {};
       for (const item of this.shortcuts) {
-        record[item.id] = item.binding;
+        if (!isSameBinding(item.binding, item.defaultBinding)) {
+          overrides[item.id] = { ...item.binding };
+        }
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
     } catch {
       // Ignore localStorage quotas / private browsing errors
     }
@@ -430,7 +470,11 @@ class ShortcutManager {
     this.persist();
   }
 
-  matches(e: KeyboardEvent, id: string, options?: { allowShift?: boolean }): boolean {
+  matches(
+    e: KeyboardEvent,
+    id: string,
+    options?: { allowShift?: boolean; customPlatform?: string }
+  ): boolean {
     const item = this.get(id);
     if (!item) return false;
 
@@ -448,26 +492,64 @@ class ShortcutManager {
       }
     }
 
-    const isMac = isMacPlatform();
+    const isMac = isMacPlatform(options?.customPlatform);
     const hasCmdOrCtrl = isMac ? (e.metaKey || e.ctrlKey) : (e.ctrlKey || e.metaKey);
 
     const rawKey = e.key || '';
     const pressedKey = (rawKey === ' ' || e.code === 'Space') ? 'space' : rawKey.toLowerCase();
+    const pressedCode = e.code || '';
 
     const checkBinding = (b: ShortcutBinding): boolean => {
+      if (b.platform === 'windows-linux' && isMac) return false;
+      if (b.platform === 'mac' && !isMac) return false;
+
       if (b.metaOrCtrl !== hasCmdOrCtrl) return false;
-      if (!options?.allowShift && b.shift !== e.shiftKey) return false;
-      if (b.alt !== e.altKey) return false;
 
       const boundKey = b.key.toLowerCase();
 
-      // Normalizing keys like '+' / '=' or '_' / '-' or ';' / ':' or 'Enter' / 'Escape' / 'Space'
-      if (boundKey === '=' && (pressedKey === '=' || pressedKey === '+')) return true;
-      if (boundKey === '-' && (pressedKey === '-' || pressedKey === '_')) return true;
-      if (boundKey === ';' && (pressedKey === ';' || pressedKey === ':')) return true;
-      if (boundKey === 'enter' && pressedKey === 'enter') return true;
-      if (boundKey === 'escape' && (pressedKey === 'escape' || pressedKey === 'esc')) return true;
-      if (boundKey === 'space' && pressedKey === 'space') return true;
+      // Check shift modifier
+      if (!options?.allowShift && b.shift !== e.shiftKey) {
+        // Special case: shifted '+' for unshifted '=' zoom_in
+        const isShiftedPlusForEqual = boundKey === '=' && (pressedKey === '+' || pressedCode === 'Equal') && !b.shift;
+        if (!isShiftedPlusForEqual) {
+          return false;
+        }
+      }
+      if (b.alt !== e.altKey) return false;
+
+      // Normalizing physical codes and keys for symbols, brackets, and shifted characters
+      // Bracket keys: '[' <-> BracketLeft ('[' or '{'), ']' <-> BracketRight (']' or '}')
+      if (boundKey === '[' && (pressedKey === '[' || pressedKey === '{' || pressedCode === 'BracketLeft')) return true;
+      if (boundKey === ']' && (pressedKey === ']' || pressedKey === '}' || pressedCode === 'BracketRight')) return true;
+
+      // Minus and Plus/Equal keys
+      if (boundKey === '=' && (pressedKey === '=' || pressedKey === '+' || pressedCode === 'Equal')) return true;
+      if (boundKey === '-' && (pressedKey === '-' || pressedKey === '_' || pressedCode === 'Minus')) return true;
+
+      // Semicolon / Colon
+      if (boundKey === ';' && (pressedKey === ';' || pressedKey === ':' || pressedCode === 'Semicolon')) return true;
+
+      // Comma / Period / Slash / Backslash / Backquote / Quote
+      if (boundKey === ',' && (pressedKey === ',' || pressedKey === '<' || pressedCode === 'Comma')) return true;
+      if (boundKey === '.' && (pressedKey === '.' || pressedKey === '>' || pressedCode === 'Period')) return true;
+      if (boundKey === '/' && (pressedKey === '/' || pressedKey === '?' || pressedCode === 'Slash')) return true;
+      if (boundKey === '\\' && (pressedKey === '\\' || pressedKey === '|' || pressedCode === 'Backslash')) return true;
+      if (boundKey === '`' && (pressedKey === '`' || pressedKey === '~' || pressedCode === 'Backquote')) return true;
+      if (boundKey === '\'' && (pressedKey === '\'' || pressedKey === '"' || pressedCode === 'Quote')) return true;
+
+      // Enter, Escape, Space
+      if (boundKey === 'enter' && (pressedKey === 'enter' || pressedCode === 'Enter')) return true;
+      if (boundKey === 'escape' && (pressedKey === 'escape' || pressedKey === 'esc' || pressedCode === 'Escape')) return true;
+      if (boundKey === 'space' && (pressedKey === 'space' || pressedCode === 'Space')) return true;
+
+      // Arrow keys
+      if (boundKey === 'arrowleft' && (pressedKey === 'arrowleft' || pressedCode === 'ArrowLeft')) return true;
+      if (boundKey === 'arrowright' && (pressedKey === 'arrowright' || pressedCode === 'ArrowRight')) return true;
+      if (boundKey === 'arrowup' && (pressedKey === 'arrowup' || pressedCode === 'ArrowUp')) return true;
+      if (boundKey === 'arrowdown' && (pressedKey === 'arrowdown' || pressedCode === 'ArrowDown')) return true;
+
+      // Digits (Digit0-Digit9)
+      if (/^[0-9]$/.test(boundKey) && (pressedKey === boundKey || pressedCode === `Digit${boundKey}`)) return true;
 
       return pressedKey === boundKey;
     };

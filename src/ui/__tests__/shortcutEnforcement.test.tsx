@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import { render, fireEvent } from '@testing-library/react';
@@ -6,6 +6,7 @@ import {
   shortcutManager,
   formatBinding,
   isMacPlatform,
+  isSameBinding,
   ShortcutBinding,
   LAYER_VISIBILITY_SHORTCUT_IDS,
   NUDGE_SHORTCUT_IDS,
@@ -165,7 +166,11 @@ export const ALLOWLISTED_PATTERNS: Array<{
     allowedSnippets: [
       /e\.key\s*===\s*['"]Escape['"]/,
       /\.includes\(\s*e\.key\s*\)/,
-      /key:\s*e\.key\.toLowerCase\(\)/,
+      /recordedKey\s*=\s*e\.key\.toLowerCase\(\)/,
+      /key:\s*recordedKey/,
+      /e\.code\s*===/,
+      /e\.key\s*===/,
+      /e\.key\.toLowerCase\(\)/,
     ],
   },
   {
@@ -197,15 +202,34 @@ export const ALLOWLISTED_PATTERNS: Array<{
   },
 ];
 
-// Hardened scanner regex covering: event.key, evt.key, ev.code, e.keyCode, switch (x.key), and .includes(x.key)
-export const HARDCODED_KEY_REGEX = /(?:(?:e|ev|evt|event)\.(?:key|code|keyCode)|\bswitch\s*\([^)]*\.key\s*\)|\.includes\s*\([^)]*\.key\s*\))/;
+// Generalized scanner regex:
+// 1. Property access on keyboard events: matches any variable.key, .code, .keyCode, .which
+//    (excluding non-event schema models like param.key / item.key / token.key)
+// 2. Destructuring: const { key } =, let { code } =, ({ key }: ...), ({ code }) =>
+export const HARDCODED_KEY_PROP_REGEX = /(?:(?:\b(?!(?:param|schema|item|entry|pref|token|record|dict)\b)\w+)\.(?:key|code|keyCode|which)\b|\bswitch\s*\([^)]*\.key\s*\)|\.includes\s*\([^)]*\.key\s*\))/;
+export const HARDCODED_DESTRUCTURE_REGEX = /(?:(?:const|let|var)\s*\{[^}]*\b(?:key|code|keyCode|which)\b[^}]*\}\s*=|(?:\(|=>)\s*\{[^}]*\b(?:key|code|keyCode|which)\b[^}]*\}\s*(?::|\)|=>))/;
+
+export interface DiscoveredShortcutAllow {
+  file: string;
+  line: number;
+  reason: string;
+}
 
 export function checkLineForHardcodedKey(
   lineText: string,
   filePath: string,
   lineNum: number
-): DiscoveredKeyCheck | null {
-  if (HARDCODED_KEY_REGEX.test(lineText)) {
+): { violation: DiscoveredKeyCheck | null; allowReason: string | null } {
+  // Check for inline shortcut-allow comment: // shortcut-allow: <reason>
+  const inlineAllowMatch = lineText.match(/\/\/\s*shortcut-allow:\s*(.+)$/);
+  if (inlineAllowMatch) {
+    return { violation: null, allowReason: inlineAllowMatch[1].trim() };
+  }
+
+  const isHardcodedAccess =
+    HARDCODED_KEY_PROP_REGEX.test(lineText) || HARDCODED_DESTRUCTURE_REGEX.test(lineText);
+
+  if (isHardcodedAccess) {
     const allowEntry = ALLOWLISTED_PATTERNS.find((entry) => entry.filePattern.test(filePath));
     let isAllowed = false;
     if (allowEntry) {
@@ -213,17 +237,24 @@ export function checkLineForHardcodedKey(
     }
     if (!isAllowed) {
       return {
-        file: filePath,
-        line: lineNum,
-        snippet: lineText.trim(),
+        violation: {
+          file: filePath,
+          line: lineNum,
+          snippet: lineText.trim(),
+        },
+        allowReason: null,
       };
     }
   }
-  return null;
+  return { violation: null, allowReason: null };
 }
 
-export function scanHardcodedKeyChecks(files: string[]): DiscoveredKeyCheck[] {
+export function scanHardcodedKeyChecks(files: string[]): {
+  disallowed: DiscoveredKeyCheck[];
+  allowedExceptions: DiscoveredShortcutAllow[];
+} {
   const disallowed: DiscoveredKeyCheck[] = [];
+  const allowedExceptions: DiscoveredShortcutAllow[] = [];
 
   for (const file of files) {
     if (!file.includes('/src/ui/') && !file.endsWith('/App.tsx')) {
@@ -236,59 +267,88 @@ export function scanHardcodedKeyChecks(files: string[]): DiscoveredKeyCheck[] {
     const lines = content.split('\n');
 
     lines.forEach((lineText, idx) => {
-      const violation = checkLineForHardcodedKey(lineText, path.relative(SRC_ROOT, file), idx + 1);
+      const relPath = path.relative(SRC_ROOT, file);
+      const { violation, allowReason } = checkLineForHardcodedKey(lineText, relPath, idx + 1);
       if (violation) {
         disallowed.push(violation);
       }
+      if (allowReason) {
+        allowedExceptions.push({
+          file: relPath,
+          line: idx + 1,
+          reason: allowReason,
+        });
+      }
     });
   }
-  return disallowed;
+  return { disallowed, allowedExceptions };
 }
 
 describe('Shortcut Enforcement & Hardened Governance', () => {
   const allFiles = getAllSourceFiles(SRC_ROOT);
 
   describe('Scanner hardening: Deliberate failure examples', () => {
-    it('fails scanner on "event.key" pattern', () => {
-      const snippet = "if (event.key === 'Delete') { handleDelete(); }";
-      const violation = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 12);
+    it('fails scanner on "keyEvent.key" pattern', () => {
+      const snippet = "if (keyEvent.key === 'Delete') { handleDelete(); }";
+      const { violation } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 12);
       expect(violation).not.toBeNull();
       expect(violation?.snippet).toBe(snippet);
     });
 
-    it('fails scanner on "evt.key" pattern', () => {
-      const snippet = "if (evt.key === 'Backspace') { remove(); }";
-      const violation = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 15);
+    it('fails scanner on "ke.code" pattern', () => {
+      const snippet = "if (ke.code === 'Space') { triggerPan(); }";
+      const { violation } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 20);
       expect(violation).not.toBeNull();
       expect(violation?.snippet).toBe(snippet);
     });
 
-    it('fails scanner on "ev.code" pattern', () => {
-      const snippet = "if (ev.code === 'Space') { triggerPan(); }";
-      const violation = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 20);
+    it('fails scanner on destructured "{ key }" pattern', () => {
+      const snippet = "const { key } = event;";
+      const { violation } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 22);
+      expect(violation).not.toBeNull();
+      expect(violation?.snippet).toBe(snippet);
+    });
+
+    it('fails scanner on destructured function parameter "({ key }: KeyboardEvent)"', () => {
+      const snippet = "const handler = ({ key }: KeyboardEvent) => { return key; };";
+      const { violation } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 24);
       expect(violation).not.toBeNull();
       expect(violation?.snippet).toBe(snippet);
     });
 
     it('fails scanner on "e.keyCode" pattern', () => {
       const snippet = "if (e.keyCode === 27) { closeModal(); }";
-      const violation = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 25);
+      const { violation } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 25);
+      expect(violation).not.toBeNull();
+      expect(violation?.snippet).toBe(snippet);
+    });
+
+    it('fails scanner on "evt.which" pattern', () => {
+      const snippet = "if (evt.which === 13) { submit(); }";
+      const { violation } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 26);
       expect(violation).not.toBeNull();
       expect(violation?.snippet).toBe(snippet);
     });
 
     it('fails scanner on "switch (x.key)" pattern', () => {
       const snippet = "switch (e.key) { case 'ArrowUp': break; }";
-      const violation = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 30);
+      const { violation } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 30);
       expect(violation).not.toBeNull();
       expect(violation?.snippet).toBe(snippet);
     });
 
     it('fails scanner on ".includes(x.key)" pattern outside allowlist', () => {
       const snippet = "if (['a', 'b', 'c'].includes(e.key)) { doSomething(); }";
-      const violation = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 35);
+      const { violation } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 35);
       expect(violation).not.toBeNull();
       expect(violation?.snippet).toBe(snippet);
+    });
+
+    it('allows hardcoded pattern when an inline shortcut-allow comment is provided', () => {
+      const snippet = "const { key } = event; // shortcut-allow: Raw input inspection in third-party bridge";
+      const { violation, allowReason } = checkLineForHardcodedKey(snippet, 'src/ui/CustomWidget.tsx', 40);
+      expect(violation).toBeNull();
+      expect(allowReason).toBe('Raw input inspection in third-party bridge');
     });
 
     it('fails ID scanner on non-literal ID not from typed list', () => {
@@ -331,17 +391,24 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
       expect(validation.valid).toBe(true);
     });
 
-    it('scans UI code outside shortcutManager for hardcoded key checks and ensures all match explicit allowlist', () => {
-      const disallowedChecks = scanHardcodedKeyChecks(allFiles);
-      if (disallowedChecks.length > 0) {
+    it('scans UI code outside shortcutManager for hardcoded key checks and ensures all match explicit allowlist or shortcut-allow comments', () => {
+      const { disallowed, allowedExceptions } = scanHardcodedKeyChecks(allFiles);
+      if (disallowed.length > 0) {
         console.error(
           'Disallowed hardcoded key checks found:\n' +
-            disallowedChecks
+            disallowed
               .map((c) => `  ${c.file}:${c.line} -> ${c.snippet}`)
               .join('\n')
         );
       }
-      expect(disallowedChecks).toEqual([]);
+      expect(disallowed).toEqual([]);
+
+      // Verify that inline exceptions in format.ts were recorded
+      expect(allowedExceptions.length).toBeGreaterThan(0);
+      for (const exc of allowedExceptions) {
+        expect(exc.file).toBe('ui/format.ts');
+        expect(exc.reason).toContain('SliderParamSchema');
+      }
     });
 
     it('fails if allowlist grows or changes without updating explicit allowlist structure', () => {
@@ -383,22 +450,109 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
       expect(formatBinding(testBinding, 'Win32')).toBe('Ctrl+Shift+Z');
     });
 
-    it('supports alternate bindings: Redo matches Ctrl+Y on Windows and Cmd+Shift+Z', () => {
-      // Primary binding: Cmd+Shift+Z
-      const primaryMacEvent = new KeyboardEvent('keydown', {
+    it('applies Ctrl+Y as an alternate redo shortcut only on Windows/Linux and not on macOS', () => {
+      const ctrlYEvent = new KeyboardEvent('keydown', {
+        key: 'y',
+        code: 'KeyY',
+        ctrlKey: true,
+        metaKey: false,
+        shiftKey: false,
+        altKey: false,
+      });
+
+      const cmdShiftZEvent = new KeyboardEvent('keydown', {
         key: 'z',
+        code: 'KeyZ',
+        ctrlKey: false,
         metaKey: true,
         shiftKey: true,
+        altKey: false,
       });
-      expect(shortcutManager.matches(primaryMacEvent, 'redo')).toBe(true);
 
-      // Alternate binding: Ctrl+Y
-      const altWinEvent = new KeyboardEvent('keydown', {
-        key: 'y',
+      const ctrlShiftZEvent = new KeyboardEvent('keydown', {
+        key: 'z',
+        code: 'KeyZ',
         ctrlKey: true,
+        metaKey: false,
+        shiftKey: true,
+        altKey: false,
+      });
+
+      // On macOS: Cmd+Shift+Z matches, but Ctrl+Y does NOT match
+      expect(shortcutManager.matches(cmdShiftZEvent, 'redo', { customPlatform: 'MacIntel' })).toBe(true);
+      expect(shortcutManager.matches(ctrlYEvent, 'redo', { customPlatform: 'MacIntel' })).toBe(false);
+
+      // On Windows: both Ctrl+Shift+Z and Ctrl+Y match
+      expect(shortcutManager.matches(ctrlShiftZEvent, 'redo', { customPlatform: 'Win32' })).toBe(true);
+      expect(shortcutManager.matches(ctrlYEvent, 'redo', { customPlatform: 'Win32' })).toBe(true);
+
+      // On Linux: both Ctrl+Shift+Z and Ctrl+Y match
+      expect(shortcutManager.matches(ctrlShiftZEvent, 'redo', { customPlatform: 'Linux x86_64' })).toBe(true);
+      expect(shortcutManager.matches(ctrlYEvent, 'redo', { customPlatform: 'Linux x86_64' })).toBe(true);
+    });
+
+    it('matches decrease/increase brush hardness with realistic shifted KeyboardEvent (key "{" / "}", code BracketLeft / BracketRight, shiftKey true)', () => {
+      // Shift+[ on US keyboard emits key="{" and code="BracketLeft"
+      const shiftBracketLeftEvent = new KeyboardEvent('keydown', {
+        key: '{',
+        code: 'BracketLeft',
+        shiftKey: true,
+      });
+
+      // Shift+] on US keyboard emits key="}" and code="BracketRight"
+      const shiftBracketRightEvent = new KeyboardEvent('keydown', {
+        key: '}',
+        code: 'BracketRight',
+        shiftKey: true,
+      });
+
+      // Hardness shortcuts must match
+      expect(shortcutManager.matches(shiftBracketLeftEvent, 'decrease_brush_hardness')).toBe(true);
+      expect(shortcutManager.matches(shiftBracketRightEvent, 'increase_brush_hardness')).toBe(true);
+
+      // Sizing shortcuts must NOT match when Shift is pressed
+      expect(shortcutManager.matches(shiftBracketLeftEvent, 'decrease_brush_size')).toBe(false);
+      expect(shortcutManager.matches(shiftBracketRightEvent, 'increase_brush_size')).toBe(false);
+    });
+
+    it('matches decrease/increase brush size with realistic unshifted KeyboardEvent (key "[" / "]", code BracketLeft / BracketRight, shiftKey false)', () => {
+      const bracketLeftEvent = new KeyboardEvent('keydown', {
+        key: '[',
+        code: 'BracketLeft',
         shiftKey: false,
       });
-      expect(shortcutManager.matches(altWinEvent, 'redo')).toBe(true);
+
+      const bracketRightEvent = new KeyboardEvent('keydown', {
+        key: ']',
+        code: 'BracketRight',
+        shiftKey: false,
+      });
+
+      // Sizing shortcuts must match
+      expect(shortcutManager.matches(bracketLeftEvent, 'decrease_brush_size')).toBe(true);
+      expect(shortcutManager.matches(bracketRightEvent, 'increase_brush_size')).toBe(true);
+
+      // Hardness shortcuts must NOT match when Shift is false
+      expect(shortcutManager.matches(bracketLeftEvent, 'decrease_brush_hardness')).toBe(false);
+      expect(shortcutManager.matches(bracketRightEvent, 'increase_brush_hardness')).toBe(false);
+    });
+
+    it('matches other shifted symbol keys appropriately (e.g. zoom_in with Shift+= or +, shifted minus, shifted semicolon)', () => {
+      const plusEvent = new KeyboardEvent('keydown', {
+        key: '+',
+        code: 'Equal',
+        shiftKey: true,
+        metaKey: true,
+      });
+      expect(shortcutManager.matches(plusEvent, 'zoom_in')).toBe(true);
+
+      const equalEvent = new KeyboardEvent('keydown', {
+        key: '=',
+        code: 'Equal',
+        shiftKey: false,
+        metaKey: true,
+      });
+      expect(shortcutManager.matches(equalEvent, 'zoom_in')).toBe(true);
     });
 
     it('warns when recording a duplicate binding already assigned to another shortcut', () => {
@@ -452,32 +606,86 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
       expect(container.querySelector('[data-testid="shortcut-record-pan_canvas"]')).toBeNull();
       expect(container.querySelector('[data-testid="shortcut-fixed-pan_canvas"]')).not.toBeNull();
     });
+  });
 
-    it('migration test: stale localStorage without new shortcuts preserves all newly added defaults', () => {
+  describe('Overrides-Only Storage and Array Migration', () => {
+    beforeEach(() => {
       localStorage.clear();
-      // Simulate stale storage from an older version that only had open_image and undo
-      const legacyStorage = {
-        open_image: { key: 'o', metaOrCtrl: true, shift: false, alt: false },
-        undo: { key: 'u', metaOrCtrl: true, shift: false, alt: false }, // customized undo
-      };
-      localStorage.setItem('sentry_keyboard_shortcuts', JSON.stringify(legacyStorage));
+      shortcutManager.init();
+    });
 
-      // Reset and trigger load
+    it('test 1: never customized -> stores 0 overrides, code default changes propagate', () => {
       shortcutManager.resetAll();
+      const stored = localStorage.getItem('sentry_keyboard_shortcuts');
+      const overrides = stored ? JSON.parse(stored) : {};
+      expect(Object.keys(overrides).length).toBe(0);
 
-      const all = shortcutManager.getAll();
-      const snap = all.find((s) => s.id === 'toggle_transform_snap');
-      expect(snap).toBeDefined();
-      expect(snap?.binding.key).toBe('t');
-      expect(snap?.binding.shift).toBe(true);
+      for (const item of shortcutManager.getAll()) {
+        expect(isSameBinding(item.binding, item.defaultBinding)).toBe(true);
+      }
+    });
 
-      const pan = all.find((s) => s.id === 'pan_canvas');
-      expect(pan).toBeDefined();
-      expect(pan?.isFixed).toBe(true);
+    it('test 2: customized one shortcut -> only stores that single override in localStorage', () => {
+      const customBinding: ShortcutBinding = {
+        key: 'p',
+        metaOrCtrl: true,
+        shift: true,
+        alt: false,
+      };
+      shortcutManager.update('open_image', customBinding);
 
-      const layer1 = all.find((s) => s.id === 'toggle_layer_visibility_1');
-      expect(layer1).toBeDefined();
-      expect(layer1?.binding.key).toBe('1');
+      const stored = localStorage.getItem('sentry_keyboard_shortcuts');
+      expect(stored).not.toBeNull();
+      const parsed = JSON.parse(stored!);
+      expect(Object.keys(parsed)).toEqual(['open_image']);
+      expect(parsed.open_image).toEqual(customBinding);
+
+      shortcutManager.init();
+      expect(shortcutManager.get('open_image')?.binding).toEqual(customBinding);
+
+      expect(shortcutManager.get('undo')?.binding).toEqual(shortcutManager.get('undo')?.defaultBinding);
+
+      shortcutManager.reset('open_image');
+      const storedAfterReset = localStorage.getItem('sentry_keyboard_shortcuts');
+      const overridesAfterReset = storedAfterReset ? JSON.parse(storedAfterReset) : {};
+      expect(Object.keys(overridesAfterReset).length).toBe(0);
+    });
+
+    it('test 3: old default changed in code -> converts legacy array to overrides without locking in unchanged defaults', () => {
+      const legacyArray = [
+        {
+          id: 'undo',
+          label: 'Undo',
+          category: 'Edit',
+          defaultBinding: { key: 'z', metaOrCtrl: true, shift: false, alt: false },
+          binding: { key: 'z', metaOrCtrl: true, shift: false, alt: false }, // uncustomized
+        },
+        {
+          id: 'open_image',
+          label: 'Open Image',
+          category: 'File',
+          defaultBinding: { key: 'o', metaOrCtrl: true, shift: false, alt: false },
+          binding: { key: 'k', metaOrCtrl: true, shift: true, alt: false }, // user customized to Cmd+Shift+K
+        },
+      ];
+
+      localStorage.setItem('sentry_keyboard_shortcuts', JSON.stringify(legacyArray));
+
+      shortcutManager.init();
+
+      const stored = localStorage.getItem('sentry_keyboard_shortcuts');
+      expect(stored).not.toBeNull();
+      const overrides = JSON.parse(stored!);
+
+      expect(overrides.open_image).toEqual({
+        key: 'k',
+        metaOrCtrl: true,
+        shift: true,
+        alt: false,
+      });
+      expect(overrides.undo).toBeUndefined();
+
+      expect(shortcutManager.get('toggle_transform_snap')?.binding.key).toBe('t');
     });
   });
 });
