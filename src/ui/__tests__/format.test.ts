@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { formatSliderDisplayValue } from '../format';
 import { effectRegistry } from '../../effects/registry';
-import { shortcutManager } from '../shortcutManager';
 
 describe('formatSliderDisplayValue schema-to-display formatting audit', () => {
   it('formats exposure EV with sign and EV unit', () => {
