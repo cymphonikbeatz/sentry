@@ -176,17 +176,6 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               <span className="menu-shortcut">Shift+Cmd+Z</span>
             </button>
 
-            <div className="menu-divider" />
-
-            <button
-              className="menu-action"
-              onClick={() => handleItemClick(onOpenPresetManager)}
-            >
-              <div className="menu-action-left">
-                <Bookmark size={13} style={{ color: 'var(--accent)' }} />
-                <span>Manage Presets...</span>
-              </div>
-            </button>
           </div>
         )}
       </div>
@@ -220,10 +209,11 @@ export const MenuBar: React.FC<MenuBarProps> = ({
             <button
               className="menu-action"
               onClick={() => handleItemClick(onOpenPresetManager)}
+              data-testid="menu-action-presets"
             >
               <div className="menu-action-left">
                 <Bookmark size={13} style={{ color: 'var(--accent)' }} />
-                <span>Preset Manager...</span>
+                <span>Manage Presets...</span>
               </div>
             </button>
           </div>

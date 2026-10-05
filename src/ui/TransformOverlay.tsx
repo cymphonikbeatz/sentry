@@ -63,7 +63,7 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
   const shortcutDisplay = snapShortcut ? formatBinding(snapShortcut.binding) : 'Cmd+Shift+T';
 
   // Drag interaction state
-  const [, setActiveHandle] = useState<HandleType | null>(null);
+  const [activeHandle, setActiveHandle] = useState<HandleType | null>(null);
   const [hudInfo, setHudInfo] = useState<{
     x: number;
     y: number;
@@ -962,6 +962,16 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
             >
               SNAP
             </span>
+          )}
+          {activeHandle === 'move' && (
+            <>
+              <span>
+                X: <b>{hudInfo.x}px</b>
+              </span>
+              <span>
+                Y: <b>{hudInfo.y}px</b>
+              </span>
+            </>
           )}
           <span>
             W: <b>{hudInfo.w}px</b>
