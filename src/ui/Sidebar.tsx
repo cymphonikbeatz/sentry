@@ -15,7 +15,7 @@ import {
   Type,
   Grid,
 } from 'lucide-react';
-import { layerStore } from '../layers/store';
+import { layerStore, useLayerStore } from '../layers/store';
 import { EffectCategory, getEffectsByCategory } from '../effects/registry';
 import { HALATION_PRESETS } from '../presets';
 import { getUserPresets, subscribeUserPresets } from '../presets/userPresets';
@@ -89,6 +89,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return unsub;
   }, []);
 
+  // Compute distinct effect IDs applied in the current layer stack.
+  // Note on hidden/disabled layers: Layers present in the project stack are counted
+  // regardless of visibility state, representing effects instantiated in the composition.
+  const layers = useLayerStore((s) => s.layers);
+  const appliedEffectIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    for (const l of layers) {
+      if (l.type === 'effect' && l.effectId) {
+        ids.add(l.effectId);
+      } else if (l.type === 'image') {
+        ids.add('image_layer');
+      }
+    }
+    return ids;
+  }, [layers]);
+
   // Keep active categories expanded by default
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
     TONE: true,
@@ -136,7 +152,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {EFFECT_CATEGORIES.map((cat) => {
               const isExpanded = !!expandedCategories[cat];
               const effects = getEffectsByCategory(cat);
-              const count = effects.length;
+              const availableCount = effects.length;
+              const appliedCount = effects.filter((e) => appliedEffectIds.has(e.id)).length;
 
               return (
                 <div key={cat} className="category-group">
@@ -152,7 +169,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       />
                       <span>{cat}</span>
                     </div>
-                    <span className={`category-badge ${count > 0 ? 'active' : ''}`}>{count}</span>
+                    {appliedCount > 0 && (
+                      <span
+                        className="category-badge active"
+                        data-testid={`category-badge-${cat.toLowerCase()}`}
+                      >
+                        {appliedCount}/{availableCount}
+                      </span>
+                    )}
                   </button>
 
                   {isExpanded && (
@@ -178,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </button>
                       ))}
 
-                      {count === 0 && (
+                      {availableCount === 0 && (
                         <div className="empty-category-hint">No effects available (Phase 4+)</div>
                       )}
                     </div>
