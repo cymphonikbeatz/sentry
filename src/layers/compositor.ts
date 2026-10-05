@@ -58,6 +58,21 @@ void main() {
 }
 `;
 
+const MASK_ISOLATE_FS = `#version 300 es
+precision highp float;
+in vec2 v_texCoord;
+uniform sampler2D u_mask;
+uniform bool u_inverted;
+out vec4 fragColor;
+
+void main() {
+  float val = texture(u_mask, v_texCoord).r;
+  if (u_inverted) val = 1.0 - val;
+  fragColor = vec4(val, val, val, 1.0);
+}
+`;
+
+
 export interface CompositorDiagnostics {
   glCallCount: number;
   activeTexturesCount: number;
@@ -85,6 +100,9 @@ export class LayerCompositor {
   // Shaders & Geometry
   private passthroughProgram: WebGLProgram | null = null;
   private uPassthroughImageLoc: WebGLUniformLocation | null = null;
+  private maskIsolateProgram: WebGLProgram | null = null;
+  private uMaskIsolateLoc: WebGLUniformLocation | null = null;
+  private uMaskIsInvertedLoc: WebGLUniformLocation | null = null;
   private baseImageQuad: QuadGeometry | null = null; // flipV: true for ImageBitmap
   private fboQuad: QuadGeometry | null = null;       // flipV: false for FBO textures
 
@@ -125,7 +143,8 @@ export class LayerCompositor {
       activeTexturesCount:
         (poolStats?.allocatedCount ?? 0) +
         (this.baseTexture ? 1 : 0) +
-        this.imageLayerTextures.size,
+        this.imageLayerTextures.size +
+        this.maskTextures.size,
       activeFboCount: poolStats?.allocatedCount ?? 0,
       lastRenderDurationMs: this._lastRenderDurationMs,
       lastRenderDurationNs: this._lastRenderDurationNs,
@@ -185,6 +204,10 @@ export class LayerCompositor {
 
     this.passthroughProgram = createProgram(gl, PASSTHROUGH_VS, PASSTHROUGH_FS);
     this.uPassthroughImageLoc = gl.getUniformLocation(this.passthroughProgram, 'u_image');
+
+    this.maskIsolateProgram = createProgram(gl, PASSTHROUGH_VS, MASK_ISOLATE_FS);
+    this.uMaskIsolateLoc = gl.getUniformLocation(this.maskIsolateProgram, 'u_mask');
+    this.uMaskIsInvertedLoc = gl.getUniformLocation(this.maskIsolateProgram, 'u_inverted');
 
     // Quad with vertical flip for ImageBitmap sources
     this.baseImageQuad = createFullscreenQuad(gl, true);
@@ -272,8 +295,9 @@ export class LayerCompositor {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
-    // Single-channel R8 unpack alignment
+    // Single-channel R8 unpack alignment and Y-orientation (row 0 at top matches NDC +1.0)
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
     if (mask.width === targetWidth && mask.height === targetHeight) {
       gl.texImage2D(
@@ -304,6 +328,7 @@ export class LayerCompositor {
     }
 
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
     this.maskTextures.set(mask.id, {
       texture: tex,
@@ -355,6 +380,10 @@ export class LayerCompositor {
     if (this.passthroughProgram && this.gl) {
       try { this.gl.deleteProgram(this.passthroughProgram); } catch {}
       this.passthroughProgram = null;
+    }
+    if (this.maskIsolateProgram && this.gl) {
+      try { this.gl.deleteProgram(this.maskIsolateProgram); } catch {}
+      this.maskIsolateProgram = null;
     }
     if (this.baseImageQuad) {
       this.baseImageQuad.destroy();
@@ -514,10 +543,57 @@ export class LayerCompositor {
       return null;
     }
 
+    // Garbage-collect any mask textures whose masks are no longer in the stack
+    const activeMaskIds = new Set<string>();
+    for (const l of layers) {
+      if (l.mask?.id) activeMaskIds.add(l.mask.id);
+    }
+    for (const [maskId, entry] of this.maskTextures.entries()) {
+      if (!activeMaskIds.has(maskId)) {
+        try { gl.deleteTexture(entry.texture); } catch {}
+        this.maskTextures.delete(maskId);
+      }
+    }
+
+    let accumulation!: RenderTarget;
+
+    const isolatedLayer = layers.find((l) => l.mask?.isolated && l.mask.enabled);
+    if (isolatedLayer?.mask && this.maskIsolateProgram) {
+      accumulation = pool.acquire(targetWidth, targetHeight);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, accumulation.framebuffer);
+      gl.viewport(0, 0, targetWidth, targetHeight);
+      let maskTex = this.getOrCreateMaskTexture(gl, isolatedLayer.mask, targetWidth, targetHeight);
+      let blurredMaskTarget: RenderTarget | null = null;
+      if (isolatedLayer.mask.feather && isolatedLayer.mask.feather > 0) {
+        blurredMaskTarget = this.blurRenderer.blur(
+          gl,
+          pool,
+          fboQuad,
+          maskTex,
+          targetWidth,
+          targetHeight,
+          isolatedLayer.mask.feather
+        );
+        maskTex = blurredMaskTarget.texture;
+      }
+      gl.useProgram(this.maskIsolateProgram);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, maskTex);
+      if (this.uMaskIsolateLoc !== null) gl.uniform1i(this.uMaskIsolateLoc, 0);
+      if (this.uMaskIsInvertedLoc !== null) gl.uniform1i(this.uMaskIsInvertedLoc, isolatedLayer.mask.inverted ? 1 : 0);
+      drawFullscreenQuad(gl, fboQuad);
+      if (blurredMaskTarget) {
+        pool.release(blurredMaskTarget);
+      }
+      this._glCallCount += 5;
+      this._lastRenderedLayerIds = [isolatedLayer.id];
+      this._lastSkippedLayerIds = layers.filter((l) => l.id !== isolatedLayer.id).map((l) => l.id);
+      return accumulation;
+    }
+
     const longEdge = Math.max(targetWidth, targetHeight);
     const activeLayerIndex = layers.findIndex((l) => l.id === stack.activeLayerId);
     let startIndex = 1;
-    let accumulation!: RenderTarget;
 
     // Check if we can leverage the prefix cache for layers below the active layer
     let prefixIndex = activeLayerIndex > 1 ? activeLayerIndex - 1 : -1;
@@ -624,9 +700,24 @@ export class LayerCompositor {
           // 2. Blend pass: blends accumulation and effectTarget into nextAccumulation
           let maskTex: WebGLTexture | null = null;
           let maskInverted = false;
+          let maskDensity = 1.0;
+          let blurredMaskTarget: RenderTarget | null = null;
           if (layer.mask && layer.mask.enabled) {
             maskTex = this.getOrCreateMaskTexture(gl, layer.mask, targetWidth, targetHeight);
             maskInverted = layer.mask.inverted;
+            maskDensity = layer.mask.density ?? 1.0;
+            if (layer.mask.feather && layer.mask.feather > 0) {
+              blurredMaskTarget = this.blurRenderer.blur(
+                gl,
+                pool,
+                fboQuad,
+                maskTex,
+                targetWidth,
+                targetHeight,
+                layer.mask.feather
+              );
+              maskTex = blurredMaskTarget.texture;
+            }
           }
 
           const nextAccumulation = pool.acquire(targetWidth, targetHeight);
@@ -641,9 +732,14 @@ export class LayerCompositor {
             layer.blendMode,
             stack.blendSpace,
             maskTex,
-            maskInverted
+            maskInverted,
+            maskDensity
           );
           this._glCallCount += 6;
+
+          if (blurredMaskTarget) {
+            pool.release(blurredMaskTarget);
+          }
 
           // Release intermediate effect target and previous accumulation
           pool.release(effectTarget);
@@ -1002,6 +1098,10 @@ export class LayerCompositor {
     if (this.passthroughProgram && this.gl) {
       this.gl.deleteProgram(this.passthroughProgram);
       this.passthroughProgram = null;
+    }
+    if (this.maskIsolateProgram && this.gl) {
+      this.gl.deleteProgram(this.maskIsolateProgram);
+      this.maskIsolateProgram = null;
     }
     if (this.baseImageQuad) {
       this.baseImageQuad.destroy();

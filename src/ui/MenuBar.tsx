@@ -11,13 +11,16 @@ import {
   ZoomOut,
   Maximize2,
   Check,
+  Keyboard,
 } from 'lucide-react';
 import { useLayerStore, layerStore } from '../layers/store';
 
 export interface MenuBarProps {
   onOpenImage: () => void;
+  onAddImageLayer?: () => void;
   onNewProject: () => void;
   onOpenPresetManager: () => void;
+  onOpenShortcuts?: () => void;
   onToggleSidebar: () => void;
   onToggleLayers: () => void;
   onToggleSettings: () => void;
@@ -31,8 +34,10 @@ export interface MenuBarProps {
 
 export const MenuBar: React.FC<MenuBarProps> = ({
   onOpenImage,
+  onAddImageLayer,
   onNewProject,
   onOpenPresetManager,
+  onOpenShortcuts,
   onToggleSidebar,
   onToggleLayers,
   onToggleSettings,
@@ -43,7 +48,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   showLayers,
   showSettings,
 }) => {
-  const [openMenu, setOpenMenu] = useState<'file' | 'edit' | 'view' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'file' | 'edit' | 'settings' | 'view' | null>(null);
   const menuBarRef = useRef<HTMLDivElement>(null);
 
   const canUndo = useLayerStore(() => layerStore.canUndo);
@@ -61,7 +66,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
     return () => window.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleMenuClick = (menu: 'file' | 'edit' | 'view') => {
+  const handleMenuClick = (menu: 'file' | 'edit' | 'settings' | 'view') => {
     setOpenMenu((current) => (current === menu ? null : menu));
   };
 
@@ -90,6 +95,16 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               </div>
               <span className="menu-shortcut">Cmd+O</span>
             </button>
+
+            {onAddImageLayer && (
+              <button className="menu-action" onClick={() => handleItemClick(onAddImageLayer)}>
+                <div className="menu-action-left">
+                  <FolderOpen size={13} style={{ color: 'var(--accent)' }} />
+                  <span>Import Image Layer...</span>
+                </div>
+                <span className="menu-shortcut">Cmd+Shift+O</span>
+              </button>
+            )}
 
             <button className="menu-action" onClick={() => handleItemClick(onNewProject)}>
               <div className="menu-action-left">
@@ -176,6 +191,45 @@ export const MenuBar: React.FC<MenuBarProps> = ({
         )}
       </div>
 
+      {/* Settings Menu */}
+      <div className="menubar-item-wrap">
+        <button
+          className={`menubar-trigger ${openMenu === 'settings' ? 'active' : ''}`}
+          onClick={() => handleMenuClick('settings')}
+          data-testid="menu-settings-trigger"
+        >
+          Settings
+        </button>
+
+        {openMenu === 'settings' && (
+          <div className="menubar-dropdown">
+            {onOpenShortcuts && (
+              <button
+                className="menu-action"
+                onClick={() => handleItemClick(onOpenShortcuts)}
+                data-testid="menu-action-shortcuts"
+              >
+                <div className="menu-action-left">
+                  <Keyboard size={13} style={{ color: 'var(--accent)' }} />
+                  <span>Keyboard Shortcuts...</span>
+                </div>
+                <span className="menu-shortcut">Cmd+,</span>
+              </button>
+            )}
+
+            <button
+              className="menu-action"
+              onClick={() => handleItemClick(onOpenPresetManager)}
+            >
+              <div className="menu-action-left">
+                <Bookmark size={13} style={{ color: 'var(--accent)' }} />
+                <span>Preset Manager...</span>
+              </div>
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* View Menu */}
       <div className="menubar-item-wrap">
         <button
@@ -204,7 +258,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
             <button className="menu-action" onClick={() => handleItemClick(onToggleSettings)}>
               <div className="menu-action-left">
                 <span className="menu-check">{showSettings && <Check size={12} />}</span>
-                <span>Inspector (Settings)</span>
+                <span>Properties Panel</span>
               </div>
             </button>
 

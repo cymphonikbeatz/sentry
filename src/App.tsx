@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import {
   TopBar,
   Sidebar,
@@ -9,9 +9,15 @@ import {
   MenuBar,
   Splitter,
   PresetManagerModal,
+  ShortcutsModal,
+  shortcutManager,
   tokens,
 } from './ui';
 import { layerStore } from './layers/store';
+
+if (typeof window !== 'undefined') {
+  (window as unknown as { __LAYER_STORE__: typeof layerStore }).__LAYER_STORE__ = layerStore;
+}
 
 export function App() {
   const canvasRef = useRef<CanvasHandle>(null);
@@ -23,6 +29,7 @@ export function App() {
 
   // File open trigger from TopBar/MenuBar to Canvas
   const [openTrigger, setOpenTrigger] = useState<number>(0);
+  const [openImageLayerTrigger, setOpenImageLayerTrigger] = useState<number>(0);
 
   // Canvas zoom percentage & fit state
   const [zoomPercent, setZoomPercent] = useState<number>(100);
@@ -38,11 +45,27 @@ export function App() {
   const [layersWidth, setLayersWidth] = useState<number>(tokens.density.layersWidthDefault);
   const [settingsWidth, setSettingsWidth] = useState<number>(tokens.density.settingsWidthDefault);
 
-  // Preset Manager Modal
+  // Modals
   const [isPresetManagerOpen, setIsPresetManagerOpen] = useState<boolean>(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (shortcutManager.matches(e, 'shortcuts_manager')) {
+        e.preventDefault();
+        setIsShortcutsOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleOpenImage = useCallback(() => {
     setOpenTrigger((c) => c + 1);
+  }, []);
+
+  const handleAddImageLayer = useCallback(() => {
+    setOpenImageLayerTrigger((c) => c + 1);
   }, []);
 
   const handleNewProject = useCallback(() => {
@@ -93,11 +116,13 @@ export function App() {
 
   return (
     <div className="app-container">
-      {/* Desktop Menu Bar: File, Edit, View (Priority 2 Item 6) */}
+      {/* Desktop Menu Bar: File, Edit, Settings, View */}
       <MenuBar
         onOpenImage={handleOpenImage}
+        onAddImageLayer={handleAddImageLayer}
         onNewProject={handleNewProject}
         onOpenPresetManager={() => setIsPresetManagerOpen(true)}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onToggleSidebar={() => setShowSidebar((s) => !s)}
         onToggleLayers={() => setShowLayers((s) => !s)}
         onToggleSettings={() => setShowSettings((s) => !s)}
@@ -132,7 +157,10 @@ export function App() {
       <main className="workspace-layout">
         {showSidebar && (
           <div style={{ width: `${sidebarWidth}px`, flexShrink: 0, height: '100%' }}>
-            <Sidebar onOpenPresetManager={() => setIsPresetManagerOpen(true)} />
+            <Sidebar
+              onOpenPresetManager={() => setIsPresetManagerOpen(true)}
+              onAddImageLayer={handleAddImageLayer}
+            />
           </div>
         )}
 
@@ -149,6 +177,7 @@ export function App() {
             onImageDimensionsChange={setImageDimensions}
             onZoomChange={handleZoomChange}
             openFileDialogTrigger={openTrigger}
+            openImageLayerTrigger={openImageLayerTrigger}
           />
         </div>
 
@@ -183,6 +212,12 @@ export function App() {
       <PresetManagerModal
         isOpen={isPresetManagerOpen}
         onClose={() => setIsPresetManagerOpen(false)}
+      />
+
+      {/* Keyboard Shortcuts Manager Modal */}
+      <ShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
       />
     </div>
   );

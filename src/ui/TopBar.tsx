@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useLayerStore, layerStore } from '../layers/store';
 import { runGpuSelfTest, GpuSelfTestReport } from '../gl/selfTest';
+import { shortcutManager } from './shortcutManager';
 
 import {
   ZoomIn,
@@ -67,19 +68,24 @@ export const TopBar: React.FC<TopBarProps> = ({
   // Global Keyboard Shortcuts (Cmd+Z / Ctrl+Z and Shift+Cmd+Z / Shift+Ctrl+Z / Ctrl+Y)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (shortcutManager.matches(e, 'undo')) {
+        e.preventDefault();
+        if (layerStore.canUndo) layerStore.undo();
+        return;
+      }
+
+      if (shortcutManager.matches(e, 'redo')) {
+        e.preventDefault();
+        if (layerStore.canRedo) layerStore.redo();
+        return;
+      }
+
       const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
       const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
 
       if (!isCmdOrCtrl) return;
 
-      if (e.key === 'z' || e.key === 'Z') {
-        e.preventDefault();
-        if (e.shiftKey) {
-          if (layerStore.canRedo) layerStore.redo();
-        } else {
-          if (layerStore.canUndo) layerStore.undo();
-        }
-      } else if (e.key === 'y' || e.key === 'Y') {
+      if (e.key === 'y' || e.key === 'Y') {
         e.preventDefault();
         if (layerStore.canRedo) layerStore.redo();
       }
@@ -146,6 +152,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <FolderOpen size={14} />
             <span>Open Image</span>
           </button>
+
 
           <button
             className="topbar-btn"
@@ -243,10 +250,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             className={`panel-toggle-btn ${showSettings ? 'active' : ''}`}
             onClick={onToggleSettings}
-            title={`${showSettings ? 'Hide' : 'Show'} Settings Inspector`}
+            title={`${showSettings ? 'Hide' : 'Show'} Properties Panel`}
           >
             <Sliders size={13} />
-            <span>Settings</span>
+            <span>Properties</span>
           </button>
         </div>
 

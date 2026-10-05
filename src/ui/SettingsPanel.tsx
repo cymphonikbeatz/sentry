@@ -893,7 +893,7 @@ export const SettingsPanel: React.FC = () => {
                       onClick={() =>
                         layerStore.setEditingMaskLayerId(isEditingMask ? null : activeLayer.id)
                       }
-                      title={isEditingMask ? 'Stop Painting' : 'Paint on Mask'}
+                      title={isEditingMask ? 'Stop Painting' : 'Paint on Mask (B)'}
                       data-testid="settings-mask-paint-toggle"
                     >
                       <Brush size={12} />
@@ -902,14 +902,31 @@ export const SettingsPanel: React.FC = () => {
 
                     <button
                       type="button"
+                      className={`secondary-btn ${activeLayer.mask.isolated ? 'active' : ''}`}
+                      style={{
+                        fontSize: '11px',
+                        justifyContent: 'center',
+                        backgroundColor: activeLayer.mask.isolated ? '#f59e0b' : undefined,
+                        color: activeLayer.mask.isolated ? '#ffffff' : undefined,
+                      }}
+                      onClick={() => layerStore.toggleLayerMaskIsolated(activeLayer.id)}
+                      title="View mask directly in black and white on canvas (Alt/Option-click thumbnail)"
+                      data-testid="settings-mask-isolate-btn"
+                    >
+                      <SquareDot size={12} />
+                      <span>{activeLayer.mask.isolated ? 'Mask View On' : 'Isolate Mask'}</span>
+                    </button>
+
+                    <button
+                      type="button"
                       className="secondary-btn"
                       style={{ fontSize: '11px', justifyContent: 'center' }}
                       onClick={() => layerStore.toggleLayerMaskInverted(activeLayer.id)}
-                      title="Invert mask colors"
+                      title="Invert mask colors (Cmd+I)"
                       data-testid="settings-mask-invert-btn"
                     >
                       <RotateCcw size={12} />
-                      <span>Invert Mask</span>
+                      <span>Invert (⌘I)</span>
                     </button>
 
                     <button
@@ -917,11 +934,22 @@ export const SettingsPanel: React.FC = () => {
                       className="secondary-btn"
                       style={{ fontSize: '11px', justifyContent: 'center' }}
                       onClick={() => layerStore.toggleLayerMaskEnabled(activeLayer.id)}
-                      title={activeLayer.mask.enabled ? 'Disable mask' : 'Enable mask'}
+                      title={activeLayer.mask.enabled ? 'Disable mask (Shift-click)' : 'Enable mask (Shift-click)'}
                       data-testid="settings-mask-enable-toggle"
                     >
                       {activeLayer.mask.enabled ? <Eye size={12} /> : <EyeOff size={12} />}
                       <span>{activeLayer.mask.enabled ? 'Enabled' : 'Disabled'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      style={{ fontSize: '11px', justifyContent: 'center' }}
+                      onClick={() => layerStore.applyLayerMask(activeLayer.id)}
+                      title="Permanently apply mask to layer"
+                      data-testid="settings-mask-apply-btn"
+                    >
+                      <span>Apply Mask</span>
                     </button>
 
                     <button
@@ -935,6 +963,65 @@ export const SettingsPanel: React.FC = () => {
                       <Trash2 size={12} />
                       <span>Delete</span>
                     </button>
+                  </div>
+
+                  {/* Mask Non-Destructive Density & Feathering */}
+                  <div
+                    style={{
+                      background: 'var(--bg-panel-subtle)',
+                      border: '1px solid var(--border-subtle)',
+                      borderRadius: 'var(--radius-sm)',
+                      padding: '8px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                    }}
+                  >
+                    <div className="settings-control-group">
+                      <div className="settings-control-header">
+                        <label className="settings-label">Density</label>
+                        <span className="settings-value-badge">
+                          {Math.round((activeLayer.mask.density ?? 1.0) * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value={Math.round((activeLayer.mask.density ?? 1.0) * 100)}
+                        className="settings-slider"
+                        onPointerDown={() => layerStore.beginTransaction()}
+                        onPointerUp={() => layerStore.commit()}
+                        onChange={(e) =>
+                          layerStore.setLayerMaskDensity(activeLayer.id, parseFloat(e.target.value) / 100)
+                        }
+                        title="Modulates opacity of masked areas without destroying mask data"
+                      />
+                    </div>
+
+                    <div className="settings-control-group">
+                      <div className="settings-control-header">
+                        <label className="settings-label">Feather</label>
+                        <span className="settings-value-badge">
+                          {(activeLayer.mask.feather ?? 0).toFixed(1)}px
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="50"
+                        step="0.5"
+                        value={activeLayer.mask.feather ?? 0}
+                        className="settings-slider"
+                        onPointerDown={() => layerStore.beginTransaction()}
+                        onPointerUp={() => layerStore.commit()}
+                        onChange={(e) =>
+                          layerStore.setLayerMaskFeather(activeLayer.id, parseFloat(e.target.value))
+                        }
+                        title="Softens the edges of the mask"
+                      />
+                    </div>
                   </div>
 
                   {/* Brush Settings */}

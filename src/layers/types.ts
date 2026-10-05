@@ -94,11 +94,16 @@ export interface LightStreakParams {
 export interface ImageLayerParams {
   readonly kind: 'image_layer';
   readonly imageAssetId?: string;
-  readonly scale: number; // default 1.0 (0.5 .. 2.0)
-  readonly offsetX: number; // default 0.0 (-0.5 .. 0.5)
-  readonly offsetY: number; // default 0.0 (-0.5 .. 0.5)
+  readonly scale: number; // default 1.0
+  readonly scaleX?: number; // default 1.0 (non-uniform scale factor)
+  readonly scaleY?: number; // default 1.0 (non-uniform scale factor)
+  readonly offsetX: number; // default 0.0 (-1.0 .. 1.0 normalized or beyond)
+  readonly offsetY: number; // default 0.0 (-1.0 .. 1.0 normalized or beyond)
   readonly rotation: number; // degrees, default 0 (0 .. 360)
-  readonly fit: 'cover'; // default 'cover'
+  readonly fit?: 'cover' | 'contain' | 'none'; // default 'none' (preserves intrinsic aspect ratio)
+  readonly flipH?: boolean; // default false
+  readonly flipV?: boolean; // default false
+  readonly maintainAspectRatio?: boolean; // default true
 }
 
 export interface CurvePoint {
@@ -404,6 +409,10 @@ export interface LayerMask {
   readonly width: number;
   readonly height: number;
   readonly data: Uint8Array; // R8 grayscale data: 0 = hide/black, 255 = reveal/white
+  readonly density?: number; // 0.0 .. 1.0 (default 1.0)
+  readonly feather?: number; // 0 .. 100 pixels (default 0)
+  readonly linked?: boolean; // default true (transforms with layer)
+  readonly isolated?: boolean; // default false (view mask in isolation on canvas)
 }
 
 export interface Layer {
@@ -417,6 +426,7 @@ export interface Layer {
   readonly params: LayerParams;
   readonly seed: number; // Deterministic integer seed
   readonly mask: LayerMask | null;
+  readonly locked?: boolean; // Optional base lock flag
 }
 
 export interface LayerStackState {
@@ -429,17 +439,22 @@ export interface LayerStackState {
 /**
  * Creates a default Background layer for an opened image.
  */
-export function createBackgroundLayer(id: string = 'background-layer'): Layer {
+export function createBackgroundLayer(
+  id: string = 'background-layer',
+  name: string = 'Background',
+  locked: boolean = true
+): Layer {
   return {
     id,
     type: 'image',
-    name: 'Background',
+    name,
     visible: true,
     opacity: 1.0,
     blendMode: 'Normal',
     params: { kind: 'image' },
     seed: 0,
     mask: null,
+    locked,
   };
 }
 

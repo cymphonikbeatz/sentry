@@ -6,5 +6,7 @@ export * from './Canvas';
 export * from './MenuBar';
 export * from './Splitter';
 export * from './PresetManagerModal';
+export * from './ShortcutsModal';
+export * from './shortcutManager';
 export * from './design-tokens';
 export * from './format';

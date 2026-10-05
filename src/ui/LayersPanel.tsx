@@ -11,6 +11,7 @@ import {
   Palette,
   Image as ImageIcon,
   Lock,
+  Unlock,
   Layers as LayersIcon,
   SquareDot,
   RotateCcw,
@@ -497,6 +498,7 @@ export const LayersPanel: React.FC = () => {
           const isSelected = selectedLayerIds.includes(layer.id);
           const isActive = layer.id === activeLayerId;
           const isBackground = layer.type === 'image' || stackIndex === 0;
+          const isLocked = isBackground ? (layer.locked !== false) : false;
           const isEditing = editingLayerId === layer.id;
           const isDropHovered = dropTarget?.targetLayerId === layer.id;
           const isDraggingRow = activeDragIds?.includes(layer.id) ?? false;
@@ -509,7 +511,7 @@ export const LayersPanel: React.FC = () => {
               } ${isBackground ? 'background-row' : ''} ${isDraggingRow ? 'is-dragging' : ''}`}
               data-layer-id={layer.id}
               data-stack-index={stackIndex}
-              onPointerDown={(e) => handleRowPointerDown(e, layer.id, isBackground)}
+              onPointerDown={(e) => handleRowPointerDown(e, layer.id, isLocked)}
               onPointerMove={handleRowPointerMove}
               onPointerUp={handleRowPointerUp}
               onPointerCancel={handleRowPointerCancel}
@@ -552,17 +554,26 @@ export const LayersPanel: React.FC = () => {
                       <div
                         className={`mask-thumb-box ${isSelected && editingMaskLayerId === layer.id ? 'active-target' : ''} ${
                           !layer.mask.enabled ? 'disabled' : ''
-                        }`}
+                        } ${layer.mask.isolated ? 'isolated' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          layerStore.selectLayer(layer.id, 'single');
-                          layerStore.setEditingMaskLayerId(layer.id);
+                          if (e.shiftKey) {
+                            // Shift-click: Disable / Enable mask (Photoshop parity)
+                            layerStore.toggleLayerMaskEnabled(layer.id);
+                          } else if (e.altKey) {
+                            // Alt/Option-click: Isolate mask in grayscale view (Photoshop parity)
+                            layerStore.toggleLayerMaskIsolated(layer.id);
+                          } else {
+                            layerStore.selectLayer(layer.id, 'single');
+                            layerStore.setEditingMaskLayerId(layer.id);
+                          }
                         }}
-                        title={`Layer mask (${layer.mask.enabled ? (layer.mask.inverted ? 'inverted' : 'normal') : 'disabled'}). Click to paint mask.`}
+                        title={`Layer mask (${!layer.mask.enabled ? 'disabled' : layer.mask.isolated ? 'isolated grayscale' : 'active'}). Shift+click to disable. Alt+click to isolate.`}
                         data-testid={`mask-thumb-${layer.id}`}
                       >
                         <MaskThumbnail mask={layer.mask} />
                         {!layer.mask.enabled && <div className="mask-disabled-strike" />}
+                        {layer.mask.isolated && <div className="mask-isolated-badge">ISO</div>}
                       </div>
 
                       <button
@@ -624,40 +635,57 @@ export const LayersPanel: React.FC = () => {
                     </span>
                   )}
                 </div>
-
-                {isBackground && (
-                  <span className="background-lock-badge" title="Base background image (locked)">
-                    <Lock size={10} />
-                    <span>BASE</span>
-                  </span>
-                )}
               </div>
 
               {/* Row Right: Compact Inline Controls & Actions */}
-              {!isBackground ? (
-                <div className="layer-inline-controls" onClick={(e) => e.stopPropagation()}>
-                  <select
-                    className="blend-mode-select compact"
-                    value={layer.blendMode}
-                    onChange={(e) =>
-                      handleBlendModeChange(layer.id, e.target.value as BlendMode)
+              <div className="layer-inline-controls" onClick={(e) => e.stopPropagation()}>
+                {isBackground && (
+                  <button
+                    type="button"
+                    className={`background-lock-toggle-btn ${isLocked ? 'locked' : 'unlocked'}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      layerStore.toggleLayerLock(layer.id);
+                    }}
+                    title={
+                      isLocked
+                        ? 'Base layer locked (click to unlock)'
+                        : 'Base layer unlocked (click to lock as base)'
                     }
-                    title={`Blend Mode: ${layer.blendMode}`}
-                    data-testid={`layer-blend-${layer.id}`}
+                    data-testid={`layer-lock-toggle-${layer.id}`}
                   >
-                    {BLEND_MODES.map((mode) => (
-                      <option key={mode} value={mode}>
-                        {mode}
-                      </option>
-                    ))}
-                  </select>
+                    {isLocked ? <Lock size={10} /> : <Unlock size={10} />}
+                    <span>{isLocked ? 'BASE' : ''}</span>
+                  </button>
+                )}
 
-                  <LayerOpacitySlider
-                    layerId={layer.id}
-                    opacity={layer.opacity}
-                    onChange={(val) => handleOpacityChange(layer.id, val)}
-                  />
+                {!isLocked && (
+                  <>
+                    <select
+                      className="blend-mode-select compact"
+                      value={layer.blendMode}
+                      onChange={(e) =>
+                        handleBlendModeChange(layer.id, e.target.value as BlendMode)
+                      }
+                      title={`Blend Mode: ${layer.blendMode}`}
+                      data-testid={`layer-blend-${layer.id}`}
+                    >
+                      {BLEND_MODES.map((mode) => (
+                        <option key={mode} value={mode}>
+                          {mode}
+                        </option>
+                      ))}
+                    </select>
 
+                    <LayerOpacitySlider
+                      layerId={layer.id}
+                      opacity={layer.opacity}
+                      onChange={(val) => handleOpacityChange(layer.id, val)}
+                    />
+                  </>
+                )}
+
+                {!isBackground && (
                   <button
                     className="layer-row-delete-btn"
                     onClick={() => handleRemove(layer.id)}
@@ -666,8 +694,8 @@ export const LayersPanel: React.FC = () => {
                   >
                     <Trash2 size={11} />
                   </button>
-                </div>
-              ) : null}
+                )}
+              </div>
             </div>
           );
         })}

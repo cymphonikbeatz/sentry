@@ -61,6 +61,34 @@ export function toggleMaskEnabled(mask: LayerMask): LayerMask {
   };
 }
 
+export function setMaskDensity(mask: LayerMask, density: number): LayerMask {
+  return {
+    ...mask,
+    density: Math.max(0, Math.min(1, density)),
+  };
+}
+
+export function setMaskFeather(mask: LayerMask, feather: number): LayerMask {
+  return {
+    ...mask,
+    feather: Math.max(0, Math.min(100, feather)),
+  };
+}
+
+export function toggleMaskIsolated(mask: LayerMask): LayerMask {
+  return {
+    ...mask,
+    isolated: !mask.isolated,
+  };
+}
+
+export function toggleMaskLinked(mask: LayerMask): LayerMask {
+  return {
+    ...mask,
+    linked: mask.linked === undefined ? false : !mask.linked,
+  };
+}
+
 /**
  * Converts an RGBA image into an R8 grayscale luminance mask.
  * Luminance = 0.2126 * R + 0.7152 * G + 0.0722 * B.
