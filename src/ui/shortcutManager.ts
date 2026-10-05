@@ -292,7 +292,8 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
   },
 ];
 
-const STORAGE_KEY = 'sentry_keyboard_shortcuts';
+export const STORAGE_KEY = 'sentry_shortcuts';
+export const LEGACY_STORAGE_KEY = 'sentry_keyboard_shortcuts';
 
 class ShortcutManager {
   private shortcuts: ShortcutItem[] = [];
@@ -304,61 +305,116 @@ class ShortcutManager {
 
   private load(): void {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        const overrides: Record<string, ShortcutBinding> = {};
+      const overrides: Record<string, ShortcutBinding> = {};
+      let needsPersist = false;
 
-        if (Array.isArray(parsed)) {
-          // Migration from legacy array storage format:
-          // Extract only user overrides by comparing against defaults
-          for (const oldItem of parsed) {
-            if (oldItem && typeof oldItem.id === 'string' && oldItem.binding) {
-              const defaultItem = DEFAULT_SHORTCUTS.find((d) => d.id === oldItem.id);
-              if (defaultItem) {
-                // If oldItem stored defaultBinding, compare against it to check if user customized it
-                const oldDefault = oldItem.defaultBinding || defaultItem.defaultBinding;
-                if (!isSameBinding(oldItem.binding, oldDefault)) {
-                  overrides[oldItem.id] = { ...oldItem.binding };
+      // 1. Check and migrate legacy storage key used before this PR ('sentry_keyboard_shortcuts')
+      const legacyStored = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyStored) {
+        try {
+          const parsedLegacy = JSON.parse(legacyStored);
+          if (parsedLegacy && typeof parsedLegacy === 'object') {
+            if (Array.isArray(parsedLegacy)) {
+              for (const oldItem of parsedLegacy) {
+                if (oldItem && typeof oldItem.id === 'string' && oldItem.binding) {
+                  const defaultItem = DEFAULT_SHORTCUTS.find((d) => d.id === oldItem.id);
+                  if (defaultItem) {
+                    const oldDefault = oldItem.defaultBinding || defaultItem.defaultBinding;
+                    if (!isSameBinding(oldItem.binding, oldDefault)) {
+                      overrides[oldItem.id] = { ...oldItem.binding };
+                    }
+                  }
+                }
+              }
+            } else {
+              for (const [id, userBinding] of Object.entries(parsedLegacy)) {
+                const defaultItem = DEFAULT_SHORTCUTS.find((d) => d.id === id);
+                if (
+                  defaultItem &&
+                  userBinding &&
+                  typeof (userBinding as any).key === 'string' &&
+                  typeof (userBinding as any).metaOrCtrl === 'boolean' &&
+                  typeof (userBinding as any).shift === 'boolean' &&
+                  typeof (userBinding as any).alt === 'boolean'
+                ) {
+                  const binding = userBinding as ShortcutBinding;
+                  if (!isSameBinding(binding, defaultItem.defaultBinding)) {
+                    overrides[id] = { ...binding };
+                  }
                 }
               }
             }
           }
-          // Persist the migrated overrides format immediately
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
-          } catch {
-            // Ignore storage errors
-          }
-        } else if (parsed && typeof parsed === 'object') {
-          // Object format (id -> binding): validate each override and prune any matching code defaults
-          for (const [id, userBinding] of Object.entries(parsed)) {
-            const defaultItem = DEFAULT_SHORTCUTS.find((d) => d.id === id);
-            if (
-              defaultItem &&
-              userBinding &&
-              typeof (userBinding as any).key === 'string' &&
-              typeof (userBinding as any).metaOrCtrl === 'boolean' &&
-              typeof (userBinding as any).shift === 'boolean' &&
-              typeof (userBinding as any).alt === 'boolean'
-            ) {
-              const binding = userBinding as ShortcutBinding;
-              if (!isSameBinding(binding, defaultItem.defaultBinding)) {
-                overrides[id] = { ...binding };
+        } catch {
+          // ignore corrupted legacy storage
+        }
+        // Clean up legacy key after migrating
+        try {
+          localStorage.removeItem(LEGACY_STORAGE_KEY);
+        } catch {
+          // ignore storage removal errors
+        }
+        needsPersist = true;
+      }
+
+      // 2. Read primary overrides storage ('sentry_shortcuts')
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            for (const oldItem of parsed) {
+              if (oldItem && typeof oldItem.id === 'string' && oldItem.binding) {
+                const defaultItem = DEFAULT_SHORTCUTS.find((d) => d.id === oldItem.id);
+                if (defaultItem) {
+                  const oldDefault = oldItem.defaultBinding || defaultItem.defaultBinding;
+                  if (!isSameBinding(oldItem.binding, oldDefault)) {
+                    overrides[oldItem.id] = { ...oldItem.binding };
+                  }
+                }
+              }
+            }
+            needsPersist = true;
+          } else if (parsed && typeof parsed === 'object') {
+            for (const [id, userBinding] of Object.entries(parsed)) {
+              const defaultItem = DEFAULT_SHORTCUTS.find((d) => d.id === id);
+              if (
+                defaultItem &&
+                userBinding &&
+                typeof (userBinding as any).key === 'string' &&
+                typeof (userBinding as any).metaOrCtrl === 'boolean' &&
+                typeof (userBinding as any).shift === 'boolean' &&
+                typeof (userBinding as any).alt === 'boolean'
+              ) {
+                const binding = userBinding as ShortcutBinding;
+                if (!isSameBinding(binding, defaultItem.defaultBinding)) {
+                  overrides[id] = { ...binding };
+                }
               }
             }
           }
+        } catch {
+          // ignore parse errors
         }
-
-        this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
-          ...item,
-          binding: overrides[item.id] ? { ...overrides[item.id] } : { ...item.defaultBinding },
-        }));
-        return;
       }
+
+      if (needsPersist) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+
+      this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
+        ...item,
+        binding: overrides[item.id] ? { ...overrides[item.id] } : { ...item.defaultBinding },
+      }));
+      return;
     } catch {
       // Fallback to defaults
     }
+
     this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
       ...item,
       binding: { ...item.defaultBinding },
@@ -379,6 +435,7 @@ class ShortcutManager {
         }
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // Ignore localStorage quotas / private browsing errors
     }

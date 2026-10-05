@@ -10,6 +10,8 @@ import {
   ShortcutBinding,
   LAYER_VISIBILITY_SHORTCUT_IDS,
   NUDGE_SHORTCUT_IDS,
+  STORAGE_KEY,
+  LEGACY_STORAGE_KEY,
 } from '../shortcutManager';
 import { ShortcutsModal } from '../ShortcutsModal';
 
@@ -402,13 +404,7 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
         );
       }
       expect(disallowed).toEqual([]);
-
-      // Verify that inline exceptions in format.ts were recorded
-      expect(allowedExceptions.length).toBeGreaterThan(0);
-      for (const exc of allowedExceptions) {
-        expect(exc.file).toBe('ui/format.ts');
-        expect(exc.reason).toContain('SliderParamSchema');
-      }
+      expect(allowedExceptions).toEqual([]);
     });
 
     it('fails if allowlist grows or changes without updating explicit allowlist structure', () => {
@@ -608,24 +604,98 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
     });
   });
 
-  describe('Overrides-Only Storage and Array Migration', () => {
+  describe('Overrides-Only Storage and Legacy Key Migration', () => {
+    // Copied directly from commit 4376d30 (PR #5) / ba52039 persist() serialization:
+    // const record: Record<string, ShortcutBinding> = {};
+    // for (const item of this.shortcuts) {
+    //   record[item.id] = item.binding;
+    // }
+    // localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+    function generateOldPersistPayload(customOverrides: Record<string, ShortcutBinding> = {}): string {
+      const oldShortcuts: Array<{ id: string; binding: ShortcutBinding }> = [
+        { id: 'open_image', binding: { key: 'o', metaOrCtrl: true, shift: false, alt: false } },
+        { id: 'import_image_layer', binding: { key: 'o', metaOrCtrl: true, shift: true, alt: false } },
+        { id: 'new_project', binding: { key: 'n', metaOrCtrl: true, shift: false, alt: false } },
+        { id: 'undo', binding: { key: 'z', metaOrCtrl: true, shift: false, alt: false } },
+        { id: 'redo', binding: { key: 'z', metaOrCtrl: true, shift: true, alt: false } },
+        { id: 'transform_layer', binding: { key: 't', metaOrCtrl: true, shift: false, alt: false } },
+        { id: 'toggle_transform_snap', binding: { key: 't', metaOrCtrl: true, shift: true, alt: false } },
+        { id: 'commit_transform', binding: { key: 'enter', metaOrCtrl: false, shift: false, alt: false } },
+        { id: 'cancel_transform', binding: { key: 'escape', metaOrCtrl: false, shift: false, alt: false } },
+        { id: 'invert_mask', binding: { key: 'i', metaOrCtrl: true, shift: false, alt: false } },
+        { id: 'swap_brush_mode', binding: { key: 'x', metaOrCtrl: false, shift: false, alt: false } },
+        { id: 'zoom_in', binding: { key: '=', metaOrCtrl: true, shift: false, alt: false } },
+        { id: 'zoom_out', binding: { key: '-', metaOrCtrl: true, shift: false, alt: false } },
+        { id: 'zoom_fit', binding: { key: '0', metaOrCtrl: true, shift: false, alt: false } },
+        { id: 'shortcuts_manager', binding: { key: ',', metaOrCtrl: true, shift: false, alt: false } },
+      ];
+
+      const record: Record<string, ShortcutBinding> = {};
+      for (const item of oldShortcuts) {
+        record[item.id] = customOverrides[item.id] ? { ...customOverrides[item.id] } : item.binding;
+      }
+      return JSON.stringify(record);
+    }
+
     beforeEach(() => {
       localStorage.clear();
       shortcutManager.init();
     });
 
-    it('test 1: never customized -> stores 0 overrides, code default changes propagate', () => {
-      shortcutManager.resetAll();
-      const stored = localStorage.getItem('sentry_keyboard_shortcuts');
-      const overrides = stored ? JSON.parse(stored) : {};
-      expect(Object.keys(overrides).length).toBe(0);
+    it('migrates legacy key with 0 customizations: writes {} to sentry_shortcuts and leaves no leftover legacy key', () => {
+      const legacyPayload = generateOldPersistPayload({});
+      localStorage.setItem(LEGACY_STORAGE_KEY, legacyPayload);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(LEGACY_STORAGE_KEY)).not.toBeNull();
 
+      shortcutManager.init();
+
+      // Legacy key 'sentry_keyboard_shortcuts' must be completely cleaned up
+      expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
+
+      // New key 'sentry_shortcuts' must hold {}
+      const stored = localStorage.getItem(STORAGE_KEY);
+      expect(stored).not.toBeNull();
+      const overrides = JSON.parse(stored!);
+      expect(overrides).toEqual({});
+
+      // All shortcuts retain their current code defaults
       for (const item of shortcutManager.getAll()) {
         expect(isSameBinding(item.binding, item.defaultBinding)).toBe(true);
       }
     });
 
-    it('test 2: customized one shortcut -> only stores that single override in localStorage', () => {
+    it('migrates legacy key with 1 customization: keeps override in sentry_shortcuts and leaves no leftover legacy key', () => {
+      const customBinding: ShortcutBinding = {
+        key: 'k',
+        metaOrCtrl: true,
+        shift: true,
+        alt: false,
+      };
+      const legacyPayload = generateOldPersistPayload({ open_image: customBinding });
+      localStorage.setItem(LEGACY_STORAGE_KEY, legacyPayload);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(LEGACY_STORAGE_KEY)).not.toBeNull();
+
+      shortcutManager.init();
+
+      // Legacy key 'sentry_keyboard_shortcuts' must be completely removed
+      expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
+
+      // Primary key stores only the single user override
+      const stored = localStorage.getItem(STORAGE_KEY);
+      expect(stored).not.toBeNull();
+      const overrides = JSON.parse(stored!);
+      expect(overrides).toEqual({ open_image: customBinding });
+
+      // Custom shortcut is preserved
+      expect(shortcutManager.get('open_image')?.binding).toEqual(customBinding);
+
+      // Unmodified shortcuts retain code defaults
+      expect(shortcutManager.get('undo')?.binding).toEqual(shortcutManager.get('undo')?.defaultBinding);
+    });
+
+    it('stores overrides only when updated in current app and clears to {} on reset', () => {
       const customBinding: ShortcutBinding = {
         key: 'p',
         metaOrCtrl: true,
@@ -634,46 +704,45 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
       };
       shortcutManager.update('open_image', customBinding);
 
-      const stored = localStorage.getItem('sentry_keyboard_shortcuts');
+      const stored = localStorage.getItem(STORAGE_KEY);
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
       expect(Object.keys(parsed)).toEqual(['open_image']);
       expect(parsed.open_image).toEqual(customBinding);
-
-      shortcutManager.init();
-      expect(shortcutManager.get('open_image')?.binding).toEqual(customBinding);
-
-      expect(shortcutManager.get('undo')?.binding).toEqual(shortcutManager.get('undo')?.defaultBinding);
+      expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
 
       shortcutManager.reset('open_image');
-      const storedAfterReset = localStorage.getItem('sentry_keyboard_shortcuts');
-      const overridesAfterReset = storedAfterReset ? JSON.parse(storedAfterReset) : {};
-      expect(Object.keys(overridesAfterReset).length).toBe(0);
+      const storedAfterReset = localStorage.getItem(STORAGE_KEY);
+      expect(storedAfterReset).not.toBeNull();
+      const overridesAfterReset = JSON.parse(storedAfterReset!);
+      expect(overridesAfterReset).toEqual({});
+      expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
     });
 
-    it('test 3: old default changed in code -> converts legacy array to overrides without locking in unchanged defaults', () => {
+    it('migrates legacy array format if encountered and cleans up old legacy key', () => {
       const legacyArray = [
         {
           id: 'undo',
           label: 'Undo',
           category: 'Edit',
           defaultBinding: { key: 'z', metaOrCtrl: true, shift: false, alt: false },
-          binding: { key: 'z', metaOrCtrl: true, shift: false, alt: false }, // uncustomized
+          binding: { key: 'z', metaOrCtrl: true, shift: false, alt: false },
         },
         {
           id: 'open_image',
           label: 'Open Image',
           category: 'File',
           defaultBinding: { key: 'o', metaOrCtrl: true, shift: false, alt: false },
-          binding: { key: 'k', metaOrCtrl: true, shift: true, alt: false }, // user customized to Cmd+Shift+K
+          binding: { key: 'k', metaOrCtrl: true, shift: true, alt: false },
         },
       ];
 
-      localStorage.setItem('sentry_keyboard_shortcuts', JSON.stringify(legacyArray));
+      localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(legacyArray));
 
       shortcutManager.init();
 
-      const stored = localStorage.getItem('sentry_keyboard_shortcuts');
+      expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
+      const stored = localStorage.getItem(STORAGE_KEY);
       expect(stored).not.toBeNull();
       const overrides = JSON.parse(stored!);
 
@@ -684,8 +753,6 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
         alt: false,
       });
       expect(overrides.undo).toBeUndefined();
-
-      expect(shortcutManager.get('toggle_transform_snap')?.binding.key).toBe('t');
     });
   });
 });

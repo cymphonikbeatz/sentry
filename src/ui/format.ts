@@ -7,7 +7,7 @@ import { SliderParamSchema } from '../effects/registry';
  */
 export function formatSliderDisplayValue(param: SliderParamSchema, value: number): string {
   // Physical Exposure EV
-  if (param.unit === 'EV' || param.key === 'ev') { // shortcut-allow: SliderParamSchema key property check (not keyboard event)
+  if (param.unit === 'EV' || param.key === 'ev') {
     return `${value >= 0 ? '+' : ''}${value.toFixed(2)} EV`;
   }
 
@@ -20,7 +20,7 @@ export function formatSliderDisplayValue(param: SliderParamSchema, value: number
   }
 
   // Intensity / strength multipliers (e.g. 0.0 to 2.0)
-  if (param.key === 'intensity' || param.key === 'strength') { // shortcut-allow: SliderParamSchema key property check (not keyboard event)
+  if (param.key === 'intensity' || param.key === 'strength') {
     return `${Math.round(value * 100)}%`;
   }
 
@@ -37,7 +37,7 @@ export function formatSliderDisplayValue(param: SliderParamSchema, value: number
   }
 
   // Radius size in vignette (0.1 to 1.5)
-  if (param.key === 'size' && param.max <= 2.0) { // shortcut-allow: SliderParamSchema key property check (not keyboard event)
+  if (param.key === 'size' && param.max <= 2.0) {
     return `${Math.round(value * 100)}%`;
   }
 
