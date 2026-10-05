@@ -9,7 +9,7 @@
  *
  * Color Space & Photometry:
  * - Cell downsampling: True linear-light 3x3 box average via QUANTIZE_GLSL
- * - Dot ink coverage: Perceptual luminance (1.0 - percLum) for authentic printing press ink response
+ * - Dot ink coverage: Linear luminance (1.0 - linearLum) to conserve mean luminance across halftone screens
  * - CMYK mode: Per-channel subtractive ink absorption over paper ground (C:15°, M:75°, Y:0°, K:45°)
  */
 
@@ -92,7 +92,7 @@ void main() {
   vec2 cellUV = (cellIndex + 0.5) / u_gridSize;
   vec4 cellData = texture(u_cellTexture, cellUV);
   vec3 cellColor = cellData.rgb;
-  float percLum = cellData.a;
+  float linearLum = getLinearLum(cellColor);
 
   if (u_cmykMode) {
     // CMYK Screen Angles: C=15°, M=75°, Y=0°, K=45°
@@ -117,8 +117,8 @@ void main() {
   }
 
   // Standard Monochrome or Color-Preserving Halftone
-  // In standard print: darker areas have larger dots/thicker lines (ink coverage = 1.0 - percLum)
-  float inkCoverage = 1.0 - percLum;
+  // In standard print: darker areas have larger dots/thicker lines (ink coverage = 1.0 - linearLum)
+  float inkCoverage = 1.0 - linearLum;
   float screenMask = getHalftoneMask(pixelCoord, angleRad, u_cellSize, inkCoverage, u_shape);
 
   vec3 fg = u_preserveColors ? cellColor : u_dotColor;

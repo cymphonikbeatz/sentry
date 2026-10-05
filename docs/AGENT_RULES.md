@@ -19,7 +19,7 @@ These apply to every task. If a task prompt conflicts with a rule, stop and ask.
 - Test images must come from `test-assets/` with a `LICENSES` file. No AI-generated photos, no unlicensed images.
 
 ## 4. COLOR RULES
-- Composite in linear light. Anything that selects by brightness (glyph choice, threshold, dither, sort key) uses perceptual (sRGB-encoded) luminance unless the effect documents otherwise. Using linear luminance for selection was a real bug in Phase 5.
+- Composite in linear light. Tone-reproduction effects (dither, halftone) use linear light to conserve mean luminance; selection/threshold effects use perceptual (sRGB-encoded) luminance. Using linear luminance for selection was a real bug in Phase 5.
 - Each effect declares its working color space in its registry entry.
 
 ## 5. RESOLUTION INDEPENDENCE

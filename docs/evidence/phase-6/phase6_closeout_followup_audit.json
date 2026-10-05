@@ -1,5 +1,7 @@
 {
   "timestamp": "2026-10-05T11:01:48.097Z",
+  "status": "SUPERSEDED_BENCHMARKS_INVALIDATED",
+  "invalidationNotice": "INVALIDATED: The benchmarkResults section below measured CPU-side command dispatch via performance.now() without hardware pipeline synchronization or timer queries, reporting 0.2-0.9 ms which physically violates memory bandwidth limits (~34 GB/s). All valid, hardware-synchronized numbers are documented in docs/evidence/phase-6/phase6_calibrated_benchmarks.json.",
   "hardware": {
     "maxFragmentUniformVectors": 1024,
     "hasTimerQuery": true,
@@ -31,6 +33,7 @@
     "note": "Cold start includes JIT shader compilation and WASM module init. Steady-state is pure GPU."
   },
   "benchmarkResults": {
+    "_INVALID_NOTE": "DO NOT USE. CPU dispatch timing only (performance.now), not GPU hardware time. See phase6_calibrated_benchmarks.json.",
     "pixelate": {
       "median": 0.9,
       "p95": 4.5,
@@ -209,5 +212,6 @@
         "passed": false
       }
     }
-  }
+  },
+  "_INVALIDATION_NOTICE": "SUPERSEDED AND INVALID. Timings in this file reflected CPU client-side command queue dispatch rather than true GPU completion. See phase6_calibrated_benchmarks.json for hardware on-GPU timings."
 }

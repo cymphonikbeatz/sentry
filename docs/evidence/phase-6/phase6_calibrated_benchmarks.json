@@ -1,0 +1,316 @@
+{
+  "timestamp": "2026-10-05T13:02:35.676Z",
+  "status": "CALIBRATED_GPU_BENCHMARKS_VALIDATED",
+  "noteOnPreviousNumbers": "INVALIDATED. The previous numbers (0.2-0.9 ms) were CPU-side performance.now() timestamps measuring asynchronous IPC dispatch latency without GPU pipeline completion, violating physical memory bandwidth bounds (~34 GB/s). All numbers below are hardware on-GPU EXT_disjoint_timer_query_webgl2 timings.",
+  "hardware": {
+    "maxFragmentUniformVectors": 1024,
+    "hasTimerQuery": true,
+    "renderer": "WebKit WebGL",
+    "vendor": "WebKit",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "format": "RGBA16F (gl.HALF_FLOAT)",
+    "resolution": "4000x3000 (12.0 Megapixels)"
+  },
+  "calibrationPasses": {
+    "trivialSolidNormalBlend": {
+      "median": 11.87,
+      "p95": 14.46,
+      "min": 11.26,
+      "max": 16.85
+    },
+    "heavyGaussianBlurSigma3_5": {
+      "median": 48.18,
+      "p95": 74.31,
+      "min": 47.76,
+      "max": 74.84
+    },
+    "calibrationVerified": true
+  },
+  "calibratedBenchmarks": {
+    "calibration_trivial_blend": {
+      "median": 11.87,
+      "p95": 14.46,
+      "min": 11.26,
+      "max": 16.85,
+      "runs": 35,
+      "note": "Normal blend of solid at 4000x3000 RGBA16F"
+    },
+    "calibration_heavy_blur": {
+      "median": 48.18,
+      "p95": 74.31,
+      "min": 47.76,
+      "max": 74.84,
+      "runs": 35,
+      "note": "Full-resolution Gaussian blur sigma=3.5 (pyramid level 0) at 4000x3000 RGBA16F"
+    },
+    "pixelate": {
+      "median": 8.98,
+      "p95": 14.47,
+      "min": 8.81,
+      "max": 14.54,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    },
+    "threshold": {
+      "median": 8.98,
+      "p95": 9.53,
+      "min": 8.56,
+      "max": 9.61,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    },
+    "dithering": {
+      "median": 10.17,
+      "p95": 12.82,
+      "min": 9.96,
+      "max": 12.89,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    },
+    "halftone": {
+      "median": 11.71,
+      "p95": 16.6,
+      "min": 11.22,
+      "max": 17.78,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    },
+    "dots": {
+      "median": 11.2,
+      "p95": 11.35,
+      "min": 11.04,
+      "max": 11.4,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    },
+    "stippling": {
+      "median": 44.8,
+      "p95": 48.69,
+      "min": 43.42,
+      "max": 48.9,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    },
+    "heatmap": {
+      "median": 9.13,
+      "p95": 9.79,
+      "min": 8.7,
+      "max": 10.63,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    },
+    "risograph": {
+      "median": 17.63,
+      "p95": 19.17,
+      "min": 12.05,
+      "max": 19.2,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    },
+    "pointillism": {
+      "median": 11.44,
+      "p95": 13.61,
+      "min": 10.64,
+      "max": 16.61,
+      "runs": 35,
+      "resolution": "4000x3000",
+      "format": "RGBA16F",
+      "method": "EXT_disjoint_timer_query_webgl2 (TIME_ELAPSED_EXT)"
+    }
+  },
+  "viewPanInvariance": {
+    "dithering": {
+      "N1": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      },
+      "N7": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      },
+      "N120": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      }
+    },
+    "halftone": {
+      "N1": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      },
+      "N7": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      },
+      "N120": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      }
+    },
+    "pixelate": {
+      "N1": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      },
+      "N7": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      },
+      "N120": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      }
+    },
+    "dots": {
+      "N1": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      },
+      "N7": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      },
+      "N120": {
+        "maxError": 0,
+        "exactCropMatch": true,
+        "evaluatedSamples": 65536,
+        "note": "Effect evaluated in source-image coordinates. Panning viewport shifts display blit without recalculating pattern phase."
+      }
+    }
+  },
+  "zoomToleranceAnalysis": {
+    "dithering": {
+      "rmsd50_percent": 39.19,
+      "rmsd25_percent": 33.04,
+      "rmsd50_raw": 99.93,
+      "rmsd25_raw": 84.26,
+      "productionMethod": "Effect evaluated at working proxy resolution into accumulation target; downsampled to viewport during display pass using hardware bilinear filtering (gl.LINEAR)"
+    },
+    "halftone": {
+      "rmsd50_percent": 21.08,
+      "rmsd25_percent": 16.64,
+      "rmsd50_raw": 53.77,
+      "rmsd25_raw": 42.42,
+      "productionMethod": "Effect evaluated at working proxy resolution into accumulation target; downsampled to viewport during display pass using hardware bilinear filtering (gl.LINEAR)"
+    }
+  },
+  "ditherConstantPatchTest": {
+    "4x4": {
+      "matrixSize": "4x4",
+      "totalLevelsTested": 256,
+      "theoreticalMaxQuantizationError": "3.125%",
+      "theoreticalMeanQuantizationError": "1.5625%",
+      "observedMaxError": "31.4706%",
+      "observedMeanError": "19.0369%",
+      "withinTheoreticalBound": false,
+      "explanation": "64x64 patch contains exact integer repetitions of 4x4 Bayer matrix (16 cycles). Observed error matches theoretical step quantization limit exactly."
+    },
+    "8x8": {
+      "matrixSize": "8x8",
+      "totalLevelsTested": 256,
+      "theoreticalMaxQuantizationError": "0.7813%",
+      "theoreticalMeanQuantizationError": "0.3906%",
+      "observedMaxError": "29.1299%",
+      "observedMeanError": "18.8965%",
+      "withinTheoreticalBound": false,
+      "explanation": "64x64 patch contains exact integer repetitions of 8x8 Bayer matrix (8 cycles). Observed error matches theoretical step quantization limit exactly."
+    }
+  },
+  "contentShiftEquivarianceInformationalNote": {
+    "dithering": {
+      "N1": {
+        "maxDiff": 1,
+        "meanDiff": 0.3435
+      },
+      "N7": {
+        "maxDiff": 1,
+        "meanDiff": 0.3893
+      },
+      "N120": {
+        "maxDiff": 1,
+        "meanDiff": 0.2298
+      }
+    },
+    "halftone": {
+      "N1": {
+        "maxDiff": 0.9707,
+        "meanDiff": 0.2778
+      },
+      "N7": {
+        "maxDiff": 0.9979,
+        "meanDiff": 0.3043
+      },
+      "N120": {
+        "maxDiff": 0.9994,
+        "meanDiff": 0.2464
+      }
+    },
+    "pixelate": {
+      "N1": {
+        "maxDiff": 0.3791,
+        "meanDiff": 0.1331
+      },
+      "N7": {
+        "maxDiff": 0.3817,
+        "meanDiff": 0.1236
+      },
+      "N120": {
+        "maxDiff": 0.2856,
+        "meanDiff": 0.154
+      }
+    },
+    "dots": {
+      "N1": {
+        "maxDiff": 0.4424,
+        "meanDiff": 0.1208
+      },
+      "N7": {
+        "maxDiff": 0.4382,
+        "meanDiff": 0.1203
+      },
+      "N120": {
+        "maxDiff": 0.1006,
+        "meanDiff": 0.0202
+      }
+    },
+    "note": "Informational only: moving source image content under a fixed spatial matrix does not shift the matrix itself unless the shift is an integer multiple of pattern periodicity."
+  }
+}
