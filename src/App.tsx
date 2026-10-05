@@ -17,6 +17,7 @@ import {
   clampPanelWidth,
   DEFAULT_LAYOUT,
 } from './ui';
+import { AlertTriangle } from 'lucide-react';
 import { layerStore } from './layers/store';
 
 if (typeof window !== 'undefined') {
@@ -104,6 +105,7 @@ export function App() {
   // Modals
   const [isPresetManagerOpen, setIsPresetManagerOpen] = useState<boolean>(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
+  const [isConfirmNewOpen, setIsConfirmNewOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -125,7 +127,18 @@ export function App() {
   }, []);
 
   const handleNewProject = useCallback(() => {
+    if (layerStore.hasUnsavedChanges) {
+      setIsConfirmNewOpen(true);
+    } else {
+      layerStore.newProject();
+      setImageDimensions(undefined);
+    }
+  }, []);
+
+  const handleConfirmDiscardNewProject = useCallback(() => {
+    setIsConfirmNewOpen(false);
     layerStore.newProject();
+    setImageDimensions(undefined);
   }, []);
 
   const getGlContext = useCallback(() => {
@@ -326,6 +339,69 @@ export function App() {
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
       />
+
+      {/* Confirmation Dialog on New Project with Unsaved Changes (Item D) */}
+      {isConfirmNewOpen && (
+        <div className="modal-backdrop" data-testid="confirm-new-project-backdrop">
+          <div
+            className="modal-container confirm-modal"
+            data-testid="confirm-new-project-modal"
+            style={{ maxWidth: '420px', padding: '24px' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', marginBottom: '16px' }}>
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  background: 'rgba(239, 68, 68, 0.15)',
+                  color: '#ef4444',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <AlertTriangle size={20} />
+              </div>
+              <div>
+                <h3 style={{ margin: '0 0 6px 0', fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  Unsaved Changes
+                </h3>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  You have unsaved changes. Discard and start a new project?
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                className="btn-secondary"
+                onClick={() => setIsConfirmNewOpen(false)}
+                data-testid="confirm-new-project-cancel"
+              >
+                Cancel
+              </button>
+              <button
+                className="btn-danger"
+                onClick={handleConfirmDiscardNewProject}
+                data-testid="confirm-new-project-discard"
+                style={{
+                  background: '#ef4444',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '6px 14px',
+                  borderRadius: 'var(--radius-sm)',
+                  fontWeight: 500,
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                }}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

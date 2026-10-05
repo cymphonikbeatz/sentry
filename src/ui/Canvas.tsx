@@ -423,6 +423,9 @@ async function loadBitmapFromBlob(
           layerStore.setBackgroundName(fileName);
         }
 
+        // Opening a base image clears unsaved changes
+        layerStore.clearUnsavedChanges();
+
         if (onImageDimensionsChange) {
           onImageDimensionsChange({ width, height });
         }
