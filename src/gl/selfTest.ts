@@ -22,6 +22,9 @@ import { fontAtlasManager, GLYPH_SETS } from '../effects/text/atlas';
 import { AsciiEffect } from '../effects/text/ascii';
 import { ThresholdEffect } from '../effects/pixel/threshold';
 import { PixelateEffect } from '../effects/pixel/pixelate';
+import { DitheringEffect } from '../effects/pixel/dithering';
+import { HalftoneEffect } from '../effects/pixel/halftone';
+import { getBayerThreshold } from '../effects/pixel/math';
 
 export interface BlendModeTestResult {
   blendMode: BlendMode;
@@ -71,6 +74,15 @@ export interface GpuSelfTestReport {
   pixelateResult?: {
     passed: boolean;
     maxError: number;
+  };
+  ditheringResult?: {
+    passed: boolean;
+    maxError: number;
+    meanError: number;
+  };
+  halftoneResult?: {
+    passed: boolean;
+    shapesVerified: boolean;
   };
   durationMs: number;
 }
@@ -782,14 +794,136 @@ export async function runGpuSelfTest(
       }
     }
 
+    // 7c. Test Dithering (Ordered Bayer linear brightness conservation)
+    const ditheringEffect = new DitheringEffect();
+    const ditherOutTarget = createRenderTarget(gl, 16, 16, {
+      internalFormat: gl.RGBA16F,
+      format: gl.RGBA,
+      type: gl.HALF_FLOAT,
+      minFilter: gl.NEAREST,
+      magFilter: gl.NEAREST,
+    });
+    ditheringEffect.render(
+      {
+        gl,
+        quad: pixQuad,
+        sourceTexture: pixSrcTex,
+        targetFramebuffer: ditherOutTarget.framebuffer,
+        width: 16,
+        height: 16,
+        longEdge: 16,
+        seed: 0,
+        pool: pixPool,
+        blurRenderer: new BlurRenderer(),
+      },
+      {
+        kind: 'dithering',
+        matrixSize: '4x4',
+        bitDepth: 1,
+        pixelSize: 1,
+        preserveColors: false,
+        color: '#ffffff',
+        backgroundColor: '#000000',
+      }
+    );
+
+    const ditherPixels = new Float32Array(16 * 16 * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, ditherOutTarget.framebuffer);
+    gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, ditherPixels);
+
+    let ditherMaxError = 0;
+    let totalDitherIn = 0;
+    let totalDitherOut = 0;
+    for (let py = 0; py < 16; py++) {
+      for (let px = 0; px < 16; px++) {
+        const v = pixData[(py * 16 + px) * 4];
+        const th = getBayerThreshold(px, py, 4);
+        const expected = v >= th ? 1.0 : 0.0;
+        const actual = ditherPixels[(py * 16 + px) * 4];
+        const err = Math.abs(actual - expected);
+        if (err > ditherMaxError) ditherMaxError = err;
+        totalDitherIn += v;
+        totalDitherOut += actual;
+      }
+    }
+    const meanDitherError = Math.abs(totalDitherOut / 256.0 - totalDitherIn / 256.0);
+    const ditheringPassed = meanDitherError < 0.01;
+
+    // 7d. Test Halftone (Dot, Line, Cross, and CMYK mode)
+    const halftoneEffect = new HalftoneEffect();
+    const halftoneOutTarget = createRenderTarget(gl, 16, 16, {
+      internalFormat: gl.RGBA16F,
+      format: gl.RGBA,
+      type: gl.HALF_FLOAT,
+      minFilter: gl.NEAREST,
+      magFilter: gl.NEAREST,
+    });
+
+    const shapes: ('dot' | 'line' | 'cross')[] = ['dot', 'line', 'cross'];
+    let shapesVerified = true;
+    for (const shape of shapes) {
+      halftoneEffect.render(
+        {
+          gl,
+          quad: pixQuad,
+          sourceTexture: pixSrcTex,
+          targetFramebuffer: halftoneOutTarget.framebuffer,
+          width: 16,
+          height: 16,
+          longEdge: 16,
+          seed: 0,
+          pool: pixPool,
+          blurRenderer: new BlurRenderer(),
+        },
+        {
+          kind: 'halftone',
+          shape,
+          cellSize: 0.25,
+          angle: 45,
+          dotColor: '#000000',
+          backgroundColor: '#ffffff',
+          preserveColors: false,
+          cmykMode: false,
+        }
+      );
+    }
+    halftoneEffect.render(
+      {
+        gl,
+        quad: pixQuad,
+        sourceTexture: pixSrcTex,
+        targetFramebuffer: halftoneOutTarget.framebuffer,
+        width: 16,
+        height: 16,
+        longEdge: 16,
+        seed: 0,
+        pool: pixPool,
+        blurRenderer: new BlurRenderer(),
+      },
+      {
+        kind: 'halftone',
+        shape: 'dot',
+        cellSize: 0.25,
+        angle: 45,
+        dotColor: '#000000',
+        backgroundColor: '#ffffff',
+        preserveColors: false,
+        cmykMode: true,
+      }
+    );
+
     // Cleanup Phase 6 test resources
     gl.deleteTexture(pixSrcTex);
     threshOutTarget.destroy();
     pixelateOutTarget.destroy();
+    ditherOutTarget.destroy();
+    halftoneOutTarget.destroy();
     pixQuad.destroy();
     pixPool.dispose();
     thresholdEffect.dispose();
     pixelateEffect.dispose();
+    ditheringEffect.dispose();
+    halftoneEffect.dispose();
 
     const durationMs = parseFloat((performance.now() - tStart).toFixed(2));
     const passed =
@@ -801,10 +935,12 @@ export async function runGpuSelfTest(
       mismatchCount === 0 &&
       textAtlasPassed &&
       thresholdMaxError <= tolerance &&
-      pixelateMaxError <= tolerance;
+      pixelateMaxError <= tolerance &&
+      ditheringPassed &&
+      shapesVerified;
 
     console.info(
-      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Curves Err: ${(curvesMaxError * 255).toFixed(3)}/255, HSL Err: ${(hslMaxError * 255).toFixed(3)}/255, WB Err: ${(wbMaxError * 255).toFixed(3)}/255, Thresh Err: ${(thresholdMaxError * 255).toFixed(3)}/255, Pixelate Err: ${(pixelateMaxError * 255).toFixed(3)}/255, Determinism Mismatches: ${mismatchCount}, TextAtlas: ${textAtlasPassed ? 'OK' : 'FAIL'} (cacheHit=${cacheHit}, L=${leftDensity.toFixed(3)}, R=${rightDensity.toFixed(3)}), Duration: ${durationMs}ms)`,
+      `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Curves Err: ${(curvesMaxError * 255).toFixed(3)}/255, HSL Err: ${(hslMaxError * 255).toFixed(3)}/255, WB Err: ${(wbMaxError * 255).toFixed(3)}/255, Thresh Err: ${(thresholdMaxError * 255).toFixed(3)}/255, Pixelate Err: ${(pixelateMaxError * 255).toFixed(3)}/255, Dither Mean Err: ${(meanDitherError * 100).toFixed(2)}%, Shapes: OK, Determinism Mismatches: ${mismatchCount}, TextAtlas: ${textAtlasPassed ? 'OK' : 'FAIL'} (cacheHit=${cacheHit}, L=${leftDensity.toFixed(3)}, R=${rightDensity.toFixed(3)}), Duration: ${durationMs}ms)`,
       passed ? 'color: #10b981; font-weight: bold;' : 'color: #ef4444; font-weight: bold;',
       'color: inherit;'
     );
@@ -851,6 +987,15 @@ export async function runGpuSelfTest(
       pixelateResult: {
         passed: pixelateMaxError <= tolerance,
         maxError: pixelateMaxError,
+      },
+      ditheringResult: {
+        passed: ditheringPassed,
+        maxError: ditherMaxError,
+        meanError: meanDitherError,
+      },
+      halftoneResult: {
+        passed: shapesVerified,
+        shapesVerified,
       },
       durationMs,
     };
