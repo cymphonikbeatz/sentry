@@ -16,7 +16,7 @@ import { imageToScreenCoords, screenToImageCoords, calculateAspectFit } from '..
 import { paintStrokeSegment } from '../layers/mask';
 import { LineHandleDragController } from './lineHandleDrag';
 import { TransformOverlay } from './TransformOverlay';
-import { shortcutManager } from './shortcutManager';
+import { shortcutManager, LAYER_VISIBILITY_SHORTCUT_IDS } from './shortcutManager';
 import { saveSnapSettings, loadSnapSettings } from '../layers/transformSnap';
 import { HALATION_PRESETS } from '../presets';
 import {
@@ -957,20 +957,8 @@ async function loadBitmapFromBlob(
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        const target = e.target;
-        const isInputActive =
-          target instanceof Element && (
-            target instanceof HTMLInputElement ||
-            target instanceof HTMLTextAreaElement ||
-            (target as HTMLElement).isContentEditable ||
-            target.getAttribute('role') === 'textbox' ||
-            target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA'
-          );
-        if (!isInputActive) {
-          isSpacePressedRef.current = true;
-        }
+      if (shortcutManager.matches(e, 'pan_canvas')) {
+        isSpacePressedRef.current = true;
       }
 
       // Do not hijack shortcuts when user is typing in a text field
@@ -985,8 +973,6 @@ async function loadBitmapFromBlob(
           target.tagName === 'TEXTAREA'
         );
       if (isInputActive) return;
-
-      const isCmdOrCtrl = e.metaKey || e.ctrlKey;
 
       // Import Image Layer Shortcut (Default: Cmd/Ctrl + Shift + O)
       if (shortcutManager.matches(e, 'import_image_layer')) {
@@ -1035,30 +1021,32 @@ async function loadBitmapFromBlob(
           });
           return;
         }
-        if (e.key === '[') {
+        if (shortcutManager.matches(e, 'decrease_brush_hardness')) {
           e.preventDefault();
-          if (e.shiftKey) {
-            layerStore.setBrushSettings({
-              hardness: Math.max(0, parseFloat((maskBrushSettingsRef.current.hardness - 0.1).toFixed(2))),
-            });
-          } else {
-            layerStore.setBrushSettings({
-              size: Math.max(5, maskBrushSettingsRef.current.size - 10),
-            });
-          }
+          layerStore.setBrushSettings({
+            hardness: Math.max(0, parseFloat((maskBrushSettingsRef.current.hardness - 0.1).toFixed(2))),
+          });
           return;
         }
-        if (e.key === ']') {
+        if (shortcutManager.matches(e, 'decrease_brush_size')) {
           e.preventDefault();
-          if (e.shiftKey) {
-            layerStore.setBrushSettings({
-              hardness: Math.min(1.0, parseFloat((maskBrushSettingsRef.current.hardness + 0.1).toFixed(2))),
-            });
-          } else {
-            layerStore.setBrushSettings({
-              size: Math.min(500, maskBrushSettingsRef.current.size + 10),
-            });
-          }
+          layerStore.setBrushSettings({
+            size: Math.max(5, maskBrushSettingsRef.current.size - 10),
+          });
+          return;
+        }
+        if (shortcutManager.matches(e, 'increase_brush_hardness')) {
+          e.preventDefault();
+          layerStore.setBrushSettings({
+            hardness: Math.min(1.0, parseFloat((maskBrushSettingsRef.current.hardness + 0.1).toFixed(2))),
+          });
+          return;
+        }
+        if (shortcutManager.matches(e, 'increase_brush_size')) {
+          e.preventDefault();
+          layerStore.setBrushSettings({
+            size: Math.min(500, maskBrushSettingsRef.current.size + 10),
+          });
           return;
         }
       }
@@ -1078,26 +1066,25 @@ async function loadBitmapFromBlob(
         return;
       }
 
-      if (!isCmdOrCtrl) return;
-
       // Cmd/Ctrl + 1..9: Toggle visibility of layers by position (Task 0c)
       // Display order is top-to-bottom: position 1 is the topmost layer
-      const digitMatch = e.code.match(/^Digit([1-9])$/) || e.key.match(/^([1-9])$/);
-      if (digitMatch && !e.shiftKey && !e.altKey) {
-        const digit = parseInt(digitMatch[1], 10);
-        const layers = layerStore.getState().layers;
-        const displayLayers = [...layers].reverse();
-        const targetLayer = displayLayers[digit - 1];
-        if (targetLayer) {
-          e.preventDefault();
-          layerStore.setVisible(targetLayer.id, !targetLayer.visible);
-          return;
+      for (let digit = 1; digit <= 9; digit++) {
+        const shortcutId = LAYER_VISIBILITY_SHORTCUT_IDS[digit - 1];
+        if (shortcutManager.matches(e, shortcutId)) {
+          const layers = layerStore.getState().layers;
+          const displayLayers = [...layers].reverse();
+          const targetLayer = displayLayers[digit - 1];
+          if (targetLayer) {
+            e.preventDefault();
+            layerStore.setVisible(targetLayer.id, !targetLayer.visible);
+            return;
+          }
         }
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
+      if (shortcutManager.matches(e, 'pan_canvas')) {
         isSpacePressedRef.current = false;
       }
     };

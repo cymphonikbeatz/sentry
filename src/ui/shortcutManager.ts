@@ -20,7 +20,31 @@ export interface ShortcutItem {
   category: ShortcutCategory;
   binding: ShortcutBinding;
   defaultBinding: ShortcutBinding;
+  alternateBindings?: ShortcutBinding[];
+  isFixed?: boolean;
+  fixedNote?: string;
 }
+
+export const LAYER_VISIBILITY_SHORTCUT_IDS = [
+  'toggle_layer_visibility_1',
+  'toggle_layer_visibility_2',
+  'toggle_layer_visibility_3',
+  'toggle_layer_visibility_4',
+  'toggle_layer_visibility_5',
+  'toggle_layer_visibility_6',
+  'toggle_layer_visibility_7',
+  'toggle_layer_visibility_8',
+  'toggle_layer_visibility_9',
+] as const;
+export type LayerVisibilityShortcutId = (typeof LAYER_VISIBILITY_SHORTCUT_IDS)[number];
+
+export const NUDGE_SHORTCUT_IDS = [
+  'nudge_layer_left',
+  'nudge_layer_right',
+  'nudge_layer_up',
+  'nudge_layer_down',
+] as const;
+export type NudgeShortcutId = (typeof NUDGE_SHORTCUT_IDS)[number];
 
 const DEFAULT_SHORTCUTS: ShortcutItem[] = [
   {
@@ -57,6 +81,7 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
     category: 'Edit',
     defaultBinding: { key: 'z', metaOrCtrl: true, shift: true, alt: false },
     binding: { key: 'z', metaOrCtrl: true, shift: true, alt: false },
+    alternateBindings: [{ key: 'y', metaOrCtrl: true, shift: false, alt: false }],
   },
   {
     id: 'transform_layer',
@@ -87,6 +112,42 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
     binding: { key: 'escape', metaOrCtrl: false, shift: false, alt: false },
   },
   {
+    id: 'nudge_layer_left',
+    label: 'Nudge Layer Left',
+    category: 'Transform',
+    defaultBinding: { key: 'arrowleft', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: 'arrowleft', metaOrCtrl: false, shift: false, alt: false },
+    isFixed: true,
+    fixedNote: 'Hold Shift for 10x nudge',
+  },
+  {
+    id: 'nudge_layer_right',
+    label: 'Nudge Layer Right',
+    category: 'Transform',
+    defaultBinding: { key: 'arrowright', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: 'arrowright', metaOrCtrl: false, shift: false, alt: false },
+    isFixed: true,
+    fixedNote: 'Hold Shift for 10x nudge',
+  },
+  {
+    id: 'nudge_layer_up',
+    label: 'Nudge Layer Up',
+    category: 'Transform',
+    defaultBinding: { key: 'arrowup', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: 'arrowup', metaOrCtrl: false, shift: false, alt: false },
+    isFixed: true,
+    fixedNote: 'Hold Shift for 10x nudge',
+  },
+  {
+    id: 'nudge_layer_down',
+    label: 'Nudge Layer Down',
+    category: 'Transform',
+    defaultBinding: { key: 'arrowdown', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: 'arrowdown', metaOrCtrl: false, shift: false, alt: false },
+    isFixed: true,
+    fixedNote: 'Hold Shift for 10x nudge',
+  },
+  {
     id: 'invert_mask',
     label: 'Invert Layer Mask',
     category: 'Layers & Mask',
@@ -99,6 +160,106 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
     category: 'Layers & Mask',
     defaultBinding: { key: 'x', metaOrCtrl: false, shift: false, alt: false },
     binding: { key: 'x', metaOrCtrl: false, shift: false, alt: false },
+  },
+  {
+    id: 'decrease_brush_size',
+    label: 'Decrease Brush Size',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '[', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: '[', metaOrCtrl: false, shift: false, alt: false },
+  },
+  {
+    id: 'increase_brush_size',
+    label: 'Increase Brush Size',
+    category: 'Layers & Mask',
+    defaultBinding: { key: ']', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: ']', metaOrCtrl: false, shift: false, alt: false },
+  },
+  {
+    id: 'decrease_brush_hardness',
+    label: 'Decrease Brush Hardness',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '[', metaOrCtrl: false, shift: true, alt: false },
+    binding: { key: '[', metaOrCtrl: false, shift: true, alt: false },
+  },
+  {
+    id: 'increase_brush_hardness',
+    label: 'Increase Brush Hardness',
+    category: 'Layers & Mask',
+    defaultBinding: { key: ']', metaOrCtrl: false, shift: true, alt: false },
+    binding: { key: ']', metaOrCtrl: false, shift: true, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_1',
+    label: 'Toggle Layer 1 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '1', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '1', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_2',
+    label: 'Toggle Layer 2 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '2', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '2', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_3',
+    label: 'Toggle Layer 3 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '3', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '3', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_4',
+    label: 'Toggle Layer 4 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '4', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '4', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_5',
+    label: 'Toggle Layer 5 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '5', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '5', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_6',
+    label: 'Toggle Layer 6 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '6', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '6', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_7',
+    label: 'Toggle Layer 7 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '7', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '7', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_8',
+    label: 'Toggle Layer 8 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '8', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '8', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'toggle_layer_visibility_9',
+    label: 'Toggle Layer 9 Visibility',
+    category: 'Layers & Mask',
+    defaultBinding: { key: '9', metaOrCtrl: true, shift: false, alt: false },
+    binding: { key: '9', metaOrCtrl: true, shift: false, alt: false },
+  },
+  {
+    id: 'pan_canvas',
+    label: 'Pan Canvas',
+    category: 'View & Navigation',
+    defaultBinding: { key: 'space', metaOrCtrl: false, shift: false, alt: false },
+    binding: { key: 'space', metaOrCtrl: false, shift: false, alt: false },
+    isFixed: true,
+    fixedNote: 'Hold Space to pan viewport',
   },
   {
     id: 'zoom_in',
@@ -146,10 +307,19 @@ class ShortcutManager {
       if (stored) {
         const parsed: Record<string, ShortcutBinding> = JSON.parse(stored);
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          this.shortcuts = DEFAULT_SHORTCUTS.map((item) => ({
-            ...item,
-            binding: parsed[item.id] ? { ...parsed[item.id] } : { ...item.defaultBinding },
-          }));
+          this.shortcuts = DEFAULT_SHORTCUTS.map((item) => {
+            const userBinding = parsed[item.id];
+            const isValid =
+              userBinding &&
+              typeof userBinding.key === 'string' &&
+              typeof userBinding.metaOrCtrl === 'boolean' &&
+              typeof userBinding.shift === 'boolean' &&
+              typeof userBinding.alt === 'boolean';
+            return {
+              ...item,
+              binding: isValid ? { ...userBinding } : { ...item.defaultBinding },
+            };
+          });
           return;
         }
       }
@@ -260,7 +430,7 @@ class ShortcutManager {
     this.persist();
   }
 
-  matches(e: KeyboardEvent, id: string): boolean {
+  matches(e: KeyboardEvent, id: string, options?: { allowShift?: boolean }): boolean {
     const item = this.get(id);
     if (!item) return false;
 
@@ -278,27 +448,34 @@ class ShortcutManager {
       }
     }
 
-    const isMac =
-      typeof navigator !== 'undefined' &&
-      (navigator.platform.toUpperCase().indexOf('MAC') >= 0 ||
-        (typeof process !== 'undefined' && process.platform === 'darwin'));
+    const isMac = isMacPlatform();
     const hasCmdOrCtrl = isMac ? (e.metaKey || e.ctrlKey) : (e.ctrlKey || e.metaKey);
 
-    if (item.binding.metaOrCtrl !== hasCmdOrCtrl) return false;
-    if (item.binding.shift !== e.shiftKey) return false;
-    if (item.binding.alt !== e.altKey) return false;
+    const rawKey = e.key || '';
+    const pressedKey = (rawKey === ' ' || e.code === 'Space') ? 'space' : rawKey.toLowerCase();
 
-    const pressedKey = e.key.toLowerCase();
-    const boundKey = item.binding.key.toLowerCase();
+    const checkBinding = (b: ShortcutBinding): boolean => {
+      if (b.metaOrCtrl !== hasCmdOrCtrl) return false;
+      if (!options?.allowShift && b.shift !== e.shiftKey) return false;
+      if (b.alt !== e.altKey) return false;
 
-    // Normalizing keys like '+' / '=' or '_' / '-' or ';' / ':' or 'Enter' / 'Escape'
-    if (boundKey === '=' && (pressedKey === '=' || pressedKey === '+')) return true;
-    if (boundKey === '-' && (pressedKey === '-' || pressedKey === '_')) return true;
-    if (boundKey === ';' && (pressedKey === ';' || pressedKey === ':')) return true;
-    if (boundKey === 'enter' && pressedKey === 'enter') return true;
-    if (boundKey === 'escape' && (pressedKey === 'escape' || pressedKey === 'esc')) return true;
+      const boundKey = b.key.toLowerCase();
 
-    return pressedKey === boundKey;
+      // Normalizing keys like '+' / '=' or '_' / '-' or ';' / ':' or 'Enter' / 'Escape' / 'Space'
+      if (boundKey === '=' && (pressedKey === '=' || pressedKey === '+')) return true;
+      if (boundKey === '-' && (pressedKey === '-' || pressedKey === '_')) return true;
+      if (boundKey === ';' && (pressedKey === ';' || pressedKey === ':')) return true;
+      if (boundKey === 'enter' && pressedKey === 'enter') return true;
+      if (boundKey === 'escape' && (pressedKey === 'escape' || pressedKey === 'esc')) return true;
+      if (boundKey === 'space' && pressedKey === 'space') return true;
+
+      return pressedKey === boundKey;
+    };
+
+    if (checkBinding(item.binding)) return true;
+    if (item.alternateBindings && item.alternateBindings.some(checkBinding)) return true;
+
+    return false;
   }
 }
 
@@ -347,6 +524,11 @@ export function formatBinding(binding: ShortcutBinding, customPlatform?: string)
   if (binding.key === ';') keyDisplay = ';';
   if (binding.key.toLowerCase() === 'enter') keyDisplay = 'Enter';
   if (binding.key.toLowerCase() === 'escape') keyDisplay = 'Esc';
+  if (binding.key.toLowerCase() === 'space') keyDisplay = 'Space';
+  if (binding.key.toLowerCase() === 'arrowleft') keyDisplay = 'Left';
+  if (binding.key.toLowerCase() === 'arrowright') keyDisplay = 'Right';
+  if (binding.key.toLowerCase() === 'arrowup') keyDisplay = 'Up';
+  if (binding.key.toLowerCase() === 'arrowdown') keyDisplay = 'Down';
 
   parts.push(keyDisplay);
   return parts.join('+');

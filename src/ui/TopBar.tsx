@@ -79,16 +79,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         if (layerStore.canRedo) layerStore.redo();
         return;
       }
-
-      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-      const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
-
-      if (!isCmdOrCtrl) return;
-
-      if (e.key === 'y' || e.key === 'Y') {
-        e.preventDefault();
-        if (layerStore.canRedo) layerStore.redo();
-      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
