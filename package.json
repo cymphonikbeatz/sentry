@@ -7,9 +7,14 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "vitest run",
-    "verify": "tsc --noEmit && vitest run && cargo check --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings",
+    "ensure-dist": "node -e \"fs.mkdirSync('dist', { recursive: true })\"",
+    "verify:gpu": "node scripts/run_gpu_self_test.mjs",
+    "verify:frontend": "npm run ensure-dist && tsc --noEmit && vitest run && node scripts/run_gpu_self_test.mjs",
+    "verify:native": "npm run ensure-dist && cargo check --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings",
+    "verify": "npm run verify:frontend && npm run verify:native",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "prepare": "husky"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.2.0",
@@ -25,6 +30,7 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
     "happy-dom": "^20.14.5",
+    "husky": "^9.1.7",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
     "vitest": "^5.0.2"
