@@ -10,3 +10,4 @@ export * from './ShortcutsModal';
 export * from './shortcutManager';
 export * from './design-tokens';
 export * from './format';
+export * from './layoutPersistence';

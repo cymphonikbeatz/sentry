@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, RotateCcw, Keyboard, Check, Search, AlertTriangle } from 'lucide-react';
 import {
   shortcutManager,
@@ -8,6 +8,7 @@ import {
   ShortcutBinding,
   ShortcutCategory,
 } from './shortcutManager';
+import { loadLayout, saveLayout, clampModalSize } from './layoutPersistence';
 
 interface ShortcutsModalProps {
   isOpen: boolean;
@@ -20,6 +21,51 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
   const [activeTab, setActiveTab] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [conflictWarning, setConflictWarning] = useState<string | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const pendingSizeRef = useRef<{ width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !modalRef.current) return;
+    const el = modalRef.current;
+    const initial = loadLayout().shortcutsModalSize;
+    el.style.width = `${initial.width}px`;
+    el.style.height = `${initial.height}px`;
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const w = Math.round(el.offsetWidth || entry.contentRect.width);
+          const h = Math.round(el.offsetHeight || entry.contentRect.height);
+          if (w > 0 && h > 0) {
+            pendingSizeRef.current = { width: w, height: h };
+          }
+        }
+      });
+      observer.observe(el);
+    }
+
+    const handleSaveOnEnd = () => {
+      if (pendingSizeRef.current) {
+        const clamped = clampModalSize(pendingSizeRef.current);
+        saveLayout({ shortcutsModalSize: clamped });
+        pendingSizeRef.current = null;
+      }
+    };
+
+    window.addEventListener('mouseup', handleSaveOnEnd);
+    window.addEventListener('pointerup', handleSaveOnEnd);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('mouseup', handleSaveOnEnd);
+      window.removeEventListener('pointerup', handleSaveOnEnd);
+      if (pendingSizeRef.current) {
+        const clamped = clampModalSize(pendingSizeRef.current);
+        saveLayout({ shortcutsModalSize: clamped });
+      }
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -117,6 +163,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
   return (
     <div className="modal-backdrop" data-testid="shortcuts-modal-backdrop">
       <div
+        ref={modalRef}
         className="modal-container shortcuts-modal"
         onClick={(e) => e.stopPropagation()}
         data-testid="shortcuts-modal"

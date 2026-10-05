@@ -11,7 +11,11 @@ import {
   PresetManagerModal,
   ShortcutsModal,
   shortcutManager,
-  tokens,
+  loadLayout,
+  saveLayout,
+  clearLayout,
+  clampPanelWidth,
+  DEFAULT_LAYOUT,
 } from './ui';
 import { layerStore } from './layers/store';
 
@@ -35,15 +39,67 @@ export function App() {
   const [zoomPercent, setZoomPercent] = useState<number>(100);
   const [isFit, setIsFit] = useState<boolean>(true);
 
-  // Panel visibility states (Priority 2 Item 5)
-  const [showSidebar, setShowSidebar] = useState<boolean>(true);
-  const [showLayers, setShowLayers] = useState<boolean>(true);
-  const [showSettings, setShowSettings] = useState<boolean>(true);
+  // Load persisted layout configuration (versioned, validated, clamped)
+  const initialLayout = useRef(loadLayout());
 
-  // Resizable Panel Widths (Priority 2 Item 9)
-  const [sidebarWidth, setSidebarWidth] = useState<number>(tokens.density.sidebarWidthDefault);
-  const [layersWidth, setLayersWidth] = useState<number>(tokens.density.layersWidthDefault);
-  const [settingsWidth, setSettingsWidth] = useState<number>(tokens.density.settingsWidthDefault);
+  // Panel visibility states (Priority 2 Item 5 & Phase 6.5b Item B)
+  const [showSidebar, setShowSidebar] = useState<boolean>(initialLayout.current.showSidebar);
+  const [showLayers, setShowLayers] = useState<boolean>(initialLayout.current.showLayers);
+  const [showSettings, setShowSettings] = useState<boolean>(initialLayout.current.showSettings);
+
+  // Resizable Panel Widths (Priority 2 Item 9 & Phase 6.5b Item B)
+  const [sidebarWidth, setSidebarWidth] = useState<number>(initialLayout.current.sidebarWidth);
+  const [layersWidth, setLayersWidth] = useState<number>(initialLayout.current.layersWidth);
+  const [settingsWidth, setSettingsWidth] = useState<number>(initialLayout.current.settingsWidth);
+
+  // Ref tracking current layout state to prevent stale closures during drag end saves
+  const layoutRef = useRef({
+    sidebarWidth,
+    layersWidth,
+    settingsWidth,
+    showSidebar,
+    showLayers,
+    showSettings,
+  });
+  layoutRef.current = {
+    sidebarWidth,
+    layersWidth,
+    settingsWidth,
+    showSidebar,
+    showLayers,
+    showSettings,
+  };
+
+  // Clamp panel widths on window resize and persist if adjusted
+  useEffect(() => {
+    const handleWindowResize = () => {
+      const w = window.innerWidth;
+      setSidebarWidth((prev) => {
+        const clamped = clampPanelWidth(prev, w);
+        if (clamped !== prev) {
+          saveLayout({ sidebarWidth: clamped });
+        }
+        return clamped;
+      });
+      setLayersWidth((prev) => {
+        const clamped = clampPanelWidth(prev, w);
+        if (clamped !== prev) {
+          saveLayout({ layersWidth: clamped });
+        }
+        return clamped;
+      });
+      setSettingsWidth((prev) => {
+        const clamped = clampPanelWidth(prev, w);
+        if (clamped !== prev) {
+          saveLayout({ settingsWidth: clamped });
+        }
+        return clamped;
+      });
+    };
+
+    window.addEventListener('resize', handleWindowResize);
+    return () => window.removeEventListener('resize', handleWindowResize);
+  }, []);
 
   // Modals
   const [isPresetManagerOpen, setIsPresetManagerOpen] = useState<boolean>(false);
@@ -93,25 +149,62 @@ export function App() {
     setIsFit(fit);
   }, []);
 
-  // Panel resize callbacks with min/max clamps
+  // Panel resize callbacks (write ONLY on drag end, clamp on move)
   const handleResizeSidebar = useCallback((deltaPx: number) => {
-    setSidebarWidth((w) =>
-      Math.max(tokens.density.minPanelWidth, Math.min(tokens.density.maxPanelWidth, w + deltaPx))
-    );
+    setSidebarWidth((w) => clampPanelWidth(w + deltaPx, window.innerWidth));
+  }, []);
+  const handleResizeSidebarEnd = useCallback(() => {
+    saveLayout({ sidebarWidth: layoutRef.current.sidebarWidth });
   }, []);
 
   const handleResizeLayers = useCallback((deltaPx: number) => {
-    // Dragging handle between canvas and layers: moving left expands layers (delta is negative)
-    setLayersWidth((w) =>
-      Math.max(tokens.density.minPanelWidth, Math.min(tokens.density.maxPanelWidth, w - deltaPx))
-    );
+    setLayersWidth((w) => clampPanelWidth(w - deltaPx, window.innerWidth));
+  }, []);
+  const handleResizeLayersEnd = useCallback(() => {
+    saveLayout({ layersWidth: layoutRef.current.layersWidth });
   }, []);
 
   const handleResizeSettings = useCallback((deltaPx: number) => {
-    // Dragging handle between layers and settings: moving left expands settings (delta is negative)
-    setSettingsWidth((w) =>
-      Math.max(tokens.density.minPanelWidth, Math.min(tokens.density.maxPanelWidth, w - deltaPx))
-    );
+    setSettingsWidth((w) => clampPanelWidth(w - deltaPx, window.innerWidth));
+  }, []);
+  const handleResizeSettingsEnd = useCallback(() => {
+    saveLayout({ settingsWidth: layoutRef.current.settingsWidth });
+  }, []);
+
+  // Panel visibility toggles (persisted on click)
+  const handleToggleSidebar = useCallback(() => {
+    setShowSidebar((s) => {
+      const next = !s;
+      saveLayout({ showSidebar: next });
+      return next;
+    });
+  }, []);
+
+  const handleToggleLayers = useCallback(() => {
+    setShowLayers((s) => {
+      const next = !s;
+      saveLayout({ showLayers: next });
+      return next;
+    });
+  }, []);
+
+  const handleToggleSettings = useCallback(() => {
+    setShowSettings((s) => {
+      const next = !s;
+      saveLayout({ showSettings: next });
+      return next;
+    });
+  }, []);
+
+  // Reset layout to defaults and clear persistence
+  const handleResetLayout = useCallback(() => {
+    clearLayout();
+    setSidebarWidth(DEFAULT_LAYOUT.sidebarWidth);
+    setLayersWidth(DEFAULT_LAYOUT.layersWidth);
+    setSettingsWidth(DEFAULT_LAYOUT.settingsWidth);
+    setShowSidebar(DEFAULT_LAYOUT.showSidebar);
+    setShowLayers(DEFAULT_LAYOUT.showLayers);
+    setShowSettings(DEFAULT_LAYOUT.showSettings);
   }, []);
 
   const handleToggleTransform = useCallback(() => {
@@ -133,9 +226,10 @@ export function App() {
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onToggleTransform={handleToggleTransform}
         onToggleTransformSnap={handleToggleTransformSnap}
-        onToggleSidebar={() => setShowSidebar((s) => !s)}
-        onToggleLayers={() => setShowLayers((s) => !s)}
-        onToggleSettings={() => setShowSettings((s) => !s)}
+        onToggleSidebar={handleToggleSidebar}
+        onToggleLayers={handleToggleLayers}
+        onToggleSettings={handleToggleSettings}
+        onResetLayout={handleResetLayout}
         onZoomIn={handleZoomIn}
         onZoomOut={handleZoomOut}
         onZoomFit={handleZoomFit}
@@ -158,9 +252,9 @@ export function App() {
         showSidebar={showSidebar}
         showLayers={showLayers}
         showSettings={showSettings}
-        onToggleSidebar={() => setShowSidebar((s) => !s)}
-        onToggleLayers={() => setShowLayers((s) => !s)}
-        onToggleSettings={() => setShowSettings((s) => !s)}
+        onToggleSidebar={handleToggleSidebar}
+        onToggleLayers={handleToggleLayers}
+        onToggleSettings={handleToggleSettings}
       />
 
       {/* Main Workspace with Resizable Splitters (Priority 2 Item 9) */}
@@ -177,6 +271,7 @@ export function App() {
         {showSidebar && (
           <Splitter
             onResize={handleResizeSidebar}
+            onResizeEnd={handleResizeSidebarEnd}
             ariaLabel="Resize Sidebar"
           />
         )}
@@ -194,6 +289,7 @@ export function App() {
         {showLayers && (
           <Splitter
             onResize={handleResizeLayers}
+            onResizeEnd={handleResizeLayersEnd}
             ariaLabel="Resize Layers Panel"
           />
         )}
@@ -207,6 +303,7 @@ export function App() {
         {showSettings && (
           <Splitter
             onResize={handleResizeSettings}
+            onResizeEnd={handleResizeSettingsEnd}
             ariaLabel="Resize Settings Panel"
           />
         )}
