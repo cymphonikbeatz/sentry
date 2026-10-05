@@ -23,6 +23,10 @@ scripts/       # Build utilities and asset generators
 > [!NOTE]
 > The application icons in `src-tauri/icons/` are generated placeholder icons for development and packaging. They will be replaced with final brand iconography in a future release. The generation utility is located in `scripts/generate-icon.js`.
 
+## Contributing & Agent Standing Rules
+> [!IMPORTANT]
+> All contributors and AI coding agents must read and strictly adhere to [docs/AGENT_RULES.md](docs/AGENT_RULES.md) before proposing or implementing changes.
+
 ## Development & Building
 
 ### Prerequisites
