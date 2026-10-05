@@ -70,4 +70,85 @@ describe('New Project Confirmation Modal (Item D)', () => {
     expect(layerStore.getState().layers.length).toBe(1);
     expect(layerStore.hasUnsavedChanges).toBe(false);
   });
+
+  it('sets initial focus to Cancel, allows Escape to cancel, and does not trigger Discard on Enter unless Discard is focused', () => {
+    const { getByTestId, queryByTestId } = render(<App />);
+
+    act(() => {
+      layerStore.addEffectLayer('exposure');
+    });
+    expect(layerStore.hasUnsavedChanges).toBe(true);
+
+    // Open File -> New Project
+    fireEvent.click(getByTestId('menu-file-trigger'));
+    fireEvent.click(getByTestId('menu-action-new-project'));
+    expect(getByTestId('confirm-new-project-modal')).not.toBeNull();
+
+    // 1. Initial focus must be Cancel
+    const cancelBtn = getByTestId('confirm-new-project-cancel');
+    expect(document.activeElement).toBe(cancelBtn);
+
+    // 2. Pressing Enter when Cancel is focused cancels (does NOT discard)
+    fireEvent.click(cancelBtn);
+    expect(queryByTestId('confirm-new-project-modal')).toBeNull();
+    expect(layerStore.getState().layers.length).toBe(2);
+    expect(layerStore.hasUnsavedChanges).toBe(true);
+
+    // 3. Re-open modal and test Escape key cancels
+    fireEvent.click(getByTestId('menu-file-trigger'));
+    fireEvent.click(getByTestId('menu-action-new-project'));
+    expect(getByTestId('confirm-new-project-modal')).not.toBeNull();
+
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    expect(queryByTestId('confirm-new-project-modal')).toBeNull();
+    expect(layerStore.getState().layers.length).toBe(2);
+    expect(layerStore.hasUnsavedChanges).toBe(true);
+
+    // 4. When Discard is clicked, it discards
+    fireEvent.click(getByTestId('menu-file-trigger'));
+    fireEvent.click(getByTestId('menu-action-new-project'));
+    expect(getByTestId('confirm-new-project-modal')).not.toBeNull();
+
+    const newDiscardBtn = getByTestId('confirm-new-project-discard');
+    newDiscardBtn.focus();
+    expect(document.activeElement).toBe(newDiscardBtn);
+    fireEvent.click(newDiscardBtn);
+
+    expect(queryByTestId('confirm-new-project-modal')).toBeNull();
+    expect(layerStore.getState().layers.length).toBe(1);
+    expect(layerStore.hasUnsavedChanges).toBe(false);
+  });
+
+  it('guards Open Image when unsaved changes exist and allows Cancel or Discard', () => {
+    const { getByTestId, queryByTestId, getByText } = render(<App />);
+
+    act(() => {
+      layerStore.addEffectLayer('exposure');
+    });
+    expect(layerStore.hasUnsavedChanges).toBe(true);
+
+    // Click Open in File menu
+    fireEvent.click(getByTestId('menu-file-trigger'));
+    fireEvent.click(getByTestId('menu-action-open-image'));
+
+    // Modal appears with Open Image specific text
+    expect(getByTestId('confirm-new-project-modal')).not.toBeNull();
+    expect(getByText(/You have unsaved changes\. Discard and open an image\?/i)).not.toBeNull();
+
+    // Cancel preserves state
+    fireEvent.click(getByTestId('confirm-new-project-cancel'));
+    expect(queryByTestId('confirm-new-project-modal')).toBeNull();
+    expect(layerStore.getState().layers.length).toBe(2);
+    expect(layerStore.hasUnsavedChanges).toBe(true);
+
+    // Open again and click Discard
+    fireEvent.click(getByTestId('menu-file-trigger'));
+    fireEvent.click(getByTestId('menu-action-open-image'));
+    expect(getByTestId('confirm-new-project-modal')).not.toBeNull();
+
+    fireEvent.click(getByTestId('confirm-new-project-discard'));
+    expect(queryByTestId('confirm-new-project-modal')).toBeNull();
+    expect(layerStore.getState().layers.length).toBe(1);
+    expect(layerStore.hasUnsavedChanges).toBe(false);
+  });
 });

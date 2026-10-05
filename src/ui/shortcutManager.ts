@@ -687,3 +687,7 @@ export function useShortcuts(): ShortcutItem[] {
 
   return shortcuts;
 }
+
+export function isEscapeKey(e: KeyboardEvent | React.KeyboardEvent): boolean {
+  return e.key === 'Escape';
+}

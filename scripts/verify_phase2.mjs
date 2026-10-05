@@ -234,11 +234,80 @@ async function main() {
     console.log('Max Absolute Error:', selfTest.maxOverallError, `(target <= ${1/255})`);
     console.table(selfTest.results);
 
+    // First-Image-Load Pixel Readback Check (Verifies preserveDrawingBuffer & double-RAF in CI)
+    console.log('\n=====================================================');
+    console.log('First-Image-Load Pixel Readback Check (preserveDrawingBuffer)');
+    console.log('=====================================================');
+    const firstImageReadback = await client.evaluate(`
+      (async () => {
+        const dev = window.__SENTRY_DEV__;
+        if (!dev || !dev.loadSample) {
+          return { passed: false, error: 'loadSample not found on __SENTRY_DEV__' };
+        }
+
+        const canvas = document.querySelector('canvas.gl-canvas');
+        if (!canvas) return { passed: false, error: 'No canvas element' };
+        const gl = canvas.getContext('webgl2') || dev.gl;
+        const attrs = gl.getContextAttributes();
+        const hasPreserveDrawingBuffer = Boolean(attrs && attrs.preserveDrawingBuffer === true);
+
+        // Load image without pressing Test Loss
+        await dev.loadSample();
+
+        // Wait for image decode, texture upload, and render to complete
+        await new Promise((r) => setTimeout(r, 600));
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        const w = 64;
+        const h = 64;
+        let readFormat = gl.RGBA;
+        let readType = gl.UNSIGNED_BYTE;
+        let bytesPerPixel = 4;
+
+        try {
+          const impFormat = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT);
+          const impType = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE);
+          if (impFormat && impType) {
+            readFormat = impFormat;
+            readType = impType;
+            bytesPerPixel = (readFormat === gl.RGB) ? 3 : 4;
+          }
+        } catch (e) {
+          // fallback to RGBA
+        }
+
+        const pixels = new Uint8Array(w * h * bytesPerPixel);
+        try {
+          gl.readPixels(0, 0, w, h, readFormat, readType, pixels);
+        } catch (err) {
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        }
+
+        let nonZero = 0;
+        for (let i = 0; i < pixels.length; i++) {
+          if (pixels[i] > 0) nonZero++;
+        }
+
+        const passed = hasPreserveDrawingBuffer && nonZero > 0;
+        return {
+          passed,
+          hasPreserveDrawingBuffer,
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height,
+          readPixelsCount: pixels.length,
+          nonZeroCount: nonZero,
+          format: readFormat,
+          type: readType,
+        };
+      })()
+    `);
+    console.log('First-Image-Load Pixel Readback:', firstImageReadback);
+
     if (process.argv.includes('--self-test-only') || process.env.SELF_TEST_ONLY === 'true') {
       console.log('\n--- Self-Test Only Mode Completed ---');
       client.close();
       browserProc.kill();
-      if (!selfTest.passed) {
+      if (!selfTest.passed || !firstImageReadback.passed) {
         process.exit(1);
       }
       return;

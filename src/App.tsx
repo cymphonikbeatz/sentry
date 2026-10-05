@@ -16,6 +16,7 @@ import {
   clearLayout,
   clampPanelWidth,
   DEFAULT_LAYOUT,
+  isEscapeKey,
 } from './ui';
 import { AlertTriangle } from 'lucide-react';
 import { layerStore } from './layers/store';
@@ -105,7 +106,29 @@ export function App() {
   // Modals
   const [isPresetManagerOpen, setIsPresetManagerOpen] = useState<boolean>(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
-  const [isConfirmNewOpen, setIsConfirmNewOpen] = useState<boolean>(false);
+  const [confirmModalAction, setConfirmModalAction] = useState<'new_project' | 'open_image' | null>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Focus Cancel button when confirmation modal opens
+  useEffect(() => {
+    if (confirmModalAction) {
+      cancelBtnRef.current?.focus();
+    }
+  }, [confirmModalAction]);
+
+  // Escape key cancels confirmation modal
+  useEffect(() => {
+    if (!confirmModalAction) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isEscapeKey(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        setConfirmModalAction(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [confirmModalAction]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -119,7 +142,11 @@ export function App() {
   }, []);
 
   const handleOpenImage = useCallback(() => {
-    setOpenTrigger((c) => c + 1);
+    if (layerStore.hasUnsavedChanges) {
+      setConfirmModalAction('open_image');
+    } else {
+      setOpenTrigger((c) => c + 1);
+    }
   }, []);
 
   const handleAddImageLayer = useCallback(() => {
@@ -128,17 +155,25 @@ export function App() {
 
   const handleNewProject = useCallback(() => {
     if (layerStore.hasUnsavedChanges) {
-      setIsConfirmNewOpen(true);
+      setConfirmModalAction('new_project');
     } else {
       layerStore.newProject();
       setImageDimensions(undefined);
     }
   }, []);
 
-  const handleConfirmDiscardNewProject = useCallback(() => {
-    setIsConfirmNewOpen(false);
+  const handleConfirmDiscard = useCallback(() => {
+    const action = confirmModalAction;
+    setConfirmModalAction(null);
     layerStore.newProject();
     setImageDimensions(undefined);
+    if (action === 'open_image') {
+      setOpenTrigger((c) => c + 1);
+    }
+  }, [confirmModalAction]);
+
+  const handleCancelConfirmModal = useCallback(() => {
+    setConfirmModalAction(null);
   }, []);
 
   const getGlContext = useCallback(() => {
@@ -340,13 +375,18 @@ export function App() {
         onClose={() => setIsShortcutsOpen(false)}
       />
 
-      {/* Confirmation Dialog on New Project with Unsaved Changes (Item D) */}
-      {isConfirmNewOpen && (
-        <div className="modal-backdrop" data-testid="confirm-new-project-backdrop">
+      {/* Confirmation Dialog on New Project / Open Image with Unsaved Changes (Item D) */}
+      {confirmModalAction && (
+        <div
+          className="modal-backdrop"
+          data-testid="confirm-new-project-backdrop"
+          onClick={handleCancelConfirmModal}
+        >
           <div
             className="modal-container confirm-modal"
             data-testid="confirm-new-project-modal"
             style={{ maxWidth: '420px', padding: '24px' }}
+            onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', marginBottom: '16px' }}>
               <div
@@ -369,21 +409,27 @@ export function App() {
                   Unsaved Changes
                 </h3>
                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                  You have unsaved changes. Discard and start a new project?
+                  {confirmModalAction === 'open_image'
+                    ? 'You have unsaved changes. Discard and open an image?'
+                    : 'You have unsaved changes. Discard and start a new project?'}
                 </p>
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
+                ref={cancelBtnRef}
+                type="button"
                 className="btn-secondary"
-                onClick={() => setIsConfirmNewOpen(false)}
+                onClick={handleCancelConfirmModal}
                 data-testid="confirm-new-project-cancel"
+                autoFocus
               >
                 Cancel
               </button>
               <button
+                type="button"
                 className="btn-danger"
-                onClick={handleConfirmDiscardNewProject}
+                onClick={handleConfirmDiscard}
                 data-testid="confirm-new-project-discard"
                 style={{
                   background: '#ef4444',
