@@ -114,15 +114,25 @@ export function App() {
     );
   }, []);
 
+  const handleToggleTransform = useCallback(() => {
+    canvasRef.current?.toggleTransform();
+  }, []);
+
+  const handleToggleTransformSnap = useCallback(() => {
+    canvasRef.current?.toggleTransformSnap();
+  }, []);
+
   return (
     <div className="app-container">
-      {/* Desktop Menu Bar: File, Edit, Settings, View */}
+      {/* Desktop Menu Bar: File, Edit, Transform, Settings, View */}
       <MenuBar
         onOpenImage={handleOpenImage}
         onAddImageLayer={handleAddImageLayer}
         onNewProject={handleNewProject}
         onOpenPresetManager={() => setIsPresetManagerOpen(true)}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
+        onToggleTransform={handleToggleTransform}
+        onToggleTransformSnap={handleToggleTransformSnap}
         onToggleSidebar={() => setShowSidebar((s) => !s)}
         onToggleLayers={() => setShowLayers((s) => !s)}
         onToggleSettings={() => setShowSettings((s) => !s)}

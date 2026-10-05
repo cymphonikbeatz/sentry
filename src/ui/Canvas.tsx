@@ -35,6 +35,8 @@ export interface CanvasHandle {
   getZoom: () => number;
   isFit: () => boolean;
   openImageLayerDialog: () => void;
+  toggleTransform: () => void;
+  toggleTransformSnap: () => void;
 }
 
 interface CanvasProps {
@@ -129,6 +131,21 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     applyZoom(1.0, true);
   }, [applyZoom]);
 
+  const toggleTransform = useCallback(() => {
+    const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
+    if (curActive?.type === 'image_layer') {
+      setIsTransformActive((prev) => !prev);
+    }
+  }, []);
+
+  const toggleTransformSnap = useCallback(() => {
+    const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
+    if (curActive?.type === 'image_layer') {
+      const { enabled, config } = loadSnapSettings();
+      saveSnapSettings(!enabled, config);
+    }
+  }, []);
+
   const handleOpenImageLayerDialogRef = useRef<() => void>(() => {});
 
   // Expose WebGL context & zoom controls via ref
@@ -141,6 +158,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     isFit: () => isFitRef.current,
     getPan: () => panRef.current,
     openImageLayerDialog: () => handleOpenImageLayerDialogRef.current(),
+    toggleTransform,
+    toggleTransformSnap,
   }));
 
   // Track file open triggers from topbar
@@ -986,7 +1005,7 @@ async function loadBitmapFromBlob(
         const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
         if (curActive?.type === 'image_layer') {
           e.preventDefault();
-          setIsTransformActive((prev) => !prev);
+          toggleTransform();
           return;
         }
       }
@@ -996,8 +1015,7 @@ async function loadBitmapFromBlob(
         const curActive = layerStore.getState().layers.find((l) => l.id === layerStore.getState().activeLayerId);
         if (curActive?.type === 'image_layer') {
           e.preventDefault();
-          const { enabled, config } = loadSnapSettings();
-          saveSnapSettings(!enabled, config);
+          toggleTransformSnap();
           return;
         }
       }
