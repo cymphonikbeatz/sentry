@@ -16,9 +16,15 @@ import { imageToScreenCoords, screenToImageCoords, calculateAspectFit } from '..
 import { paintStrokeSegment } from '../layers/mask';
 import { LineHandleDragController } from './lineHandleDrag';
 import { TransformOverlay } from './TransformOverlay';
-import { shortcutManager, LAYER_VISIBILITY_SHORTCUT_IDS } from './shortcutManager';
+import {
+  shortcutManager,
+  useShortcuts,
+  formatBinding,
+  LAYER_VISIBILITY_SHORTCUT_IDS,
+} from './shortcutManager';
 import { saveSnapSettings, loadSnapSettings } from '../layers/transformSnap';
 import { HALATION_PRESETS } from '../presets';
+import sampleImageUrl from '../../test-assets/real_portrait_photo.jpg';
 import {
   Image as ImageIcon,
   UploadCloud,
@@ -86,6 +92,31 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
   const dragControllerRef = useRef<LineHandleDragController>(new LineHandleDragController());
   const stack = useLayerStore();
+
+  // Read live shortcut for open_image (Item C)
+  const shortcuts = useShortcuts();
+  const openBinding = shortcuts.find((s) => s.id === 'open_image')?.binding;
+  const openShortcutDisplay = formatBinding(openBinding);
+
+  // hasActiveImage is true if base texture is loaded OR if an image layer exists in the stack
+  const hasActiveImage = hasImage || stack.layers.some((l) => l.type === 'image_layer');
+
+  // Reset base texture and image state when project is cleared to default initial stack
+  useEffect(() => {
+    const isCleanInitialStack =
+      stack.layers.length === 1 &&
+      stack.layers[0].type === 'image' &&
+      stack.layers[0].name === 'Background' &&
+      !(stack.layers[0] as any).imageAssetId;
+    if (isCleanInitialStack && hasImage) {
+      setHasImage(false);
+      setImageDimensions(null);
+      if (textureRef.current) {
+        textureRef.current.destroy();
+        textureRef.current = null;
+      }
+    }
+  }, [stack.layers, hasImage]);
 
   // Transform Layer & Drag Over State
   const [isTransformActive, setIsTransformActive] = useState<boolean>(true);
@@ -479,47 +510,55 @@ async function loadBitmapFromBlob(
     e.target.value = '';
   };
 
-  const handleLoadSample = useCallback(() => {
-    const sampleCanvas = document.createElement('canvas');
-    sampleCanvas.width = 1920;
-    sampleCanvas.height = 1080;
-    const ctx = sampleCanvas.getContext('2d');
-    if (!ctx) return;
+  const handleLoadSample = useCallback(async () => {
+    try {
+      const resp = await fetch(sampleImageUrl);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      await decodeAndUploadBlob(blob, 'real_portrait_photo.jpg');
+    } catch {
+      // Fallback: draw procedural test gradient canvas if asset fetch is unavailable
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = 1920;
+      sampleCanvas.height = 1080;
+      const ctx = sampleCanvas.getContext('2d');
+      if (!ctx) return;
 
-    const grad = ctx.createLinearGradient(0, 0, 1920, 1080);
-    grad.addColorStop(0, '#0c1929');
-    grad.addColorStop(0.35, '#1e293b');
-    grad.addColorStop(0.7, '#ff5e3a');
-    grad.addColorStop(1, '#ff8a4c');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1920, 1080);
+      const grad = ctx.createLinearGradient(0, 0, 1920, 1080);
+      grad.addColorStop(0, '#0c1929');
+      grad.addColorStop(0.35, '#1e293b');
+      grad.addColorStop(0.7, '#ff5e3a');
+      grad.addColorStop(1, '#ff8a4c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1920, 1080);
 
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 28; i++) {
-      ctx.beginPath();
-      ctx.arc(
-        960 + Math.sin(i * 0.4) * 200,
-        540 + Math.cos(i * 0.4) * 120,
-        80 + i * 22,
-        0,
-        Math.PI * 2
-      );
-      ctx.strokeStyle = `rgba(255, 255, 255, ${0.03 + (i % 3) * 0.04})`;
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.font = 'bold 72px sans-serif';
-    ctx.fillText('SENTRY PHOTO / GENERATIVE ART', 160, 480);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.font = '32px sans-serif';
-    ctx.fillText('WebGL2 RGBA16F Multi-Pass Compositor • 1920 × 1080', 160, 550);
-
-    sampleCanvas.toBlob((blob) => {
-      if (blob) {
-        decodeAndUploadBlob(blob);
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 28; i++) {
+        ctx.beginPath();
+        ctx.arc(
+          960 + Math.sin(i * 0.4) * 200,
+          540 + Math.cos(i * 0.4) * 120,
+          80 + i * 22,
+          0,
+          Math.PI * 2
+        );
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.03 + (i % 3) * 0.04})`;
+        ctx.stroke();
       }
-    }, 'image/png');
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.font = 'bold 72px sans-serif';
+      ctx.fillText('SENTRY PHOTO / GENERATIVE ART', 160, 480);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.font = '32px sans-serif';
+      ctx.fillText('WebGL2 RGBA16F Multi-Pass Compositor • 1920 × 1080', 160, 550);
+
+      sampleCanvas.toBlob((blob) => {
+        if (blob) {
+          decodeAndUploadBlob(blob, 'sample_generative.png');
+        }
+      }, 'image/png');
+    }
   }, [decodeAndUploadBlob]);
 
   const addImageFileAsLayer = useCallback(
@@ -1628,26 +1667,38 @@ async function loadBitmapFromBlob(
       </div>
 
       {/* Empty State */}
-      {!hasImage && (
-        <div className="canvas-empty-state">
+      {!hasActiveImage && (
+        <div className="canvas-empty-state" data-testid="canvas-empty-state">
           <div className="empty-icon-wrap">
-            <UploadCloud size={28} />
+            <UploadCloud size={30} />
           </div>
-          <h2 className="canvas-empty-title">Ready for Multi-Layer Compositing</h2>
+          <h2 className="canvas-empty-title">Open an image to get started</h2>
           <p className="canvas-empty-desc">
-            Open an image from disk to initialize the linear RGBA16F layer engine,
-            or run the demo sample to test real-time effects and blend modes.
+            Drag and drop an image file here, or click below to browse disk.
           </p>
           <div className="empty-btn-group">
-            <button className="primary-btn" onClick={handleOpenDialog}>
+            <button
+              className="primary-btn"
+              onClick={handleOpenDialog}
+              data-testid="canvas-empty-open-btn"
+            >
               <ImageIcon size={15} />
               <span>Open Image</span>
-            </button>
-            <button className="secondary-btn" onClick={handleLoadSample}>
-              <Sparkles size={15} style={{ color: 'var(--accent)' }} />
-              <span>Demo Sample</span>
+              {openShortcutDisplay && (
+                <span className="empty-shortcut-badge" data-testid="canvas-empty-shortcut-badge">
+                  {openShortcutDisplay}
+                </span>
+              )}
             </button>
           </div>
+          <button
+            className="empty-sample-link"
+            onClick={handleLoadSample}
+            data-testid="canvas-empty-sample-link"
+          >
+            <Sparkles size={13} style={{ color: 'var(--accent)' }} />
+            <span>Try a sample image</span>
+          </button>
         </div>
       )}
     </div>
