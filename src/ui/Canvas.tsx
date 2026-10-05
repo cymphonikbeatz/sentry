@@ -1028,7 +1028,7 @@ async function loadBitmapFromBlob(
 
       // Photoshop Mask Painting Shortcuts (X to swap, [ ] for size/hardness)
       if (isEditingMaskRef.current) {
-        if (shortcutManager.matches(e, 'swap_brush_mode') || e.key === 'x' || e.key === 'X') {
+        if (shortcutManager.matches(e, 'swap_brush_mode')) {
           e.preventDefault();
           layerStore.setBrushSettings({
             mode: maskBrushSettingsRef.current.mode === 'hide' ? 'reveal' : 'hide',

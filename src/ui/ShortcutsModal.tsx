@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, RotateCcw, Keyboard, Check, Search } from 'lucide-react';
+import { X, RotateCcw, Keyboard, Check, Search, AlertTriangle } from 'lucide-react';
 import {
   shortcutManager,
   useShortcuts,
   formatBinding,
+  isSameBinding,
   ShortcutBinding,
   ShortcutCategory,
 } from './shortcutManager';
@@ -18,6 +19,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [conflictWarning, setConflictWarning] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -59,6 +61,15 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           shift: e.shiftKey,
           alt: e.altKey,
         };
+
+        const conflict = shortcuts.find(
+          (s) => s.id !== recordingId && isSameBinding(s.binding, newBinding)
+        );
+        if (conflict) {
+          setConflictWarning(`Warning: Shortcut is already assigned to "${conflict.label}"`);
+        } else {
+          setConflictWarning(null);
+        }
 
         shortcutManager.update(recordingId, newBinding);
         setRecordingId(null);
@@ -135,6 +146,13 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             </button>
           )}
         </div>
+
+        {conflictWarning && (
+          <div className="shortcut-conflict-warning" data-testid="shortcut-conflict-warning">
+            <AlertTriangle size={13} />
+            <span>{conflictWarning}</span>
+          </div>
+        )}
 
         <div className="shortcuts-modal-tabs">
           {categories.map((cat) => (

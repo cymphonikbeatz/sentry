@@ -479,10 +479,10 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
         return;
       }
 
-      if (shortcutManager.matches(e, 'commit_transform') || e.key === 'Enter') {
+      if (shortcutManager.matches(e, 'commit_transform')) {
         e.preventDefault();
         onCommit?.();
-      } else if (shortcutManager.matches(e, 'cancel_transform') || e.key === 'Escape') {
+      } else if (shortcutManager.matches(e, 'cancel_transform')) {
         e.preventDefault();
         layerStore.updateParams(layer.id, initialParamsRef.current);
         onCancel?.();

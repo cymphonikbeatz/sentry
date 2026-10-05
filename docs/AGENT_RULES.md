@@ -51,3 +51,6 @@ These apply to every task. If a task prompt conflicts with a rule, stop and ask.
 - **Done / Not done / Not verified / Deviations from the prompt / Bugs found but not fixed / Risks.**
 - Never drop a requirement silently. If the scope is too large, propose a split instead of shipping a partial.
 - Never claim a visual result you did not screenshot.
+
+## 13. KEYBOARD SHORTCUTS
+- Every keyboard shortcut must be registered in shortcutManager (id, label, category, default binding) and consumed through shortcutManager.matches. No hardcoded key handlers. The enforcement test must pass.

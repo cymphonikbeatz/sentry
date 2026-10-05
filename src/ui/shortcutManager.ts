@@ -304,8 +304,30 @@ class ShortcutManager {
 
 export const shortcutManager = new ShortcutManager();
 
-export function formatBinding(binding: ShortcutBinding): string {
-  const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+export function isSameBinding(a: ShortcutBinding, b: ShortcutBinding): boolean {
+  return (
+    a.key.toLowerCase() === b.key.toLowerCase() &&
+    Boolean(a.metaOrCtrl) === Boolean(b.metaOrCtrl) &&
+    Boolean(a.shift) === Boolean(b.shift) &&
+    Boolean(a.alt) === Boolean(b.alt)
+  );
+}
+
+export function isMacPlatform(customPlatform?: string): boolean {
+  if (typeof customPlatform === 'string') {
+    return customPlatform.toUpperCase().indexOf('MAC') >= 0 || customPlatform.toLowerCase() === 'darwin';
+  }
+  if (typeof navigator !== 'undefined' && navigator.platform) {
+    return navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+  }
+  if (typeof process !== 'undefined' && process.platform) {
+    return process.platform === 'darwin';
+  }
+  return false;
+}
+
+export function formatBinding(binding: ShortcutBinding, customPlatform?: string): string {
+  const isMac = isMacPlatform(customPlatform);
   const parts: string[] = [];
 
   if (binding.metaOrCtrl) {
