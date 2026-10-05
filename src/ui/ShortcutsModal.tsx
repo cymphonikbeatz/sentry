@@ -55,8 +55,15 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             (typeof process !== 'undefined' && process.platform === 'darwin'));
         const hasCmdOrCtrl = isMac ? (e.metaKey || e.ctrlKey) : (e.ctrlKey || e.metaKey);
 
+        let recordedKey = e.key.toLowerCase();
+        if (e.code === 'BracketLeft') recordedKey = '[';
+        else if (e.code === 'BracketRight') recordedKey = ']';
+        else if (e.code === 'Equal') recordedKey = '=';
+        else if (e.code === 'Minus') recordedKey = '-';
+        else if (e.code === 'Space' || e.key === ' ') recordedKey = 'space';
+
         const newBinding: ShortcutBinding = {
-          key: e.key.toLowerCase(),
+          key: recordedKey,
           metaOrCtrl: hasCmdOrCtrl,
           shift: e.shiftKey,
           alt: e.altKey,
@@ -103,6 +110,9 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       item.id.toLowerCase().includes(query)
     );
   });
+
+  const rebindableShortcuts = filteredShortcuts.filter((s) => !s.isFixed);
+  const fixedShortcuts = filteredShortcuts.filter((s) => s.isFixed);
 
   return (
     <div className="modal-backdrop" data-testid="shortcuts-modal-backdrop">
@@ -168,7 +178,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
 
         <div className="shortcuts-list-container">
           <div className="shortcuts-list">
-            {filteredShortcuts.map((item) => {
+            {rebindableShortcuts.map((item) => {
               const isRecording = recordingId === item.id;
               const isCustom =
                 JSON.stringify(item.binding) !== JSON.stringify(item.defaultBinding);
@@ -208,6 +218,36 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
                 </div>
               );
             })}
+
+            {fixedShortcuts.length > 0 && (
+              <div className="shortcuts-fixed-group" data-testid="shortcuts-fixed-group">
+                <div className="shortcuts-fixed-title">Fixed shortcuts</div>
+                {fixedShortcuts.map((item) => (
+                  <div
+                    key={item.id}
+                    className="shortcut-row fixed"
+                    data-testid={`shortcut-row-${item.id}`}
+                  >
+                    <div className="shortcut-info">
+                      <span className="shortcut-label">{item.label}</span>
+                      <span className="shortcut-category-tag">{item.category}</span>
+                      {item.fixedNote && (
+                        <span className="shortcut-fixed-note">({item.fixedNote})</span>
+                      )}
+                    </div>
+
+                    <div className="shortcut-actions">
+                      <span
+                        className="shortcut-fixed-badge"
+                        data-testid={`shortcut-fixed-${item.id}`}
+                      >
+                        {formatBinding(item.binding)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

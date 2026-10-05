@@ -486,25 +486,32 @@ export const TransformOverlay: React.FC<TransformOverlayProps> = ({
         e.preventDefault();
         layerStore.updateParams(layer.id, initialParamsRef.current);
         onCancel?.();
-      } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        e.preventDefault();
-        const step = e.shiftKey ? 10 : 1;
-        const du = step / canvasWidth;
-        const dv = step / canvasHeight;
+      } else {
+        const isLeft = shortcutManager.matches(e, 'nudge_layer_left', { allowShift: true });
+        const isRight = shortcutManager.matches(e, 'nudge_layer_right', { allowShift: true });
+        const isUp = shortcutManager.matches(e, 'nudge_layer_up', { allowShift: true });
+        const isDown = shortcutManager.matches(e, 'nudge_layer_down', { allowShift: true });
 
-        let nextX = params.offsetX || 0;
-        let nextY = params.offsetY || 0;
+        if (isLeft || isRight || isUp || isDown) {
+          e.preventDefault();
+          const step = e.shiftKey ? 10 : 1;
+          const du = step / canvasWidth;
+          const dv = step / canvasHeight;
 
-        if (e.key === 'ArrowLeft') nextX -= du;
-        if (e.key === 'ArrowRight') nextX += du;
-        if (e.key === 'ArrowUp') nextY += dv;
-        if (e.key === 'ArrowDown') nextY -= dv;
+          let nextX = params.offsetX || 0;
+          let nextY = params.offsetY || 0;
 
-        layerStore.updateParams(layer.id, {
-          ...params,
-          offsetX: parseFloat(nextX.toFixed(4)),
-          offsetY: parseFloat(nextY.toFixed(4)),
-        });
+          if (isLeft) nextX -= du;
+          if (isRight) nextX += du;
+          if (isUp) nextY += dv;
+          if (isDown) nextY -= dv;
+
+          layerStore.updateParams(layer.id, {
+            ...params,
+            offsetX: parseFloat(nextX.toFixed(4)),
+            offsetY: parseFloat(nextY.toFixed(4)),
+          });
+        }
       }
     };
 

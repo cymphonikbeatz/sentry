@@ -2599,4 +2599,50 @@ input[type="text"]:focus, input[type="number"]:focus,
   align-items: center;
 }
 
+.shortcuts-fixed-group {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px dashed var(--border-color);
+  padding-top: 12px;
+}
+
+.shortcuts-fixed-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 2px;
+  padding-left: 2px;
+}
+
+.shortcut-row.fixed {
+  background: rgba(255, 255, 255, 0.02);
+  border-style: dashed;
+}
+
+.shortcut-fixed-note {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-left: 6px;
+}
+
+.shortcut-fixed-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  min-width: 90px;
+  text-align: center;
+  display: inline-block;
+  user-select: none;
+}
+
+
 
