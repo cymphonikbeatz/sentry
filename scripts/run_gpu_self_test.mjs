@@ -102,19 +102,15 @@ async function main() {
 
   if (!alreadyRunning) {
     console.log('Starting local Vite dev server on port 1420...');
-    devProc = spawn('npx', ['vite', '--port', '1420'], {
-      stdio: 'pipe',
-      detached: false,
-    });
-    devProc.stderr.on('data', (d) => {
-      const msg = d.toString();
-      if (msg.includes('error')) console.error(msg);
+    const viteBin = path.resolve('node_modules/vite/bin/vite.js');
+    devProc = spawn(process.execPath, [viteBin, '--port', '1420'], {
+      stdio: 'ignore',
     });
   }
 
   const ready = await waitForServer(serverUrl, 30000);
   if (!ready) {
-    if (devProc) devProc.kill();
+    if (devProc) devProc.kill('SIGKILL');
     console.error('Error: Dev server failed to respond on http://localhost:1420 within 30s');
     process.exit(1);
   }
@@ -140,7 +136,7 @@ async function main() {
     });
 
     if (devProc) {
-      devProc.kill();
+      devProc.kill('SIGKILL');
     }
     process.exit(exitCode);
   } catch (err) {
