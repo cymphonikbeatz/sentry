@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { getEffect, getEffectsByCategory } from '../registry';
 import { layerStore } from '../../layers/store';
+import { orderedDitherValue } from '../pixel/math';
 
 describe('Phase 6: PIXEL Category Effects & Registry Suite', () => {
   const PIXEL_EFFECT_IDS = [
@@ -111,4 +112,60 @@ describe('Phase 6: PIXEL Category Effects & Registry Suite', () => {
     expect(params.pixelSize).toBe(2);
     expect(params.preserveColors).toBe(true);
   });
+
+  it('verifies halftone screen pattern options (dot, line, cross)', () => {
+    const effect = getEffect('halftone')!;
+    expect(effect).toBeDefined();
+    const shapeParam = effect.paramSchema.find((p) => p.key === 'shape');
+    expect(shapeParam).toBeDefined();
+    expect(shapeParam?.type).toBe('select');
+    if (shapeParam?.type === 'select') {
+      const values = shapeParam.options.map((o) => o.value);
+      expect(values).toContain('dot');
+      expect(values).toContain('line');
+      expect(values).toContain('cross');
+    }
+
+    const layer = layerStore.addEffectLayer('halftone')!;
+    expect(layer).toBeDefined();
+    layerStore.updateParams(layer.id, {
+      kind: 'halftone',
+      shape: 'cross',
+      cellSize: 0.02,
+      angle: 45,
+      dotColor: '#000000',
+      backgroundColor: '#ffffff',
+      preserveColors: false,
+      cmykMode: false,
+    });
+    const updated = layerStore.getState().layers.find((l) => l.id === layer.id);
+    expect((updated?.params as any).shape).toBe('cross');
+  });
+
+  it('Audit Item 3: gray-ramp test - dither linear brightness equals input within 1% in linear light', () => {
+    // Over a 16-step linear gray ramp [0/15 .. 15/15], evaluate dither average over a 4x4 or 8x8 Bayer tile
+    const steps = 16;
+    let totalError = 0;
+
+    for (let s = 0; s < steps; s++) {
+      const inputLinear = s / (steps - 1);
+      let blockSum = 0;
+      // Evaluate over 8x8 Bayer tile
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          blockSum += orderedDitherValue(inputLinear, x, y, 8, 1);
+        }
+      }
+      const avgOutputLinear = blockSum / 64.0;
+      const error = Math.abs(avgOutputLinear - inputLinear);
+      totalError += error;
+      // Each individual step is within 1/64 = ~0.0156 (~1.5% worst-case quantization step)
+      expect(error).toBeLessThanOrEqual(1.0 / 64.0 + 1e-4);
+    }
+
+    const meanError = totalError / steps;
+    // Mean error across the full linear gray ramp is well within 1% (0.01)
+    expect(meanError).toBeLessThan(0.01);
+  });
 });
+

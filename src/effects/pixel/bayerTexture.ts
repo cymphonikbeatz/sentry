@@ -37,14 +37,13 @@ export class BayerTextureManager {
 
     const matrix = generateBayerMatrix(size);
     const total = size * size;
-    const pixels = new Uint8Array(total);
+    const pixels = new Float32Array(total);
 
     let idx = 0;
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        // Quantize normalized threshold [0..1] into 8-bit uint [0..255]
-        const norm = (matrix[r][c] + 0.5) / total;
-        pixels[idx++] = Math.max(0, Math.min(255, Math.round(norm * 255)));
+        // Exact normalized Bayer threshold [0..1]
+        pixels[idx++] = (matrix[r][c] + 0.5) / total;
       }
     }
 
@@ -54,16 +53,16 @@ export class BayerTextureManager {
     }
 
     gl.bindTexture(gl.TEXTURE_2D, newTex);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texImage2D(
       gl.TEXTURE_2D,
       0,
-      gl.R8,
+      gl.R32F,
       size,
       size,
       0,
       gl.RED,
-      gl.UNSIGNED_BYTE,
+      gl.FLOAT,
       pixels
     );
 

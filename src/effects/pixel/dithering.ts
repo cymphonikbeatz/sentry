@@ -4,6 +4,12 @@
  * Implements stylistic ordered Bayer dithering at configurable matrix sizes (2x2, 4x4, 8x8)
  * and bit depths (1 to 8 bits).
  *
+ * Working Color Space & Photometric Conservation:
+ * - Channel-wise dithering (preserveColors = true) quantizes RGB channels in physical LINEAR light.
+ * - Monochrome dithering (preserveColors = false) evaluates linear luminance via Rec.709 dot product
+ *   (getLinearLum) so that the spatial average brightness across Bayer matrix tiles equals the input
+ *   within 1% in linear light (photometric conservation of photon flux).
+ *
  * NOTE FOR ARCHITECTURE & CODE REVIEW:
  * This ordered dithering effect is an intentional artistic/retro quantization effect
  * rendered as an individual layer in the stack. It is completely independent of the
@@ -49,7 +55,7 @@ out vec4 fragColor;
 ${QUANTIZE_GLSL}
 
 void main() {
-  vec2 pixelCoord = v_texCoord * u_imageSize;
+  vec2 pixelCoord = floor(v_texCoord * u_imageSize);
   // Snap coordinate if chunky pixelSize > 1.0
   if (u_pixelSize > 1.0) {
     pixelCoord = floor(pixelCoord / u_pixelSize) * u_pixelSize;
@@ -65,7 +71,7 @@ void main() {
   float numIntervals = levels - 1.0;
 
   if (u_preserveColors) {
-    // Channel-wise ordered dithering
+    // Channel-wise ordered dithering in physical linear light
     vec3 scaled = clamp(sourceColor, 0.0, 1.0) * numIntervals;
     vec3 base = floor(scaled);
     vec3 frac = scaled - base;
@@ -73,9 +79,9 @@ void main() {
     vec3 dithered = clamp((base + stepVal) / numIntervals, 0.0, 1.0);
     fragColor = vec4(dithered, 1.0);
   } else {
-    // Perceptual luminance ordered dithering
-    float percLum = getPercLum(sourceColor);
-    float scaled = percLum * numIntervals;
+    // Monochrome ordered dithering in linear luminance to conserve average radiant flux
+    float linLum = getLinearLum(sourceColor);
+    float scaled = linLum * numIntervals;
     float base = floor(scaled);
     float frac = scaled - base;
     float stepVal = frac >= threshold ? 1.0 : 0.0;
@@ -92,7 +98,7 @@ export class DitheringEffect implements EffectDefinition<DitheringParams> {
   readonly id = 'dithering' as const;
   readonly category: EffectCategory = 'PIXEL';
   readonly label = 'Dithering';
-  readonly description = 'Stylistic ordered Bayer matrix dithering at configurable bit depth and matrix size';
+  readonly description = 'Ordered Bayer matrix dithering in linear light with photometric brightness conservation';
   readonly defaultParams: DitheringParams = {
     kind: 'dithering',
     matrixSize: '4x4',

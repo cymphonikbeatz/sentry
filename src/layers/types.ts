@@ -279,6 +279,7 @@ export interface DitheringParams {
 
 export interface HalftoneParams {
   readonly kind: 'halftone';
+  readonly shape?: 'dot' | 'line' | 'cross'; // default 'dot'
   readonly cellSize: number; // normalized spatial, default 0.015
   readonly angle: number; // 0 .. 90 degrees, default 45
   readonly dotColor: string; // default '#000000'

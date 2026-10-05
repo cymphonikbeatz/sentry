@@ -1,9 +1,16 @@
 /**
  * Sentry Halftone Effect (Phase 6)
  *
- * Implements classic newsprint halftone rendering with variable-radius circles
- * modulated by cell luminance, rotational angle parameter, and optional CMYK multi-angle mode.
- * Reuses the shared cell-sampling compute pass from PixelSubsystemRenderer.
+ * Implements classic newsprint halftone rendering with configurable screen patterns:
+ * - Classic circular dots with variable radius
+ * - Engraving lines with variable stroke width
+ * - Cross-hatch screens with intersecting perpendicular lines
+ * Modulated by cell luminance, rotational angle parameter, and optional CMYK multi-angle mode.
+ *
+ * Color Space & Photometry:
+ * - Cell downsampling: True linear-light 3x3 box average via QUANTIZE_GLSL
+ * - Dot ink coverage: Perceptual luminance (1.0 - percLum) for authentic printing press ink response
+ * - CMYK mode: Per-channel subtractive ink absorption over paper ground (C:15°, M:75°, Y:0°, K:45°)
  */
 
 import { EffectDefinition, EffectCategory, ParamSchemaItem, EffectRenderContext } from '../registry';
@@ -34,6 +41,7 @@ uniform vec2 u_imageSize;
 uniform vec2 u_gridSize;
 uniform float u_cellSize;
 uniform float u_angle;
+uniform int u_shape; // 0: dot, 1: line, 2: cross
 uniform bool u_preserveColors;
 uniform bool u_cmykMode;
 uniform vec3 u_dotColor;
@@ -43,19 +51,35 @@ out vec4 fragColor;
 
 ${QUANTIZE_GLSL}
 
-// Helper to compute rotated halftone dot mask
-float getDotMask(vec2 pixelCoord, float angleRad, float cellPx, float coverage) {
+// Helper to compute rotated halftone screen mask (dot, line, or cross)
+float getHalftoneMask(vec2 pixelCoord, float angleRad, float cellPx, float coverage, int shape) {
   mat2 rot = mat2(cos(angleRad), -sin(angleRad), sin(angleRad), cos(angleRad));
   vec2 rotCoord = rot * pixelCoord;
   vec2 local = fract(rotCoord / cellPx) - 0.5;
-  float dist = length(local);
+  float cov = clamp(coverage, 0.0, 1.0);
 
-  // Maximum radius in normalized local cell coords is 0.5 (or sqrt(0.5) to bridge corners at 100% ink)
-  float maxRadius = 0.7071;
-  float targetRadius = sqrt(clamp(coverage, 0.0, 1.0)) * maxRadius;
-
-  float aa = fwidth(dist) * 1.5;
-  return smoothstep(targetRadius + aa, targetRadius - aa, dist);
+  if (shape == 1) {
+    // Engraving Line Halftone: 1D parallel lines along rotated grid
+    float dist = abs(local.y);
+    float targetHalfWidth = cov * 0.5;
+    float aa = fwidth(dist) * 1.5;
+    return smoothstep(targetHalfWidth + aa, targetHalfWidth - aa, dist);
+  } else if (shape == 2) {
+    // Cross Hatch Halftone: intersecting orthogonal grid lines
+    float distX = abs(local.x);
+    float distY = abs(local.y);
+    float targetHalfWidth = (1.0 - sqrt(max(0.0, 1.0 - cov))) * 0.5;
+    float dist = min(distX, distY);
+    float aa = fwidth(dist) * 1.5;
+    return smoothstep(targetHalfWidth + aa, targetHalfWidth - aa, dist);
+  } else {
+    // Classic Circular Halftone Dot
+    float dist = length(local);
+    float maxRadius = 0.7071; // sqrt(0.5) to bridge corners at 100% ink coverage
+    float targetRadius = sqrt(cov) * maxRadius;
+    float aa = fwidth(dist) * 1.5;
+    return smoothstep(targetRadius + aa, targetRadius - aa, dist);
+  }
 }
 
 void main() {
@@ -76,10 +100,10 @@ void main() {
     float k = min(cmy.r, min(cmy.g, cmy.b));
     vec3 cmyAdjusted = (cmy - k) / max(0.001, 1.0 - k);
 
-    float maskC = getDotMask(pixelCoord, radians(15.0 + u_angle), u_cellSize, cmyAdjusted.r);
-    float maskM = getDotMask(pixelCoord, radians(75.0 + u_angle), u_cellSize, cmyAdjusted.g);
-    float maskY = getDotMask(pixelCoord, radians(0.0 + u_angle), u_cellSize, cmyAdjusted.b);
-    float maskK = getDotMask(pixelCoord, radians(45.0 + u_angle), u_cellSize, k);
+    float maskC = getHalftoneMask(pixelCoord, radians(15.0 + u_angle), u_cellSize, cmyAdjusted.r, u_shape);
+    float maskM = getHalftoneMask(pixelCoord, radians(75.0 + u_angle), u_cellSize, cmyAdjusted.g, u_shape);
+    float maskY = getHalftoneMask(pixelCoord, radians(0.0 + u_angle), u_cellSize, cmyAdjusted.b, u_shape);
+    float maskK = getHalftoneMask(pixelCoord, radians(45.0 + u_angle), u_cellSize, k, u_shape);
 
     // Subtractive ink blend onto white/paper background
     vec3 inkColor = vec3(1.0);
@@ -93,12 +117,12 @@ void main() {
   }
 
   // Standard Monochrome or Color-Preserving Halftone
-  // In standard print: darker areas have larger dots (ink coverage = 1.0 - percLum)
+  // In standard print: darker areas have larger dots/thicker lines (ink coverage = 1.0 - percLum)
   float inkCoverage = 1.0 - percLum;
-  float dotMask = getDotMask(pixelCoord, angleRad, u_cellSize, inkCoverage);
+  float screenMask = getHalftoneMask(pixelCoord, angleRad, u_cellSize, inkCoverage, u_shape);
 
   vec3 fg = u_preserveColors ? cellColor : u_dotColor;
-  vec3 finalColor = mix(u_backgroundColor, fg, dotMask);
+  vec3 finalColor = mix(u_backgroundColor, fg, screenMask);
 
   fragColor = vec4(finalColor, 1.0);
 }
@@ -108,9 +132,10 @@ export class HalftoneEffect implements EffectDefinition<HalftoneParams> {
   readonly id = 'halftone' as const;
   readonly category: EffectCategory = 'PIXEL';
   readonly label = 'Halftone';
-  readonly description = 'Classic newsprint halftone dots with configurable angle and CMYK multi-angle mode';
+  readonly description = 'Classic newsprint halftone dots, lines, and crosses with configurable screen angle and CMYK mode';
   readonly defaultParams: HalftoneParams = {
     kind: 'halftone',
+    shape: 'dot',
     cellSize: 0.015,
     angle: 45,
     dotColor: '#000000',
@@ -120,6 +145,17 @@ export class HalftoneEffect implements EffectDefinition<HalftoneParams> {
   };
 
   readonly paramSchema: readonly ParamSchemaItem[] = [
+    {
+      type: 'select',
+      key: 'shape',
+      label: 'Screen Pattern',
+      options: [
+        { value: 'dot', label: 'Classic Dot' },
+        { value: 'line', label: 'Engraving Line' },
+        { value: 'cross', label: 'Cross Hatch' },
+      ],
+      default: 'dot',
+    },
     {
       type: 'slider',
       key: 'cellSize',
@@ -175,6 +211,7 @@ export class HalftoneEffect implements EffectDefinition<HalftoneParams> {
   private uGridSizeLoc: WebGLUniformLocation | null = null;
   private uCellSizeLoc: WebGLUniformLocation | null = null;
   private uAngleLoc: WebGLUniformLocation | null = null;
+  private uShapeLoc: WebGLUniformLocation | null = null;
   private uPreserveColorsLoc: WebGLUniformLocation | null = null;
   private uCmykModeLoc: WebGLUniformLocation | null = null;
   private uDotColorLoc: WebGLUniformLocation | null = null;
@@ -192,6 +229,7 @@ export class HalftoneEffect implements EffectDefinition<HalftoneParams> {
     this.uGridSizeLoc = gl.getUniformLocation(this.program, 'u_gridSize');
     this.uCellSizeLoc = gl.getUniformLocation(this.program, 'u_cellSize');
     this.uAngleLoc = gl.getUniformLocation(this.program, 'u_angle');
+    this.uShapeLoc = gl.getUniformLocation(this.program, 'u_shape');
     this.uPreserveColorsLoc = gl.getUniformLocation(this.program, 'u_preserveColors');
     this.uCmykModeLoc = gl.getUniformLocation(this.program, 'u_cmykMode');
     this.uDotColorLoc = gl.getUniformLocation(this.program, 'u_dotColor');
@@ -228,6 +266,10 @@ export class HalftoneEffect implements EffectDefinition<HalftoneParams> {
     gl.uniform2f(this.uGridSizeLoc, gridX, gridY);
     gl.uniform1f(this.uCellSizeLoc, cellPixels);
     gl.uniform1f(this.uAngleLoc, params.angle ?? 45);
+
+    const shapeInt = params.shape === 'line' ? 1 : params.shape === 'cross' ? 2 : 0;
+    gl.uniform1i(this.uShapeLoc, shapeInt);
+
     gl.uniform1i(this.uPreserveColorsLoc, params.preserveColors ? 1 : 0);
     gl.uniform1i(this.uCmykModeLoc, params.cmykMode ? 1 : 0);
 
