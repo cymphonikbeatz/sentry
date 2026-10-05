@@ -89,7 +89,7 @@ describe('New Project Confirmation Modal (Item D)', () => {
     expect(document.activeElement).toBe(cancelBtn);
 
     // 2. Pressing Enter when Cancel is focused cancels (does NOT discard)
-    fireEvent.click(cancelBtn);
+    fireEvent.keyDown(cancelBtn, { key: 'Enter', code: 'Enter' });
     expect(queryByTestId('confirm-new-project-modal')).toBeNull();
     expect(layerStore.getState().layers.length).toBe(2);
     expect(layerStore.hasUnsavedChanges).toBe(true);
@@ -104,7 +104,7 @@ describe('New Project Confirmation Modal (Item D)', () => {
     expect(layerStore.getState().layers.length).toBe(2);
     expect(layerStore.hasUnsavedChanges).toBe(true);
 
-    // 4. When Discard is clicked, it discards
+    // 4. Re-open modal and test Enter key when Discard is focused discards
     fireEvent.click(getByTestId('menu-file-trigger'));
     fireEvent.click(getByTestId('menu-action-new-project'));
     expect(getByTestId('confirm-new-project-modal')).not.toBeNull();
@@ -112,7 +112,7 @@ describe('New Project Confirmation Modal (Item D)', () => {
     const newDiscardBtn = getByTestId('confirm-new-project-discard');
     newDiscardBtn.focus();
     expect(document.activeElement).toBe(newDiscardBtn);
-    fireEvent.click(newDiscardBtn);
+    fireEvent.keyDown(newDiscardBtn, { key: 'Enter', code: 'Enter' });
 
     expect(queryByTestId('confirm-new-project-modal')).toBeNull();
     expect(layerStore.getState().layers.length).toBe(1);

@@ -17,6 +17,7 @@ import {
   clampPanelWidth,
   DEFAULT_LAYOUT,
   isEscapeKey,
+  isEnterKey,
 } from './ui';
 import { AlertTriangle } from 'lucide-react';
 import { layerStore } from './layers/store';
@@ -421,6 +422,12 @@ export function App() {
                 type="button"
                 className="btn-secondary"
                 onClick={handleCancelConfirmModal}
+                onKeyDown={(e) => {
+                  if (isEnterKey(e)) {
+                    e.preventDefault();
+                    handleCancelConfirmModal();
+                  }
+                }}
                 data-testid="confirm-new-project-cancel"
                 autoFocus
               >
@@ -430,6 +437,12 @@ export function App() {
                 type="button"
                 className="btn-danger"
                 onClick={handleConfirmDiscard}
+                onKeyDown={(e) => {
+                  if (isEnterKey(e)) {
+                    e.preventDefault();
+                    handleConfirmDiscard();
+                  }
+                }}
                 data-testid="confirm-new-project-discard"
                 style={{
                   background: '#ef4444',
