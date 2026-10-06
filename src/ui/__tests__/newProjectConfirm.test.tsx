@@ -151,4 +151,30 @@ describe('New Project Confirmation Modal (Item D)', () => {
     expect(layerStore.getState().layers.length).toBe(1);
     expect(layerStore.hasUnsavedChanges).toBe(false);
   });
+
+  it('triggers new project and open image guards via Cmd+N and Cmd+O shortcuts', () => {
+    const { getByTestId, queryByTestId } = render(<App />);
+
+    act(() => {
+      layerStore.addEffectLayer('exposure');
+    });
+    expect(layerStore.hasUnsavedChanges).toBe(true);
+
+    // Press Cmd+N
+    fireEvent.keyDown(window, { key: 'n', code: 'KeyN', metaKey: true });
+    expect(getByTestId('confirm-new-project-modal')).not.toBeNull();
+
+    // Cancel modal
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    expect(queryByTestId('confirm-new-project-modal')).toBeNull();
+
+    // Press Cmd+O
+    fireEvent.keyDown(window, { key: 'o', code: 'KeyO', metaKey: true });
+    expect(getByTestId('confirm-new-project-modal')).not.toBeNull();
+
+    // Cancel modal
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    expect(queryByTestId('confirm-new-project-modal')).toBeNull();
+  });
 });
+

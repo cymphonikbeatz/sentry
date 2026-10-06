@@ -131,17 +131,6 @@ export function App() {
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [confirmModalAction]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (shortcutManager.matches(e, 'shortcuts_manager')) {
-        e.preventDefault();
-        setIsShortcutsOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
   const handleOpenImage = useCallback(() => {
     if (layerStore.hasUnsavedChanges) {
       setConfirmModalAction('open_image');
@@ -162,6 +151,33 @@ export function App() {
       setImageDimensions(undefined);
     }
   }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // If modal is active, do not execute global application shortcuts
+      if (confirmModalAction) return;
+
+      if (shortcutManager.matches(e, 'shortcuts_manager')) {
+        e.preventDefault();
+        setIsShortcutsOpen(true);
+        return;
+      }
+
+      if (shortcutManager.matches(e, 'open_image')) {
+        e.preventDefault();
+        handleOpenImage();
+        return;
+      }
+
+      if (shortcutManager.matches(e, 'new_project')) {
+        e.preventDefault();
+        handleNewProject();
+        return;
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [confirmModalAction, handleOpenImage, handleNewProject]);
 
   const handleConfirmDiscard = useCallback(() => {
     const action = confirmModalAction;
