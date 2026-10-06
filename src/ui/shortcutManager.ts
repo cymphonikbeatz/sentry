@@ -289,10 +289,6 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
     category: 'Edit',
     defaultBinding: { key: ',', metaOrCtrl: true, shift: false, alt: false },
     binding: { key: ',', metaOrCtrl: true, shift: false, alt: false },
-    alternateBindings: [
-      { key: '?', metaOrCtrl: false, shift: true, alt: false },
-      { key: '/', metaOrCtrl: false, shift: true, alt: false },
-    ],
   },
 ];
 
