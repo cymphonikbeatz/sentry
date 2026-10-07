@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, act, cleanup } from '@testing-library/react';
 import { App } from '../../App';
 import { layerStore } from '../../layers/store';
@@ -176,5 +176,22 @@ describe('New Project Confirmation Modal (Item D)', () => {
     fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
     expect(queryByTestId('confirm-new-project-modal')).toBeNull();
   });
+
+  it('triggers exactly one call per keypress without duplicate events', () => {
+    render(<App />);
+
+    const newProjectSpy = vi.spyOn(layerStore, 'newProject');
+    act(() => {
+      layerStore.newProject();
+    });
+    newProjectSpy.mockClear();
+
+    // Exactly one keydown event fires handler exactly once
+    fireEvent.keyDown(window, { key: 'n', code: 'KeyN', metaKey: true });
+    expect(newProjectSpy).toHaveBeenCalledTimes(1);
+
+    newProjectSpy.mockRestore();
+  });
 });
+
 

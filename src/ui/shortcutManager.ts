@@ -605,8 +605,8 @@ class ShortcutManager {
       if (boundKey === 'arrowup' && (pressedKey === 'arrowup' || pressedCode === 'ArrowUp')) return true;
       if (boundKey === 'arrowdown' && (pressedKey === 'arrowdown' || pressedCode === 'ArrowDown')) return true;
 
-      // Digits (Digit0-Digit9 / Numpad0-Numpad9)
-      if (/^[0-9]$/.test(boundKey) && (pressedKey === boundKey || pressedCode === `Digit${boundKey}` || pressedCode === `Numpad${boundKey}`)) return true;
+      // Digits (Digit0-Digit9)
+      if (/^[0-9]$/.test(boundKey) && (pressedKey === boundKey || pressedCode === `Digit${boundKey}`)) return true;
 
       return pressedKey === boundKey;
     };

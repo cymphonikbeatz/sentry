@@ -155,6 +155,7 @@ async function main() {
   const isLinux = os.platform() === 'linux';
   const browserArgs = [
     '--headless=new',
+    '--window-size=1280,800',
     `--remote-debugging-port=${DEBUG_PORT}`,
     '--enable-webgl',
     '--no-first-run',
@@ -179,6 +180,12 @@ async function main() {
     // Enable Page, Runtime, Log
     await client.send('Page.enable');
     await client.send('Runtime.enable');
+    await client.send('Emulation.setDeviceMetricsOverride', {
+      width: 1280,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    }).catch(() => {});
     await client.send('Log.enable').catch(() => {});
     await client.send('Network.enable').catch(() => {});
 
@@ -251,53 +258,101 @@ async function main() {
         const attrs = gl.getContextAttributes();
         const hasPreserveDrawingBuffer = Boolean(attrs && attrs.preserveDrawingBuffer === true);
 
-        // Load image without pressing Test Loss
+        // Wait for canvas element to establish layout dimensions in DOM
+        for (let i = 0; i < 40; i++) {
+          if (canvas.clientWidth > 0 && canvas.clientHeight > 0) break;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+
+        // Load image through the app's real first-load path
         await dev.loadSample();
 
-        // Wait for image decode, texture upload, and render to complete
+        // Wait for image decode, texture upload, and real canvas size resize
+        for (let i = 0; i < 40; i++) {
+          if (canvas.width > 300 && canvas.height > 150) break;
+          await new Promise((r) => setTimeout(r, 50));
+        }
         await new Promise((r) => setTimeout(r, 600));
 
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        const w = 64;
-        const h = 64;
-        let readFormat = gl.RGBA;
-        let readType = gl.UNSIGNED_BYTE;
-        let bytesPerPixel = 4;
 
-        try {
-          const impFormat = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT);
-          const impType = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE);
-          if (impFormat && impType) {
-            readFormat = impFormat;
-            readType = impType;
-            bytesPerPixel = (readFormat === gl.RGB) ? 3 : 4;
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const isRealCanvasSize = canvasWidth > 300 && canvasHeight > 150;
+
+        // 1. Read center pixel
+        const centerX = Math.floor(canvasWidth / 2);
+        const centerY = Math.floor(canvasHeight / 2);
+        const centerPixel = new Uint8Array(4);
+        gl.readPixels(centerX, centerY, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, centerPixel);
+        const [cr, cg, cb, ca] = [centerPixel[0], centerPixel[1], centerPixel[2], centerPixel[3]];
+
+        // 2. Read 64x64 grid around center to compute mean luminance
+        const gridW = Math.min(64, canvasWidth);
+        const gridH = Math.min(64, canvasHeight);
+        const startX = Math.max(0, centerX - Math.floor(gridW / 2));
+        const startY = Math.max(0, centerY - Math.floor(gridH / 2));
+        const gridPixels = new Uint8Array(gridW * gridH * 4);
+        gl.readPixels(startX, startY, gridW, gridH, gl.RGBA, gl.UNSIGNED_BYTE, gridPixels);
+
+        let totalLum = 0;
+        let nonZeroCount = 0;
+        let isOpaqueBlack = true;
+        for (let i = 0; i < gridPixels.length; i += 4) {
+          const r = gridPixels[i];
+          const g = gridPixels[i + 1];
+          const b = gridPixels[i + 2];
+          if (r > 0 || g > 0 || b > 0) {
+            isOpaqueBlack = false;
           }
-        } catch (e) {
-          // fallback to RGBA
+          if (gridPixels[i] > 0 || gridPixels[i + 1] > 0 || gridPixels[i + 2] > 0 || gridPixels[i + 3] > 0) {
+            nonZeroCount++;
+          }
+          const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          totalLum += lum;
+        }
+        const pixelCount = gridW * gridH;
+        const meanLuminance = parseFloat((totalLum / pixelCount).toFixed(2));
+
+        // Targets from reference test run: center RGBA [153, 116, 94, 255], mean luminance 113.88
+        const targetCenter = [153, 116, 94, 255];
+        const targetMeanLum = 113.88;
+        const centerMatch = (
+          Math.abs(cr - targetCenter[0]) <= 60 &&
+          Math.abs(cg - targetCenter[1]) <= 60 &&
+          Math.abs(cb - targetCenter[2]) <= 60 &&
+          ca === 255
+        );
+        const lumMatch = Math.abs(meanLuminance - targetMeanLum) <= 25;
+
+        let error = null;
+        if (!hasPreserveDrawingBuffer) {
+          error = 'preserveDrawingBuffer is false (buffer cleared on swap)';
+        } else if (!isRealCanvasSize) {
+          error = 'Canvas buffer was not resized to real layout dimensions (remained default 300x150)';
+        } else if (isOpaqueBlack) {
+          error = 'Buffer is opaque black (R=0, G=0, B=0)';
+        } else if (!centerMatch) {
+          error = 'Center pixel [' + cr + ',' + cg + ',' + cb + ',' + ca + '] deviates from expected [' + targetCenter.join(',') + ']';
+        } else if (!lumMatch) {
+          error = 'Mean luminance ' + meanLuminance + ' deviates from expected ' + targetMeanLum;
         }
 
-        const pixels = new Uint8Array(w * h * bytesPerPixel);
-        try {
-          gl.readPixels(0, 0, w, h, readFormat, readType, pixels);
-        } catch (err) {
-          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-        }
+        const passed = hasPreserveDrawingBuffer && isRealCanvasSize && !isOpaqueBlack && centerMatch && lumMatch;
 
-        let nonZero = 0;
-        for (let i = 0; i < pixels.length; i++) {
-          if (pixels[i] > 0) nonZero++;
-        }
-
-        const passed = hasPreserveDrawingBuffer && nonZero > 0;
         return {
           passed,
           hasPreserveDrawingBuffer,
-          canvasWidth: canvas.width,
-          canvasHeight: canvas.height,
-          readPixelsCount: pixels.length,
-          nonZeroCount: nonZero,
-          format: readFormat,
-          type: readType,
+          isRealCanvasSize,
+          canvasWidth,
+          canvasHeight,
+          centerPixel: [cr, cg, cb, ca],
+          targetCenter,
+          meanLuminance,
+          targetMeanLum,
+          isOpaqueBlack,
+          nonZeroCount,
+          error,
         };
       })()
     `);
