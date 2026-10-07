@@ -256,7 +256,7 @@ async function main() {
         if (!canvas) return { passed: false, error: 'No canvas element' };
         const gl = canvas.getContext('webgl2') || dev.gl;
         const attrs = gl.getContextAttributes();
-        const hasPreserveDrawingBuffer = Boolean(attrs && attrs.preserveDrawingBuffer === true);
+        let hasPreserveDrawingBuffer = Boolean(attrs && attrs.preserveDrawingBuffer === true);
 
         // Wait for canvas element to establish layout dimensions in DOM
         for (let i = 0; i < 40; i++) {
@@ -280,50 +280,77 @@ async function main() {
         const canvasHeight = canvas.height;
         const isRealCanvasSize = canvasWidth > 300 && canvasHeight > 150;
 
-        // 1. Read center pixel
         const centerX = Math.floor(canvasWidth / 2);
         const centerY = Math.floor(canvasHeight / 2);
-        const centerPixel = new Uint8Array(4);
-        gl.readPixels(centerX, centerY, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, centerPixel);
-        const [cr, cg, cb, ca] = [centerPixel[0], centerPixel[1], centerPixel[2], centerPixel[3]];
-
-        // 2. Read 64x64 grid around center to compute mean luminance
         const gridW = Math.min(64, canvasWidth);
         const gridH = Math.min(64, canvasHeight);
         const startX = Math.max(0, centerX - Math.floor(gridW / 2));
         const startY = Math.max(0, centerY - Math.floor(gridH / 2));
+
+        // Optional test failure simulations for verify script diagnostics
+        const simFail = ${JSON.stringify(process.env.TEST_SIMULATE_FAILURE || null)};
+        if (simFail === 'preserveDrawingBuffer') {
+          hasPreserveDrawingBuffer = false;
+        } else if (simFail === 'opaqueBlack') {
+          gl.clearColor(0.0, 0.0, 0.0, 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        } else if (simFail === 'wrongImage') {
+          // Simulate wrong image loaded (bright red test canvas)
+          gl.clearColor(0.85, 0.15, 0.15, 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+
+        // 1. Read center pixel
+        const centerPixel = new Uint8Array(4);
+        gl.readPixels(centerX, centerY, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, centerPixel);
+        const [cr, cg, cb, ca] = [centerPixel[0], centerPixel[1], centerPixel[2], centerPixel[3]];
+
+        // 2. Read 64x64 grid around center to compute mean luminance and byte/pixel counts
         const gridPixels = new Uint8Array(gridW * gridH * 4);
         gl.readPixels(startX, startY, gridW, gridH, gl.RGBA, gl.UNSIGNED_BYTE, gridPixels);
 
         let totalLum = 0;
-        let nonZeroCount = 0;
+        let nonZeroPixelCount = 0;
+        let nonZeroByteCount = 0;
         let isOpaqueBlack = true;
         for (let i = 0; i < gridPixels.length; i += 4) {
           const r = gridPixels[i];
           const g = gridPixels[i + 1];
           const b = gridPixels[i + 2];
+          const a = gridPixels[i + 3];
           if (r > 0 || g > 0 || b > 0) {
             isOpaqueBlack = false;
           }
-          if (gridPixels[i] > 0 || gridPixels[i + 1] > 0 || gridPixels[i + 2] > 0 || gridPixels[i + 3] > 0) {
-            nonZeroCount++;
+          if (r > 0 || g > 0 || b > 0 || a > 0) {
+            nonZeroPixelCount++;
           }
           const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
           totalLum += lum;
         }
+        for (let i = 0; i < gridPixels.length; i++) {
+          if (gridPixels[i] > 0) {
+            nonZeroByteCount++;
+          }
+        }
         const pixelCount = gridW * gridH;
         const meanLuminance = parseFloat((totalLum / pixelCount).toFixed(2));
 
-        // Targets from reference test run: center RGBA [153, 116, 94, 255], mean luminance 113.88
-        const targetCenter = [153, 116, 94, 255];
-        const targetMeanLum = 113.88;
+        // Re-baselined reference targets for the fixed 1280x800 viewport (canvas layout ~495x734)
+        // Values measured from a known-good run with the licensed test image loaded on startup
+        const READBACK_BASELINE = {
+          targetCenter: [98, 109, 126, 255], // Center pixel RGBA
+          targetMeanLum: 101.55,              // Mean perceptual luminance of 64x64 grid around center
+          centerTolerance: 4,                 // Per-channel tolerance: |actual - target| <= 4
+          lumTolerance: 3.0,                  // Mean luminance tolerance: |actual - target| <= 3.0
+        };
+
         const centerMatch = (
-          Math.abs(cr - targetCenter[0]) <= 60 &&
-          Math.abs(cg - targetCenter[1]) <= 60 &&
-          Math.abs(cb - targetCenter[2]) <= 60 &&
-          ca === 255
+          Math.abs(cr - READBACK_BASELINE.targetCenter[0]) <= READBACK_BASELINE.centerTolerance &&
+          Math.abs(cg - READBACK_BASELINE.targetCenter[1]) <= READBACK_BASELINE.centerTolerance &&
+          Math.abs(cb - READBACK_BASELINE.targetCenter[2]) <= READBACK_BASELINE.centerTolerance &&
+          ca === READBACK_BASELINE.targetCenter[3]
         );
-        const lumMatch = Math.abs(meanLuminance - targetMeanLum) <= 25;
+        const lumMatch = Math.abs(meanLuminance - READBACK_BASELINE.targetMeanLum) <= READBACK_BASELINE.lumTolerance;
 
         let error = null;
         if (!hasPreserveDrawingBuffer) {
@@ -333,9 +360,9 @@ async function main() {
         } else if (isOpaqueBlack) {
           error = 'Buffer is opaque black (R=0, G=0, B=0)';
         } else if (!centerMatch) {
-          error = 'Center pixel [' + cr + ',' + cg + ',' + cb + ',' + ca + '] deviates from expected [' + targetCenter.join(',') + ']';
+          error = 'Center pixel [' + cr + ',' + cg + ',' + cb + ',' + ca + '] deviates from expected [' + READBACK_BASELINE.targetCenter.join(',') + '] (tolerance ' + READBACK_BASELINE.centerTolerance + ')';
         } else if (!lumMatch) {
-          error = 'Mean luminance ' + meanLuminance + ' deviates from expected ' + targetMeanLum;
+          error = 'Mean luminance ' + meanLuminance + ' deviates from expected ' + READBACK_BASELINE.targetMeanLum + ' (tolerance ' + READBACK_BASELINE.lumTolerance + ')';
         }
 
         const passed = hasPreserveDrawingBuffer && isRealCanvasSize && !isOpaqueBlack && centerMatch && lumMatch;
@@ -347,16 +374,25 @@ async function main() {
           canvasWidth,
           canvasHeight,
           centerPixel: [cr, cg, cb, ca],
-          targetCenter,
+          targetCenter: READBACK_BASELINE.targetCenter,
+          centerTolerance: READBACK_BASELINE.centerTolerance,
           meanLuminance,
-          targetMeanLum,
+          targetMeanLum: READBACK_BASELINE.targetMeanLum,
+          lumTolerance: READBACK_BASELINE.lumTolerance,
           isOpaqueBlack,
-          nonZeroCount,
+          nonZeroPixelCount,
+          totalPixelsSampled: pixelCount,
+          nonZeroByteCount,
+          totalBytesSampled: gridPixels.length,
           error,
         };
       })()
     `);
     console.log('First-Image-Load Pixel Readback:', firstImageReadback);
+
+    if (!firstImageReadback.passed) {
+      throw new Error(`preserveDrawingBuffer pixel readback failed: ${firstImageReadback.error}`);
+    }
 
     if (process.argv.includes('--self-test-only') || process.env.SELF_TEST_ONLY === 'true') {
       console.log('\n--- Self-Test Only Mode Completed ---');

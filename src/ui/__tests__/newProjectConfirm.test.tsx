@@ -177,7 +177,7 @@ describe('New Project Confirmation Modal (Item D)', () => {
     expect(queryByTestId('confirm-new-project-modal')).toBeNull();
   });
 
-  it('triggers exactly one call per keypress without duplicate events', () => {
+  it('triggers exactly one call per keypress without duplicate events (new_project)', () => {
     render(<App />);
 
     const newProjectSpy = vi.spyOn(layerStore, 'newProject');
@@ -191,6 +191,20 @@ describe('New Project Confirmation Modal (Item D)', () => {
     expect(newProjectSpy).toHaveBeenCalledTimes(1);
 
     newProjectSpy.mockRestore();
+  });
+
+  it('triggers exactly one open_image call and file dialog per keypress without duplicate events', () => {
+    const { container } = render(<App />);
+
+    const fileInputs = container.querySelectorAll('input[type="file"]');
+    const bgFileInput = fileInputs[0] as HTMLInputElement;
+    const clickSpy = vi.spyOn(bgFileInput, 'click');
+
+    // Exactly one keydown event fires file dialog click exactly once
+    fireEvent.keyDown(window, { key: 'o', code: 'KeyO', metaKey: true });
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    clickSpy.mockRestore();
   });
 });
 
