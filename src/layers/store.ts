@@ -57,9 +57,35 @@ export class LayerStore {
   private listeners: Set<() => void> = new Set();
   private dirtyCallbacks: Set<() => void> = new Set();
   private priorVisibilityMap: Map<string, boolean> | null = null;
+  private _hasUnsavedChanges: boolean = false;
 
   constructor(initialState: LayerStackState = createInitialStack()) {
     this.history = new LayerHistoryManager(initialState);
+  }
+
+  /**
+   * Indicates whether destructive layer changes have been made since last Open/New/Save.
+   * Selection, layout, and view changes do NOT set this flag.
+   */
+  get hasUnsavedChanges(): boolean {
+    return this._hasUnsavedChanges;
+  }
+
+  setHasUnsavedChanges(val: boolean): void {
+    this._hasUnsavedChanges = val;
+  }
+
+  clearUnsavedChanges(): void {
+    this._hasUnsavedChanges = false;
+  }
+
+  /**
+   * Pushes a layer state change to undo history, sets hasUnsavedChanges flag, and notifies listeners.
+   */
+  private pushLayerChange(next: LayerStackState, scheduleRender = true): void {
+    this.history.push(next);
+    this._hasUnsavedChanges = true;
+    this.notify(scheduleRender);
   }
 
   /**
@@ -141,8 +167,7 @@ export class LayerStore {
     };
 
     const next = addLayer(this.history.current, newLayer);
-    this.history.push(next);
-    this.notify();
+    this.pushLayerChange(next);
     return newLayer;
   }
 
@@ -215,8 +240,7 @@ export class LayerStore {
     };
 
     const next = addLayer(this.history.current, newLayer);
-    this.history.push(next);
-    this.notify();
+    this.pushLayerChange(next);
     return newLayer;
   }
 
@@ -230,8 +254,7 @@ export class LayerStore {
     const nextLayers = this.history.current.layers.map((l) =>
       l.id === id ? { ...l, locked: !isLocked } : l
     );
-    this.history.push({ ...this.history.current, layers: nextLayers });
-    this.notify();
+    this.pushLayerChange({ ...this.history.current, layers: nextLayers });
   }
 
   /**
@@ -244,8 +267,7 @@ export class LayerStore {
     const nextLayers = this.history.current.layers.map((l, idx) =>
       idx === 0 ? { ...l, name: name.trim() } : l
     );
-    this.history.push({ ...this.history.current, layers: nextLayers });
-    this.notify();
+    this.pushLayerChange({ ...this.history.current, layers: nextLayers });
   }
 
   /**
@@ -262,8 +284,7 @@ export class LayerStore {
           }))
         : presetOrLayers;
     const next = replaceNonBackgroundLayers(this.history.current, rawLayers);
-    this.history.push(next);
-    this.notify();
+    this.pushLayerChange(next);
   }
 
   /**
@@ -285,71 +306,62 @@ export class LayerStore {
       updatedLayer,
       ...this.history.current.layers.slice(idx + 1),
     ];
-    this.history.push({ ...this.history.current, layers: nextLayers });
-    this.notify();
+    this.pushLayerChange({ ...this.history.current, layers: nextLayers });
   }
 
   removeLayer(id: string): void {
     const next = removeLayer(this.history.current, id);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
   duplicateLayer(id: string): void {
     const next = duplicateLayer(this.history.current, id);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
   moveLayer(id: string, targetIndex: number): void {
     const next = moveLayer(this.history.current, id, targetIndex);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
   moveLayers(ids: readonly string[], targetIndex: number): void {
     const next = moveLayers(this.history.current, ids, targetIndex);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
   setVisible(id: string, visible: boolean): void {
     const next = setVisible(this.history.current, id, visible);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
   setOpacity(id: string, opacity: number): void {
     const next = setOpacity(this.history.current, id, opacity);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
   setBlendMode(id: string, blendMode: BlendMode): void {
     const next = setBlendMode(this.history.current, id, blendMode);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
   updateParams<P extends LayerParams>(id: string, params: P): void {
     const next = updateParams(this.history.current, id, params);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
@@ -374,16 +386,14 @@ export class LayerStore {
   setBlendSpace(blendSpace: BlendSpace): void {
     const next = setBlendSpace(this.history.current, blendSpace);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify();
+      this.pushLayerChange(next);
     }
   }
 
   renameLayer(id: string, name: string): void {
     const next = renameLayer(this.history.current, id, name);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify(false); // Renaming layer is metadata; does not require GPU re-render
+      this.pushLayerChange(next, false); // Renaming layer is metadata; does not require GPU re-render
     }
   }
 
@@ -418,8 +428,7 @@ export class LayerStore {
   setLayerMask(id: string, mask: LayerMask): void {
     const next = setLayerMask(this.history.current, id, mask);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify(true);
+      this.pushLayerChange(next);
     }
   }
 
@@ -429,56 +438,49 @@ export class LayerStore {
       if (this.editingMaskLayerId === id) {
         this.editingMaskLayerId = null;
       }
-      this.history.push(next);
-      this.notify(true);
+      this.pushLayerChange(next);
     }
   }
 
   toggleLayerMaskEnabled(id: string): void {
     const next = toggleLayerMaskEnabled(this.history.current, id);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify(true);
+      this.pushLayerChange(next);
     }
   }
 
   toggleLayerMaskInverted(id: string): void {
     const next = toggleLayerMaskInverted(this.history.current, id);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify(true);
+      this.pushLayerChange(next);
     }
   }
 
   setLayerMaskDensity(id: string, density: number): void {
     const next = setLayerMaskDensity(this.history.current, id, density);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify(true);
+      this.pushLayerChange(next);
     }
   }
 
   setLayerMaskFeather(id: string, feather: number): void {
     const next = setLayerMaskFeather(this.history.current, id, feather);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify(true);
+      this.pushLayerChange(next);
     }
   }
 
   toggleLayerMaskIsolated(id: string): void {
     const next = toggleLayerMaskIsolated(this.history.current, id);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify(true);
+      this.pushLayerChange(next);
     }
   }
 
   toggleLayerMaskLinked(id: string): void {
     const next = toggleLayerMaskLinked(this.history.current, id);
     if (next !== this.history.current) {
-      this.history.push(next);
-      this.notify(false);
+      this.pushLayerChange(next, false);
     }
   }
 
@@ -488,8 +490,7 @@ export class LayerStore {
       if (this.editingMaskLayerId === id) {
         this.editingMaskLayerId = null;
       }
-      this.history.push(next);
-      this.notify(true);
+      this.pushLayerChange(next);
     }
   }
 
@@ -517,8 +518,7 @@ export class LayerStore {
       const nextLayers = currentLayers.map((l, idx) =>
         idx === 0 ? l : { ...l, visible: false }
       );
-      this.history.push({ ...this.history.current, layers: nextLayers });
-      this.notify(true);
+      this.pushLayerChange({ ...this.history.current, layers: nextLayers });
     } else {
       // Restore each layer's prior visibility state
       const savedMap = this.priorVisibilityMap;
@@ -529,8 +529,7 @@ export class LayerStore {
         const prior = savedMap.get(l.id);
         return prior !== undefined ? { ...l, visible: prior } : l;
       });
-      this.history.push({ ...this.history.current, layers: nextLayers });
-      this.notify(true);
+      this.pushLayerChange({ ...this.history.current, layers: nextLayers });
     }
   }
 
@@ -538,15 +537,16 @@ export class LayerStore {
    * Resets project to initial state with background layer only.
    */
   newProject(): void {
-    const bg = this.history.current.layers[0];
+    const bg = createInitialStack().layers[0];
     const initialStack: LayerStackState = {
-      layers: [bg || createInitialStack().layers[0]],
-      activeLayerId: bg?.id ?? 'layer-bg',
-      selectedLayerIds: [bg?.id ?? 'layer-bg'],
+      layers: [bg],
+      activeLayerId: bg.id,
+      selectedLayerIds: [bg.id],
       blendSpace: 'perceptual',
     };
-    this.history.push(initialStack);
+    this.history.reset(initialStack);
     this.priorVisibilityMap = null;
+    this._hasUnsavedChanges = false;
     this.notify(true);
   }
 
@@ -557,12 +557,14 @@ export class LayerStore {
 
   commit(): void {
     this.history.commit();
+    this._hasUnsavedChanges = true;
     this.notify(false);
   }
 
   undo(): void {
     const prev = this.history.undo();
     if (prev) {
+      this._hasUnsavedChanges = true;
       this.notify();
     }
   }
@@ -570,12 +572,14 @@ export class LayerStore {
   redo(): void {
     const next = this.history.redo();
     if (next) {
+      this._hasUnsavedChanges = true;
       this.notify();
     }
   }
 
   reset(initialState: LayerStackState = createInitialStack()): void {
     this.history.reset(initialState);
+    this._hasUnsavedChanges = false;
     this.notify();
   }
 }

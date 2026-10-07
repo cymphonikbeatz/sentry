@@ -12,8 +12,11 @@ import {
   Maximize2,
   Check,
   Keyboard,
+  Move,
+  Magnet,
 } from 'lucide-react';
 import { useLayerStore, layerStore } from '../layers/store';
+import { useShortcuts, formatBinding } from './shortcutManager';
 
 export interface MenuBarProps {
   onOpenImage: () => void;
@@ -21,12 +24,15 @@ export interface MenuBarProps {
   onNewProject: () => void;
   onOpenPresetManager: () => void;
   onOpenShortcuts?: () => void;
+  onToggleTransform?: () => void;
+  onToggleTransformSnap?: () => void;
   onToggleSidebar: () => void;
   onToggleLayers: () => void;
   onToggleSettings: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onZoomFit: () => void;
+  onResetLayout?: () => void;
   showSidebar: boolean;
   showLayers: boolean;
   showSettings: boolean;
@@ -38,21 +44,32 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   onNewProject,
   onOpenPresetManager,
   onOpenShortcuts,
+  onToggleTransform,
+  onToggleTransformSnap,
   onToggleSidebar,
   onToggleLayers,
   onToggleSettings,
   onZoomIn,
   onZoomOut,
   onZoomFit,
+  onResetLayout,
   showSidebar,
   showLayers,
   showSettings,
 }) => {
-  const [openMenu, setOpenMenu] = useState<'file' | 'edit' | 'settings' | 'view' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'file' | 'edit' | 'transform' | 'settings' | 'view' | null>(null);
   const menuBarRef = useRef<HTMLDivElement>(null);
 
   const canUndo = useLayerStore(() => layerStore.canUndo);
   const canRedo = useLayerStore(() => layerStore.canRedo);
+  const activeLayer = useLayerStore((s) => s.layers.find((l) => l.id === s.activeLayerId));
+  const isImageLayerActive = activeLayer?.type === 'image_layer';
+
+  const shortcuts = useShortcuts();
+  const getShortcutDisplay = (id: string): string => {
+    const item = shortcuts.find((s) => s.id === id);
+    return item ? formatBinding(item.binding) : '';
+  };
 
   // Close menus when clicking outside
   useEffect(() => {
@@ -66,11 +83,12 @@ export const MenuBar: React.FC<MenuBarProps> = ({
     return () => window.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleMenuClick = (menu: 'file' | 'edit' | 'settings' | 'view') => {
+  const handleMenuClick = (menu: 'file' | 'edit' | 'transform' | 'settings' | 'view') => {
     setOpenMenu((current) => (current === menu ? null : menu));
   };
 
-  const handleItemClick = (action: () => void) => {
+  const handleItemClick = (action?: () => void) => {
+    if (!action) return;
     action();
     setOpenMenu(null);
   };
@@ -82,36 +100,55 @@ export const MenuBar: React.FC<MenuBarProps> = ({
         <button
           className={`menubar-trigger ${openMenu === 'file' ? 'active' : ''}`}
           onClick={() => handleMenuClick('file')}
+          data-testid="menu-file-trigger"
         >
           File
         </button>
 
         {openMenu === 'file' && (
           <div className="menubar-dropdown">
-            <button className="menu-action" onClick={() => handleItemClick(onOpenImage)}>
+            <button
+              className="menu-action"
+              onClick={() => handleItemClick(onOpenImage)}
+              data-testid="menu-action-open-image"
+            >
               <div className="menu-action-left">
                 <FolderOpen size={13} />
                 <span>Open Image...</span>
               </div>
-              <span className="menu-shortcut">Cmd+O</span>
+              {getShortcutDisplay('open_image') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('open_image')}</span>
+              ) : null}
             </button>
 
             {onAddImageLayer && (
-              <button className="menu-action" onClick={() => handleItemClick(onAddImageLayer)}>
+              <button
+                className="menu-action"
+                onClick={() => handleItemClick(onAddImageLayer)}
+                data-testid="menu-action-import-layer"
+              >
                 <div className="menu-action-left">
                   <FolderOpen size={13} style={{ color: 'var(--accent)' }} />
                   <span>Import Image Layer...</span>
                 </div>
-                <span className="menu-shortcut">Cmd+Shift+O</span>
+                {getShortcutDisplay('import_image_layer') ? (
+                  <span className="menu-shortcut">{getShortcutDisplay('import_image_layer')}</span>
+                ) : null}
               </button>
             )}
 
-            <button className="menu-action" onClick={() => handleItemClick(onNewProject)}>
+            <button
+              className="menu-action"
+              onClick={() => handleItemClick(onNewProject)}
+              data-testid="menu-action-new-project"
+            >
               <div className="menu-action-left">
                 <FilePlus size={13} />
                 <span>New Project</span>
               </div>
-              <span className="menu-shortcut">Cmd+N</span>
+              {getShortcutDisplay('new_project') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('new_project')}</span>
+              ) : null}
             </button>
 
             <button
@@ -146,6 +183,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
         <button
           className={`menubar-trigger ${openMenu === 'edit' ? 'active' : ''}`}
           onClick={() => handleMenuClick('edit')}
+          data-testid="menu-edit-trigger"
         >
           Edit
         </button>
@@ -156,36 +194,75 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               className={`menu-action ${!canUndo ? 'disabled' : ''}`}
               disabled={!canUndo}
               onClick={() => handleItemClick(() => layerStore.undo())}
+              data-testid="menu-action-undo"
             >
               <div className="menu-action-left">
                 <Undo2 size={13} />
                 <span>Undo</span>
               </div>
-              <span className="menu-shortcut">Cmd+Z</span>
+              {getShortcutDisplay('undo') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('undo')}</span>
+              ) : null}
             </button>
 
             <button
               className={`menu-action ${!canRedo ? 'disabled' : ''}`}
               disabled={!canRedo}
               onClick={() => handleItemClick(() => layerStore.redo())}
+              data-testid="menu-action-redo"
             >
               <div className="menu-action-left">
                 <Redo2 size={13} />
                 <span>Redo</span>
               </div>
-              <span className="menu-shortcut">Shift+Cmd+Z</span>
+              {getShortcutDisplay('redo') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('redo')}</span>
+              ) : null}
             </button>
+          </div>
+        )}
+      </div>
 
-            <div className="menu-divider" />
+      {/* Transform Menu */}
+      <div className="menubar-item-wrap">
+        <button
+          className={`menubar-trigger ${openMenu === 'transform' ? 'active' : ''}`}
+          onClick={() => handleMenuClick('transform')}
+          data-testid="menu-transform-trigger"
+        >
+          Transform
+        </button>
 
+        {openMenu === 'transform' && (
+          <div className="menubar-dropdown">
             <button
-              className="menu-action"
-              onClick={() => handleItemClick(onOpenPresetManager)}
+              className={`menu-action ${!isImageLayerActive ? 'disabled' : ''}`}
+              disabled={!isImageLayerActive}
+              onClick={() => onToggleTransform && handleItemClick(onToggleTransform)}
+              data-testid="menu-action-transform-layer"
             >
               <div className="menu-action-left">
-                <Bookmark size={13} style={{ color: 'var(--accent)' }} />
-                <span>Manage Presets...</span>
+                <Move size={13} />
+                <span>Free Transform Layer</span>
               </div>
+              {getShortcutDisplay('transform_layer') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('transform_layer')}</span>
+              ) : null}
+            </button>
+
+            <button
+              className={`menu-action ${!isImageLayerActive ? 'disabled' : ''}`}
+              disabled={!isImageLayerActive}
+              onClick={() => onToggleTransformSnap && handleItemClick(onToggleTransformSnap)}
+              data-testid="menu-action-toggle-snap"
+            >
+              <div className="menu-action-left">
+                <Magnet size={13} />
+                <span>Toggle Transform Snap</span>
+              </div>
+              {getShortcutDisplay('toggle_transform_snap') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('toggle_transform_snap')}</span>
+              ) : null}
             </button>
           </div>
         )}
@@ -213,17 +290,20 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                   <Keyboard size={13} style={{ color: 'var(--accent)' }} />
                   <span>Keyboard Shortcuts...</span>
                 </div>
-                <span className="menu-shortcut">Cmd+,</span>
+                {getShortcutDisplay('shortcuts_manager') ? (
+                  <span className="menu-shortcut">{getShortcutDisplay('shortcuts_manager')}</span>
+                ) : null}
               </button>
             )}
 
             <button
               className="menu-action"
               onClick={() => handleItemClick(onOpenPresetManager)}
+              data-testid="menu-action-presets"
             >
               <div className="menu-action-left">
                 <Bookmark size={13} style={{ color: 'var(--accent)' }} />
-                <span>Preset Manager...</span>
+                <span>Manage Presets...</span>
               </div>
             </button>
           </div>
@@ -235,6 +315,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
         <button
           className={`menubar-trigger ${openMenu === 'view' ? 'active' : ''}`}
           onClick={() => handleMenuClick('view')}
+          data-testid="menu-view-trigger"
         >
           View
         </button>
@@ -269,7 +350,9 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                 <ZoomIn size={13} />
                 <span>Zoom In</span>
               </div>
-              <span className="menu-shortcut">Cmd++</span>
+              {getShortcutDisplay('zoom_in') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('zoom_in')}</span>
+              ) : null}
             </button>
 
             <button className="menu-action" onClick={() => handleItemClick(onZoomOut)}>
@@ -277,7 +360,9 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                 <ZoomOut size={13} />
                 <span>Zoom Out</span>
               </div>
-              <span className="menu-shortcut">Cmd+-</span>
+              {getShortcutDisplay('zoom_out') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('zoom_out')}</span>
+              ) : null}
             </button>
 
             <button className="menu-action" onClick={() => handleItemClick(onZoomFit)}>
@@ -285,8 +370,25 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                 <Maximize2 size={13} />
                 <span>Fit to Window (Reset Zoom)</span>
               </div>
-              <span className="menu-shortcut">Cmd+0</span>
+              {getShortcutDisplay('zoom_fit') ? (
+                <span className="menu-shortcut">{getShortcutDisplay('zoom_fit')}</span>
+              ) : null}
             </button>
+
+            {onResetLayout && (
+              <>
+                <div className="menu-divider" />
+                <button
+                  className="menu-action"
+                  onClick={() => handleItemClick(onResetLayout)}
+                  data-testid="menu-action-reset-layout"
+                >
+                  <div className="menu-action-left">
+                    <span>Reset Layout</span>
+                  </div>
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>

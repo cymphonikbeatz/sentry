@@ -280,4 +280,22 @@ describe('TransformOverlay Discrete Snapping Integration Tests', () => {
     expect(revertedParams.offsetX).toBe(0.0);
     expect(revertedParams.offsetY).toBe(0.0);
   });
+
+  it('displays X and Y coordinates in px along with W, H, and S in the transform HUD during move', () => {
+    const { container } = setupOverlay();
+    const bbox = container.querySelector('[data-testid="transform-bounding-box"]')!;
+    fireEvent.pointerDown(bbox, { clientX: 400, clientY: 300, pointerId: 1 });
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 414, clientY: 300, pointerId: 1 }));
+
+    const hud = container.querySelector('[data-testid="transform-hud"]');
+    expect(hud).not.toBeNull();
+    expect(hud?.textContent).toContain('X:');
+    expect(hud?.textContent).toContain('Y:');
+    expect(hud?.textContent).toContain('W:');
+    expect(hud?.textContent).toContain('H:');
+    expect(hud?.textContent).toContain('px');
+    expect(hud?.textContent).toContain('%');
+
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+  });
 });

@@ -1,27 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import {
-  FolderOpen,
-  Undo2,
-  Redo2,
-  Download,
-  Image as ImageIcon,
-  FlaskConical,
-  Flame,
   CheckCircle2,
+  Download,
+  Flame,
+  FlaskConical,
+  FolderOpen,
+  Image as ImageIcon,
+  Layers as LayersIcon,
+  Maximize2,
+  PanelLeft,
+  Redo2,
+  Sliders,
+  Undo2,
   XCircle,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { useLayerStore, layerStore } from '../layers/store';
 import { runGpuSelfTest, GpuSelfTestReport } from '../gl/selfTest';
 import { shortcutManager } from './shortcutManager';
-
-import {
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  PanelLeft,
-  Layers as LayersIcon,
-  Sliders,
-} from 'lucide-react';
 
 interface TopBarProps {
   onOpenImage: () => void;

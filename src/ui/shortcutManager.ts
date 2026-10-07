@@ -642,7 +642,10 @@ export function isMacPlatform(customPlatform?: string): boolean {
   return false;
 }
 
-export function formatBinding(binding: ShortcutBinding, customPlatform?: string): string {
+export function formatBinding(binding?: ShortcutBinding | null, customPlatform?: string): string {
+  if (!binding || !binding.key) {
+    return '';
+  }
   const isMac = isMacPlatform(customPlatform);
   const parts: string[] = [];
 
@@ -683,4 +686,12 @@ export function useShortcuts(): ShortcutItem[] {
   }, []);
 
   return shortcuts;
+}
+
+export function isEscapeKey(e: KeyboardEvent | React.KeyboardEvent): boolean {
+  return e.key === 'Escape';
+}
+
+export function isEnterKey(e: KeyboardEvent | React.KeyboardEvent): boolean {
+  return e.key === 'Enter';
 }

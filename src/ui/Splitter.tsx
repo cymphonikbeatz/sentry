@@ -2,12 +2,14 @@ import React, { useRef } from 'react';
 
 interface SplitterProps {
   onResize: (deltaPx: number) => void;
+  onResizeEnd?: () => void;
   className?: string;
   ariaLabel?: string;
 }
 
 export const Splitter: React.FC<SplitterProps> = ({
   onResize,
+  onResizeEnd,
   className = '',
   ariaLabel = 'Resize panel',
 }) => {
@@ -31,7 +33,10 @@ export const Splitter: React.FC<SplitterProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    isDraggingRef.current = false;
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      onResizeEnd?.();
+    }
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
