@@ -1,0 +1,22 @@
+=== CHECK 4: RULE-SET CHECK & EQUAL SPECIFICITY CASCADE ANALYSIS ===
+
+Original baseline CSS: 348 rule selectors, 3 @-rules.
+New split CSS:        348 rule selectors, 3 @-rules.
+
+--- Multiset Comparison ---
+Rules in original missing from new: 0
+Extra rules in new not in original: 0
+At-rules (@keyframes, @media) identical: true
+
+--- Equal Specificity Pairs Setting Same Property on Same Elements ---
+Found 8 pairs of rules with equal specificity setting the same property on the same element.
+  [PRESERVED] ".opacity-slider" (idx 24) vs ".opacity-slider" (idx 180) on props: [height, min-width]
+  [PRESERVED] ".layer-rename-input" (idx 41) vs ".layer-rename-input" (idx 172) on props: [font-size, padding]
+  [PRESERVED] ".panel-splitter:hover .splitter-line" (idx 96) vs ".panel-splitter:active .splitter-line" (idx 97) on props: [background-color]
+  [PRESERVED] ".modal-header" (idx 263) vs ".modal-header" (idx 307) on props: [display, align-items, justify-content, padding, border-bottom]
+  [PRESERVED] ".modal-title-wrap" (idx 264) vs ".modal-title-wrap" (idx 308) on props: [display, align-items, gap]
+  [PRESERVED] ".modal-close-btn" (idx 265) vs ".modal-close-btn" (idx 310) on props: [width, height, display, align-items, justify-content, color, border-radius]
+  [PRESERVED] ".modal-close-btn:hover" (idx 266) vs ".modal-close-btn:hover" (idx 311) on props: [color]
+  [PRESERVED] ".modal-footer" (idx 296) vs ".modal-footer" (idx 312) on props: [display, padding, border-top]
+
+All relative cascade orders preserved: true

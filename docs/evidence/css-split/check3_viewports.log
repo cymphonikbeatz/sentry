@@ -1,0 +1,14 @@
+=== CHECK 3: OTHER VIEWPORTS PIXEL DIFF REPORT ===
+
+Run Timestamp: 2026-10-07T11:19:48.723Z
+Baseline Commit: 9864e36 (monolithic src/index.css)
+Head Branch: refactor-css-split (per-component CSS files)
+
+Viewport State [1024x700_image_layers]: PIXEL-IDENTICAL (100% BYTE MATCH)
+Viewport State [1024x700_props_panel]: PIXEL-IDENTICAL (100% BYTE MATCH)
+Viewport State [1024x700_shortcuts_modal]: PIXEL-IDENTICAL (100% BYTE MATCH)
+Viewport State [1600x900_image_layers]: PIXEL-IDENTICAL (100% BYTE MATCH)
+Viewport State [1600x900_props_panel]: PIXEL-IDENTICAL (100% BYTE MATCH)
+Viewport State [1600x900_shortcuts_modal]: PIXEL-IDENTICAL (100% BYTE MATCH)
+
+SUMMARY: All viewport captures pixel-identical: true
