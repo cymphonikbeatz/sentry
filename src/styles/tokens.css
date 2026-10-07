@@ -1,0 +1,75 @@
+/**
+ * Sentry Studio Design System (Phase 3.5 Unified Tokens & Density)
+ *
+ * Professional Creative Suite Aesthetic (Photoshop & DaVinci Resolve inspired)
+ * - Single source of truth tokens: flat surfaces, 1px border elevation, zero AI glows
+ * - Strict border-radius scale: 4px (controls) and 8px (panels/modals)
+ * - High-density panels with monospace tabular numerals
+ * - Comprehensive dark-theme audit for all native form controls
+ */
+
+:root {
+  --bg-canvas: #090d13;
+  --bg-panel: #0f141c;
+  --bg-panel-subtle: #0c1017;
+  --bg-header: #0e131b;
+  --bg-control: #141a24;
+  --bg-hover: #182230;
+  --bg-active: #222d3d;
+  --bg-selected: #1a2738;
+
+  --border-color: #1e2837;
+  --border-subtle: #141c27;
+  --border-elevated: #2d3b4f;
+  --border-focus: #ff8a4c;
+
+  --text-primary: #edf2f7;
+  --text-secondary: #8a99ad;
+  --text-muted: #58677a;
+
+  --accent: #ff8a4c;
+  --accent-hover: #ffa16b;
+  --accent-dim: rgba(255, 138, 76, 0.12);
+
+  --danger: #ef4444;
+  --danger-hover: #f87171;
+  --danger-dim: rgba(239, 68, 68, 0.15);
+
+  --radius-sm: 4px;
+  --radius-lg: 8px;
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --menubar-height: 28px;
+  --topbar-height: 38px;
+  --layer-row-height: 30px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  outline: none;
+}

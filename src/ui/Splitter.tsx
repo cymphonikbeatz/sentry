@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import './Splitter.css';
 
 interface SplitterProps {
   onResize: (deltaPx: number) => void;

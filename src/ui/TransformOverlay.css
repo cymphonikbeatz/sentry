@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Transform Overlay Styles
+   ========================================================================== */
+
+.transform-overlay-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.transform-options-bar {
+  pointer-events: auto;
+}
+
+.transform-snap-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.transform-snap-chevron {
+  display: inline-flex;
+}
+
+.transform-snap-popover {
+  pointer-events: auto;
+}
+
+.transform-hud-tooltip {
+  pointer-events: none;
+}
+
+.transform-snap-badge {
+  display: inline-flex;
+}

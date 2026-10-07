@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import './TopBar.css';
 import {
   CheckCircle2,
   Download,

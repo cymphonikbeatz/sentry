@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import './TransformOverlay.css';
 import { Magnet, ChevronDown, RotateCcw } from 'lucide-react';
 import { Layer, ImageLayerParams } from '../layers/types';
 import { layerStore } from '../layers/store';

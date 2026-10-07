@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import './SettingsPanel.css';
 import { useLayerStore, layerStore, useEditingMaskLayerId, useMaskBrushSettings } from '../layers/store';
 import { getEffect, ParamSchemaItem, SliderParamSchema } from '../effects/registry';
 import {

@@ -1,0 +1,104 @@
+/* ==========================================================================
+   Desktop Menu Bar (Priority 2 Item 6)
+   ========================================================================== */
+
+.menubar {
+  display: flex;
+  align-items: center;
+  height: var(--menubar-height);
+  background-color: var(--bg-header);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 8px;
+  z-index: 50;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.menubar-item-wrap {
+  position: relative;
+}
+
+.menubar-trigger {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  transition: background 0.1s, color 0.1s;
+}
+
+.menubar-trigger:hover, .menubar-trigger.active {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.menubar-dropdown {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 220px;
+  background-color: #121822;
+  border: 1px solid var(--border-elevated);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.menu-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 11px;
+  color: var(--text-primary);
+  border-radius: 3px;
+  text-align: left;
+}
+
+.menu-action:hover:not(.disabled) {
+  background-color: var(--bg-hover);
+}
+
+.menu-action.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.menu-action-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-check {
+  width: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.menu-shortcut {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.menu-tag {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.menu-divider {
+  height: 1px;
+  background-color: var(--border-color);
+  margin: 3px 0;
+}
