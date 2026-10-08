@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
+import './Canvas.css';
 import {
   TextureInfo,
   createTextureFromSource,

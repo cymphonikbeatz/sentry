@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import './Modals.css';
 import { X, RotateCcw, Keyboard, Check, Search, AlertTriangle } from 'lucide-react';
 import {
   shortcutManager,

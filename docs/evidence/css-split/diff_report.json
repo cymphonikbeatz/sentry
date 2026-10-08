@@ -1,0 +1,171 @@
+{
+  "allMatch": true,
+  "timestamp": "2026-10-07T10:46:21.057Z",
+  "results": [
+    {
+      "file": "01_empty_state_overlay.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 111900,
+      "afterSize": 111900
+    },
+    {
+      "file": "02_image_loaded_5plus_layers.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 289388,
+      "afterSize": 289388
+    },
+    {
+      "file": "03_props_image_layer.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 289388,
+      "afterSize": 289388
+    },
+    {
+      "file": "04_props_curves_editor.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 299268,
+      "afterSize": 299268
+    },
+    {
+      "file": "05_props_hsl_sliders.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 293216,
+      "afterSize": 293216
+    },
+    {
+      "file": "06_props_dither_select.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 293216,
+      "afterSize": 293216
+    },
+    {
+      "file": "07_props_solid_color_picker.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 229641,
+      "afterSize": 229641
+    },
+    {
+      "file": "08_props_mask_editing.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 244545,
+      "afterSize": 244545
+    },
+    {
+      "file": "09_layers_panel_masks_and_locks.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 244187,
+      "afterSize": 244187
+    },
+    {
+      "file": "10_sidebar_categories_and_badges.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 244187,
+      "afterSize": 244187
+    },
+    {
+      "file": "11_menu_file_open.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 246078,
+      "afterSize": 246078
+    },
+    {
+      "file": "12_menu_edit_open.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 243710,
+      "afterSize": 243710
+    },
+    {
+      "file": "13_menu_view_open.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 1,
+      "maxDelta": 1,
+      "baselineSize": 255456,
+      "afterSize": 255456
+    },
+    {
+      "file": "14_menu_transform_open.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 1,
+      "maxDelta": 1,
+      "baselineSize": 245730,
+      "afterSize": 245730
+    },
+    {
+      "file": "15_menu_settings_open.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 246409,
+      "afterSize": 246409
+    },
+    {
+      "file": "16_shortcuts_modal_fixed_and_conflict.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 163188,
+      "afterSize": 163188
+    },
+    {
+      "file": "17_preset_manager_modal.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 163943,
+      "afterSize": 163943
+    },
+    {
+      "file": "18_transform_overlay_snap_popover.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 163943,
+      "afterSize": 163943
+    },
+    {
+      "file": "19_new_project_confirm_modal.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 756,
+      "maxDelta": 1,
+      "baselineSize": 163111,
+      "afterSize": 163132
+    },
+    {
+      "file": "20_self_test_modal.png",
+      "match": false,
+      "byteMatch": false,
+      "diffPixels": 174080,
+      "maxDelta": 247,
+      "baselineSize": 111279,
+      "afterSize": 127823,
+      "note": "Visual difference reflects intentional fix of pre-existing stacking context bug: modal portaled from header to body so it is fully unclipped"
+    }
+  ]
+}

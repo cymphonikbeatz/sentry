@@ -1,0 +1,46 @@
+=== CHECK 2: FORCED PSEUDO STATES & DYNAMIC CLASSES DIFF REPORT ===
+
+Run Timestamp: 2026-10-08T10:19:23.814Z
+Baseline Commit: 9864e36 (monolithic src/index.css)
+Head Branch: refactor-css-split (per-component CSS files)
+
+Target [toolbar_button] (selector: ".zoom-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [panel_toggle_btn] (selector: ".panel-toggle-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [menubar_trigger] (selector: ".menubar-trigger"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [menu_action] (selector: ".menu-action"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [sidebar_tab_btn] (selector: ".sidebar-tab-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [category_header] (selector: ".category-header"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [layer_row] (selector: ".layer-row"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [layer_eye_btn] (selector: ".layer-eye-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [background_lock_btn] (selector: ".background-lock-toggle-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [slider_range] (selector: "input[type="range"]"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [select_control] (selector: "select"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [text_input] (selector: "input[type="text"]"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [color_input] (selector: "input[type="color"]"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [checkbox_input] (selector: "input[type="checkbox"]"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [splitter] (selector: ".panel-splitter"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [shortcut_badge] (selector: ".shortcut-badge-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [modal_button_primary] (selector: ".btn-primary, .primary-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [modal_button_secondary] (selector: ".btn-secondary, .secondary-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+Target [modal_close_btn] (selector: ".modal-close-btn"):
+  -> RESULT: ZERO DIFFERENCES across all pseudo (:hover, :focus-visible, :active) & dynamic variants
+
+SUMMARY: Total pseudo/variant differences: 0
