@@ -91,6 +91,7 @@ export class MatrixRainEffect implements EffectDefinition<MatrixRainParams> {
       step: 1,
       default: 0,
       unit: 'px',
+      visibleIf: (params: any) => Boolean(params.drawBackground),
     },
     {
       type: 'slider',

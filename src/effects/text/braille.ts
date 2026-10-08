@@ -83,6 +83,7 @@ export class BrailleEffect implements EffectDefinition<BrailleParams> {
       step: 1,
       default: 0,
       unit: 'px',
+      visibleIf: (params: any) => Boolean(params.drawBackground),
     },
     {
       type: 'slider',

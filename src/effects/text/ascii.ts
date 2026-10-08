@@ -81,6 +81,7 @@ export class AsciiEffect implements EffectDefinition<AsciiParams> {
       step: 1,
       default: 0,
       unit: 'px',
+      visibleIf: (params: any) => Boolean(params.drawBackground),
     },
     {
       type: 'toggle',
