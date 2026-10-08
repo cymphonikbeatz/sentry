@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './TopBar.css';
+import './Modals.css';
 import {
   CheckCircle2,
   Download,
@@ -282,76 +284,79 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* GPU Self-Test Modal Report */}
-      {selfTestReport && (
-        <div className="self-test-modal-overlay" onClick={() => setSelfTestReport(null)}>
-          <div className="self-test-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="self-test-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                {selfTestReport.passed ? (
-                  <CheckCircle2 size={18} style={{ color: '#10b981' }} />
-                ) : (
-                  <XCircle size={18} style={{ color: '#ef4444' }} />
-                )}
-                <h3>GPU Blend Engine Self-Test Report</h3>
+      {selfTestReport &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="self-test-modal-overlay" onClick={() => setSelfTestReport(null)}>
+            <div className="self-test-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="self-test-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {selfTestReport.passed ? (
+                    <CheckCircle2 size={18} style={{ color: '#10b981' }} />
+                  ) : (
+                    <XCircle size={18} style={{ color: '#ef4444' }} />
+                  )}
+                  <h3>GPU Blend Engine Self-Test Report</h3>
+                </div>
+                <button
+                  className="modal-close-btn"
+                  onClick={() => setSelfTestReport(null)}
+                >
+                  ×
+                </button>
               </div>
-              <button
-                className="modal-close-btn"
-                onClick={() => setSelfTestReport(null)}
-              >
-                ×
-              </button>
-            </div>
 
-            <div className="self-test-summary">
-              <div>
-                <strong>Overall Status:</strong>{' '}
-                <span style={{ color: selfTestReport.passed ? '#10b981' : '#ef4444' }}>
-                  {selfTestReport.passed ? 'PASSED' : 'FAILED'}
-                </span>
+              <div className="self-test-summary">
+                <div>
+                  <strong>Overall Status:</strong>{' '}
+                  <span style={{ color: selfTestReport.passed ? '#10b981' : '#ef4444' }}>
+                    {selfTestReport.passed ? 'PASSED' : 'FAILED'}
+                  </span>
+                </div>
+                <div>
+                  <strong>Max Absolute Error:</strong>{' '}
+                  {(selfTestReport.maxOverallError * 255).toFixed(4)} / 255{' '}
+                  <span style={{ color: 'var(--text-muted)' }}>(Target: ≤ 1.000 / 255)</span>
+                </div>
+                <div>
+                  <strong>Execution Duration:</strong> {selfTestReport.durationMs} ms
+                </div>
               </div>
-              <div>
-                <strong>Max Absolute Error:</strong>{' '}
-                {(selfTestReport.maxOverallError * 255).toFixed(4)} / 255{' '}
-                <span style={{ color: 'var(--text-muted)' }}>(Target: ≤ 1.000 / 255)</span>
-              </div>
-              <div>
-                <strong>Execution Duration:</strong> {selfTestReport.durationMs} ms
-              </div>
-            </div>
 
-            <table className="self-test-table">
-              <thead>
-                <tr>
-                  <th>Blend Mode</th>
-                  <th>Max Error</th>
-                  <th>Samples</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {selfTestReport.results.map((res) => (
-                  <tr key={res.blendMode}>
-                    <td><strong>{res.blendMode}</strong></td>
-                    <td style={{ fontFamily: 'var(--font-mono)' }}>
-                      {(res.maxError * 255).toFixed(4)} / 255
-                    </td>
-                    <td>{res.sampleCount}</td>
-                    <td style={{ color: res.passed ? '#10b981' : '#ef4444', fontWeight: 600 }}>
-                      {res.passed ? 'PASS' : 'FAIL'}
-                    </td>
+              <table className="self-test-table">
+                <thead>
+                  <tr>
+                    <th>Blend Mode</th>
+                    <th>Max Error</th>
+                    <th>Samples</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {selfTestReport.results.map((res) => (
+                    <tr key={res.blendMode}>
+                      <td><strong>{res.blendMode}</strong></td>
+                      <td style={{ fontFamily: 'var(--font-mono)' }}>
+                        {(res.maxError * 255).toFixed(4)} / 255
+                      </td>
+                      <td>{res.sampleCount}</td>
+                      <td style={{ color: res.passed ? '#10b981' : '#ef4444', fontWeight: 600 }}>
+                        {res.passed ? 'PASS' : 'FAIL'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-            <div className="self-test-footer">
-              <button className="primary-btn" onClick={() => setSelfTestReport(null)}>
-                Close Report
-              </button>
+              <div className="self-test-footer">
+                <button className="primary-btn" onClick={() => setSelfTestReport(null)}>
+                  Close Report
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </header>
   );
 };
