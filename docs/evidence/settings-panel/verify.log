@@ -1,0 +1,268 @@
+
+> sentry@0.1.0 verify
+> npm run verify:frontend && npm run verify:native
+
+
+> sentry@0.1.0 verify:frontend
+> npm run ensure-dist && tsc --noEmit && vitest run && node scripts/run_gpu_self_test.mjs
+
+
+> sentry@0.1.0 ensure-dist
+> node -e "fs.mkdirSync('dist', { recursive: true })"
+
+
+ RUN  v5.0.2 /Users/macbookpro/Documents/GitHub/sentry
+
+ ✓ src/layers/__tests__/ops.test.ts (15 tests) 2520ms
+   ✓ LayerStack Operations (Pure Logic & Immutability) (15)
+     ✓ toggleAllEffects hides all non-background layers and then restores each prior state accurately 2498ms
+ ✓ src/ui/__tests__/sidebarBadges.test.tsx (4 tests) 1906ms
+   ✓ Sidebar Category Badges (Item F) (4)
+     ✓ hides category badges when zero effects are applied 861ms
+     ✓ shows applied/available when effects are applied 458ms
+     ✓ counts hidden/muted layers in the layer stack toward the badge 308ms
+ ✓ src/ui/__tests__/transformSnapIntegration.test.tsx (11 tests) 1888ms
+   ✓ TransformOverlay Discrete Snapping Integration Tests (11)
+     ✓ renders snap toggle button in options bar with continuous state by default 498ms
+ ✓ src/ui/__tests__/imageLayerTransformMask.test.tsx (7 tests) 1678ms
+   ✓ Image Layer, Transform Overlay & Masking Parity Tests (7)
+     ✓ TransformOverlay Interactive Drag Tests (3)
+       ✓ drags bounding box to translate layer with single undo step 773ms
+     ✓ UI Add Image Layer Discoverability (3)
+       ✓ invokes onAddImageLayer when clicking Image Layer effect in Sidebar 458ms
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > resets immediately without modal if there are no unsaved changes
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/layersPanel.test.tsx (7 tests) 2871ms
+   ✓ LayersPanel Component - Layer Name & Rename Regression Tests (Task 0a) (7)
+     ✓ allows double-click to rename on an effect layer and commits the change 690ms
+     ✓ renders dual thumbnail when layer has a mask and supports toggle/invert 508ms
+     ✓ adjusts layer opacity when swiping on the opacity slider using trackpad gestures (wheel) 539ms
+     ✓ supports click and drag reordering of layers using pointer events 625ms
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > prompts confirmation when unsaved changes exist, allowing Cancel or Discard
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > sets initial focus to Cancel, allows Escape to cancel, and does not trigger Discard on Enter unless Discard is focused
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/settingsPanelCharacterization.test.tsx (49 tests) 3977ms
+   ✓ SettingsPanel Characterization Tests (Step 1 Safety Net) (49)
+     ✓ renders settings UI for effect "exposure" (Exposure) with default params 437ms
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > guards Open Image when unsaved changes exist and allows Cancel or Discard
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > triggers new project and open image guards via Cmd+N and Cmd+O shortcuts
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > triggers exactly one call per keypress without duplicate events (new_project)
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/shortcutsModal.test.tsx (5 tests) 1596ms
+   ✓ ShortcutsModal & Dynamic Shortcut Registration (5)
+     ✓ renders ShortcutsModal with Transform tab and snap shortcuts 427ms
+     ✓ filters shortcuts by category tab when clicking Transform 415ms
+     ✓ records and updates shortcut binding via recording UI 307ms
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > triggers exactly one open_image call and file dialog per keypress without duplicate events
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/newProjectConfirm.test.tsx (7 tests) 5737ms
+   ✓ New Project Confirmation Modal (Item D) (7)
+     ✓ resets immediately without modal if there are no unsaved changes 999ms
+     ✓ prompts confirmation when unsaved changes exist, allowing Cancel or Discard 1206ms
+     ✓ sets initial focus to Cancel, allows Escape to cancel, and does not trigger Discard on Enter unless Discard is focused 1006ms
+     ✓ guards Open Image when unsaved changes exist and allows Cancel or Discard 843ms
+     ✓ triggers new project and open image guards via Cmd+N and Cmd+O shortcuts 918ms
+     ✓ triggers exactly one call per keypress without duplicate events (new_project) 383ms
+     ✓ triggers exactly one open_image call and file dialog per keypress without duplicate events 379ms
+stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > renders centered prompt, drag-and-drop hint, and live shortcut badge on empty canvas
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > updates Open Image shortcut badge live when shortcut is rebound
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/shortcutEnforcement.test.tsx (25 tests) 930ms
+   ✓ Shortcut Enforcement & Hardened Governance (25)
+     ✓ Production Codebase Verification (10)
+       ✓ warns when recording a duplicate binding already assigned to another shortcut 396ms
+stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > shows dashed border overlay on dragover and removes it on dragleave
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/settingsPanel.test.tsx (5 tests) 834ms
+stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > removes empty state overlay when an image layer is active in the store
+WebGL2 is not supported on this device.
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx (5 tests) 696ms
+   ✓ Canvas Empty State & Pixel Readback (Item C) (5)
+     ✓ renders centered prompt, drag-and-drop hint, and live shortcut badge on empty canvas 338ms
+ ✓ src/ui/__tests__/menuBar.test.tsx (3 tests) 542ms
+ ✓ src/effects/__tests__/hsl.test.ts (4 tests) 12ms
+ ✓ src/effects/__tests__/pixelMath.test.ts (13 tests) 83ms
+stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > toggles layer visibility by position with Cmd+1 through Cmd+9
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > does NOT hijack Cmd+1..9 while the user is typing in an input or textarea
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > handles trackpad pinch zoom on macOS and Windows via wheel event with ctrlKey
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > handles trackpad two-finger canvas panning and prevents browser window scroll
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/shortcutsAndPinch.test.tsx (4 tests) 445ms
+stderr | src/ui/__tests__/layoutPersistence.test.ts > Layout Persistence (Item B) > handles corrupted JSON or invalid data types safely without throwing
+Failed to load layout from storage: SyntaxError: Unexpected token 'i', "invalid json {[" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at loadLayout (/Users/macbookpro/Documents/GitHub/sentry/src/ui/layoutPersistence.ts:82:25)
+    at /Users/macbookpro/Documents/GitHub/sentry/src/ui/__tests__/layoutPersistence.test.ts:76:18
+    at Proxy.assertThrows (file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/chai/index.js:2798:5)
+    at Proxy.methodWrapper (file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/chai/index.js:1700:25)
+    at Proxy.<anonymous> (file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/index.DGdajAO2.js:1991:12)
+    at Proxy.overwritingMethodWrapper (file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/chai/index.js:1750:33)
+    at Proxy.<anonymous> (file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/index.DGdajAO2.js:2288:114)
+    at Proxy.<anonymous> (file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/index.DGdajAO2.js:1945:14)
+    at Proxy.methodWrapper (file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/chai/index.js:1700:25)
+Failed to load layout from storage: SyntaxError: Unexpected token 'i', "invalid json {[" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at loadLayout (/Users/macbookpro/Documents/GitHub/sentry/src/ui/layoutPersistence.ts:82:25)
+    at /Users/macbookpro/Documents/GitHub/sentry/src/ui/__tests__/layoutPersistence.test.ts:77:12
+    at file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:1628:35
+    at file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:2783:26
+    at file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3319:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3314:10)
+    at file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3299:20
+    at new Promise (<anonymous>)
+
+ ✓ src/ui/__tests__/layoutPersistence.test.ts (8 tests) 106ms
+ ✓ src/gl/__tests__/selfTest.test.ts (4 tests) 116ms
+ ✓ src/layers/__tests__/mask.test.ts (6 tests) 88ms
+ ✓ src/layers/__tests__/transformSnap.test.ts (35 tests) 66ms
+ ✓ src/effects/__tests__/textEffects.test.ts (25 tests) 54ms
+ ✓ src/effects/__tests__/pixelEffects.test.ts (7 tests) 234ms
+ ✓ src/presets/__tests__/preset.test.ts (2 tests) 27ms
+ ✓ src/gl/__tests__/ditherHash.test.ts (3 tests) 12ms
+ ✓ src/effects/__tests__/grainQuality.test.ts (3 tests) 48ms
+ ✓ src/layers/__tests__/unsavedChanges.test.ts (6 tests) 49ms
+ ✓ src/layers/__tests__/history.test.ts (4 tests) 70ms
+ ✓ src/effects/__tests__/curves.test.ts (4 tests) 18ms
+ ✓ src/layers/__tests__/coordinates.test.ts (8 tests) 55ms
+ ✓ src/ui/__tests__/lineHandleDrag.test.ts (6 tests) 52ms
+ ✓ src/layers/__tests__/imageLayer.test.ts (5 tests) 17ms
+ ✓ src/effects/__tests__/whiteBalance.test.ts (4 tests) 10ms
+ ✓ src/effects/__tests__/textRampRegression.test.ts (8 tests) 26ms
+ ✓ src/ui/__tests__/format.test.ts (4 tests) 58ms
+ ✓ src/effects/__tests__/sharpen.test.ts (3 tests) 10ms
+ ✓ src/effects/__tests__/lightLeaks.test.ts (1 test) 7ms
+
+ Test Files  35 passed (35)
+      Tests  310 passed (310)
+   Start at  12:59:31
+   Duration  27.68s (environment 56%, import 19%, tests 18%, transform 7%, worker 1%)
+
+Environment  happy-dom was created 35 times · 85.74s total, 56% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+Found Chromium browser at: /Applications/Opera.app/Contents/MacOS/Opera
+Starting GPU Blend Math Self-Test (reusing scripts/verify_phase2.mjs --self-test-only)...
+--- Launching browser (/Applications/Opera.app/Contents/MacOS/Opera) for Verification ---
+Connected to CDP at: ws://127.0.0.1:9222/devtools/page/68FCA6B90EA1652CDEC12DEC0B9B3C39
+[BROWSER CONSOLE] debug [vite] connecting...
+[BROWSER CONSOLE] debug [vite] connected.
+[BROWSER CONSOLE] info %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold
+[BROWSER CONSOLE] info %c[Sentry GPU Caps]%c Google Inc. (Intel) | ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version) | Version: WebGL 2.0 (OpenGL ES 3.0 Chromium)
+  • MAX_TEXTURE_SIZE: 16384
+  • MAX_RENDERBUFFER_SIZE: 16384
+  • EXT_color_buffer_float: true
+  • OES_texture_float_linear: true
+  • RGBA16F FBO Completeness: PASSED color: #ff8a4c; font-weight: bold; color: inherit;
+[BROWSER CONSOLE] debug [FontAtlasManager] Built atlas for "ascii:32:'Courier New', 'Consolas', 'Menlo', monospace" (400x40, 10 glyphs)
+[BROWSER CONSOLE] info %c[GPU Self-Test]%c PASSED (Blend Max Err: 0.084/255, SplitTone Err: 0.064/255, Curves Err: 0.244/255, HSL Err: 0.043/255, WB Err: 0.210/255, Thresh Err: 0.000/255, Pixelate Err: 0.119/255, Dither Mean Err: 0.00%, Shapes: OK, Determinism Mismatches: 0, TextAtlas: OK (cacheHit=true, L=0.000, R=0.083), Duration: 206.1ms) color: #10b981; font-weight: bold; color: inherit;
+[BROWSER LOG] [.WebGL-0x13c00090a00] GL_INVALID_OPERATION: glReadPixelsRobustANGLE: Invalid format and type combination.
+[BROWSER LOG] [.WebGL-0x13c00090a00] GL_INVALID_OPERATION: glReadPixelsRobustANGLE: Invalid format and type combination.
+Waiting for Sentry app to initialize...
+[BROWSER CONSOLE] debug [vite] connecting...
+[BROWSER CONSOLE] debug [vite] connected.
+[BROWSER CONSOLE] info %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold
+[BROWSER CONSOLE] info %c[Sentry GPU Caps]%c Google Inc. (Intel) | ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version) | Version: WebGL 2.0 (OpenGL ES 3.0 Chromium)
+  • MAX_TEXTURE_SIZE: 16384
+  • MAX_RENDERBUFFER_SIZE: 16384
+  • EXT_color_buffer_float: true
+  • OES_texture_float_linear: true
+  • RGBA16F FBO Completeness: PASSED color: #ff8a4c; font-weight: bold; color: inherit;
+Sentry app initialized successfully.
+
+=====================================================
+TASK 0 & 3: GPU Hardware Capabilities (Host Measured)
+=====================================================
+{
+  "maxTextureSize": 16384,
+  "maxRenderbufferSize": 16384,
+  "hasColorBufferFloat": true,
+  "hasTextureFloatLinear": true,
+  "isRgba16fFboSupported": true,
+  "fboStatusText": "FRAMEBUFFER_COMPLETE",
+  "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+  "vendor": "Google Inc. (Intel)",
+  "glVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+}
+
+=====================================================
+TASK 4: GPU Blend Engine Self-Test
+=====================================================
+[BROWSER CONSOLE] debug [FontAtlasManager] Built atlas for "ascii:32:'Courier New', 'Consolas', 'Menlo', monospace" (400x40, 10 glyphs)
+[BROWSER CONSOLE] info %c[GPU Self-Test]%c PASSED (Blend Max Err: 0.084/255, SplitTone Err: 0.064/255, Curves Err: 0.244/255, HSL Err: 0.043/255, WB Err: 0.210/255, Thresh Err: 0.000/255, Pixelate Err: 0.119/255, Dither Mean Err: 0.00%, Shapes: OK, Determinism Mismatches: 0, TextAtlas: OK (cacheHit=true, L=0.000, R=0.083), Duration: 221.8ms) color: #10b981; font-weight: bold; color: inherit;
+Overall Self-Test Passed: true
+Max Absolute Error: 0.00032966956169622197 (target <= 0.00392156862745098)
+┌─────────┬──────────────┬────────────────────────┬────────┬─────────────┐
+│ (index) │ blendMode    │ maxError               │ passed │ sampleCount │
+├─────────┼──────────────┼────────────────────────┼────────┼─────────────┤
+│ 0       │ 'Normal'     │ 0.00017539431852847676 │ true   │ 256         │
+│ 1       │ 'Multiply'   │ 0.0002609006023278626  │ true   │ 256         │
+│ 2       │ 'Screen'     │ 0.00032966956169622197 │ true   │ 256         │
+│ 3       │ 'Overlay'    │ 0.0002732343176761187  │ true   │ 256         │
+│ 4       │ 'Lighten'    │ 0.00017539431852847676 │ true   │ 256         │
+│ 5       │ 'Soft Light' │ 0.00026634216456655757 │ true   │ 256         │
+└─────────┴──────────────┴────────────────────────┴────────┴─────────────┘
+
+=====================================================
+First-Image-Load Pixel Readback Check (preserveDrawingBuffer)
+=====================================================
+[BROWSER LOG] [.WebGL-0x13c00093a00] GL_INVALID_OPERATION: glReadPixelsRobustANGLE: Invalid format and type combination.
+[BROWSER LOG] [.WebGL-0x13c00093a00] GL_INVALID_OPERATION: glReadPixelsRobustANGLE: Invalid format and type combination.
+First-Image-Load Pixel Readback: {
+  passed: true,
+  hasPreserveDrawingBuffer: true,
+  isRealCanvasSize: true,
+  canvasWidth: 495,
+  canvasHeight: 734,
+  centerPixel: [ 98, 109, 126, 255 ],
+  targetCenter: [ 98, 109, 126, 255 ],
+  centerTolerance: 4,
+  meanLuminance: 101.55,
+  targetMeanLum: 101.55,
+  lumTolerance: 3,
+  isOpaqueBlack: false,
+  nonZeroPixelCount: 4096,
+  totalPixelsSampled: 4096,
+  nonZeroByteCount: 16341,
+  totalBytesSampled: 16384,
+  error: null
+}
+
+--- Self-Test Only Mode Completed ---
+
+--- Verification Script Completed ---
+
+> sentry@0.1.0 verify:native
+> npm run ensure-dist && cargo check --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+
+
+> sentry@0.1.0 ensure-dist
+> node -e "fs.mkdirSync('dist', { recursive: true })"
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.65s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.80s

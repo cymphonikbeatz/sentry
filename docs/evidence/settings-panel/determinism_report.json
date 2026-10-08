@@ -1,0 +1,493 @@
+{
+  "allMatch": true,
+  "timestamp": "2026-10-08T11:54:37.814Z",
+  "results": [
+    {
+      "file": "01_empty_state_overlay.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 111900,
+      "size2": 111900
+    },
+    {
+      "file": "02_image_loaded_5plus_layers.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 289388,
+      "size2": 289388
+    },
+    {
+      "file": "03_props_image_layer.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 289388,
+      "size2": 289388
+    },
+    {
+      "file": "04_props_curves_editor.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 2,
+      "maxDelta": 2,
+      "size1": 299268,
+      "size2": 299266
+    },
+    {
+      "file": "05_props_hsl_sliders.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 293216,
+      "size2": 293216
+    },
+    {
+      "file": "06_props_dither_select.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 293216,
+      "size2": 293216
+    },
+    {
+      "file": "07_props_solid_color_picker.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 288764,
+      "size2": 288764
+    },
+    {
+      "file": "08_props_mask_editing.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 1,
+      "maxDelta": 1,
+      "size1": 303034,
+      "size2": 303034
+    },
+    {
+      "file": "09_layers_panel_masks_and_locks.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 302678,
+      "size2": 302678
+    },
+    {
+      "file": "10_sidebar_categories_and_badges.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 302678,
+      "size2": 302678
+    },
+    {
+      "file": "11_menu_file_open.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 304422,
+      "size2": 304422
+    },
+    {
+      "file": "12_menu_edit_open.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 1,
+      "maxDelta": 1,
+      "size1": 302218,
+      "size2": 302218
+    },
+    {
+      "file": "13_menu_view_open.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 313023,
+      "size2": 313023
+    },
+    {
+      "file": "14_menu_transform_open.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 1,
+      "maxDelta": 1,
+      "size1": 304151,
+      "size2": 304151
+    },
+    {
+      "file": "15_menu_settings_open.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 1,
+      "maxDelta": 1,
+      "size1": 304741,
+      "size2": 304741
+    },
+    {
+      "file": "16_shortcuts_modal_fixed_and_conflict.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 249456,
+      "size2": 249456
+    },
+    {
+      "file": "17_preset_manager_modal.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 250277,
+      "size2": 250277
+    },
+    {
+      "file": "18_transform_overlay_snap_popover.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 250277,
+      "size2": 250277
+    },
+    {
+      "file": "19_new_project_confirm_modal.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 756,
+      "maxDelta": 1,
+      "size1": 249428,
+      "size2": 249425
+    },
+    {
+      "file": "20_self_test_modal.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 180082,
+      "size2": 180082
+    },
+    {
+      "file": "21_props_exposure.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 97819,
+      "size2": 97819
+    },
+    {
+      "file": "22_props_split_tone.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 110326,
+      "size2": 110326
+    },
+    {
+      "file": "23_props_bloom.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 105501,
+      "size2": 105501
+    },
+    {
+      "file": "24_props_soft_focus.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 99725,
+      "size2": 99725
+    },
+    {
+      "file": "25_props_fringing.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 101711,
+      "size2": 101711
+    },
+    {
+      "file": "26_props_vignette.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 111135,
+      "size2": 111135
+    },
+    {
+      "file": "27_props_grain.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 104703,
+      "size2": 104703
+    },
+    {
+      "file": "28_props_light_streak.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 114218,
+      "size2": 114218
+    },
+    {
+      "file": "29_props_image_layer.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 120800,
+      "size2": 120800
+    },
+    {
+      "file": "30_props_solid_color.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 97884,
+      "size2": 97884
+    },
+    {
+      "file": "31_props_curves.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 111243,
+      "size2": 111243
+    },
+    {
+      "file": "32_props_hsl.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 104509,
+      "size2": 104509
+    },
+    {
+      "file": "33_props_white_balance.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 101583,
+      "size2": 101583
+    },
+    {
+      "file": "34_props_gaussian_blur.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 98440,
+      "size2": 98440
+    },
+    {
+      "file": "35_props_sharpen.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 103342,
+      "size2": 103342
+    },
+    {
+      "file": "36_props_dust_and_scratches.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 110685,
+      "size2": 110685
+    },
+    {
+      "file": "37_props_light_leaks.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 105188,
+      "size2": 105188
+    },
+    {
+      "file": "38_props_paper_texture.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 102955,
+      "size2": 102955
+    },
+    {
+      "file": "39_props_ascii.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 110422,
+      "size2": 110422
+    },
+    {
+      "file": "40_props_binary_code.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 113039,
+      "size2": 113039
+    },
+    {
+      "file": "41_props_hex_dump.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 110405,
+      "size2": 110405
+    },
+    {
+      "file": "42_props_braille.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 113271,
+      "size2": 113271
+    },
+    {
+      "file": "43_props_emoji.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 106821,
+      "size2": 106821
+    },
+    {
+      "file": "44_props_morse_code.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 110335,
+      "size2": 110335
+    },
+    {
+      "file": "45_props_matrix_rain.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 119361,
+      "size2": 119361
+    },
+    {
+      "file": "46_props_typewriter.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 116345,
+      "size2": 116345
+    },
+    {
+      "file": "47_props_dithering.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 114279,
+      "size2": 114279
+    },
+    {
+      "file": "48_props_halftone.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 114928,
+      "size2": 114928
+    },
+    {
+      "file": "49_props_dots.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 109680,
+      "size2": 109680
+    },
+    {
+      "file": "50_props_pixelate.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 100164,
+      "size2": 100164
+    },
+    {
+      "file": "51_props_threshold.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 105975,
+      "size2": 105975
+    },
+    {
+      "file": "52_props_stippling.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 110711,
+      "size2": 110711
+    },
+    {
+      "file": "53_props_heatmap.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 106494,
+      "size2": 106494
+    },
+    {
+      "file": "54_props_risograph.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 115739,
+      "size2": 115739
+    },
+    {
+      "file": "55_props_pointillism.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 106700,
+      "size2": 106700
+    },
+    {
+      "file": "56_props_custom_curves_nondefault.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 113527,
+      "size2": 113527
+    },
+    {
+      "file": "57_props_custom_hsl_nondefault.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 104837,
+      "size2": 104837
+    },
+    {
+      "file": "58_props_custom_image_layer_nondefault.png",
+      "match": true,
+      "byteMatch": false,
+      "diffPixels": 4,
+      "maxDelta": 1,
+      "size1": 117729,
+      "size2": 117729
+    },
+    {
+      "file": "59_props_custom_vignette_pad_nondefault.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 111211,
+      "size2": 111211
+    },
+    {
+      "file": "60_props_custom_text_bgblur_nondefault.png",
+      "match": true,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 113310,
+      "size2": 113310
+    }
+  ]
+}
