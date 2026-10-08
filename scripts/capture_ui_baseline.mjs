@@ -470,6 +470,30 @@ async function captureAllStates(client, targetDir) {
   `);
   await delay(200);
 
+  // 20. GPU Blend Engine Self-Test modal
+  console.log('20. GPU Blend Engine Self-Test modal...');
+  await client.evaluate(`
+    (async () => {
+      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('Self-Test'));
+      if (btn) btn.click();
+      for (let i = 0; i < 40; i++) {
+        if (document.querySelector('.self-test-modal')) break;
+        await new Promise(r => setTimeout(r, 100));
+      }
+    })()
+  `);
+  await delay(600);
+  await snap('20_self_test_modal.png');
+
+  // Close modal
+  await client.evaluate(`
+    (() => {
+      const closeBtn = document.querySelector('.self-test-footer button') || document.querySelector('.modal-close-btn');
+      if (closeBtn) closeBtn.click();
+    })()
+  `);
+  await delay(300);
+
   console.log(`\nCompleted state captures in ${targetDir}.`);
 }
 

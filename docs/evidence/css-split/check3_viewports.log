@@ -1,6 +1,6 @@
 === CHECK 3: OTHER VIEWPORTS PIXEL DIFF REPORT ===
 
-Run Timestamp: 2026-10-07T11:19:48.723Z
+Run Timestamp: 2026-10-08T10:19:23.831Z
 Baseline Commit: 9864e36 (monolithic src/index.css)
 Head Branch: refactor-css-split (per-component CSS files)
 

@@ -13,28 +13,34 @@
 
  RUN  v5.0.2 /Users/macbookpro/Documents/GitHub/sentry
 
- ✓ src/layers/__tests__/ops.test.ts (15 tests) 1439ms
+ ✓ src/layers/__tests__/ops.test.ts (15 tests) 2321ms
    ✓ LayerStack Operations (Pure Logic & Immutability) (15)
-     ✓ toggleAllEffects hides all non-background layers and then restores each prior state accurately 1405ms
- ✓ src/ui/__tests__/shortcutsModal.test.tsx (5 tests) 880ms
- ✓ src/ui/__tests__/sidebarBadges.test.tsx (4 tests) 1270ms
+     ✓ toggleAllEffects hides all non-background layers and then restores each prior state accurately 2289ms
+ ✓ src/ui/__tests__/shortcutsModal.test.tsx (5 tests) 1022ms
+ ✓ src/ui/__tests__/sidebarBadges.test.tsx (4 tests) 2166ms
    ✓ Sidebar Category Badges (Item F) (4)
-     ✓ hides category badges when zero effects are applied 508ms
-     ✓ shows applied/available when effects are applied 334ms
- ✓ src/ui/__tests__/imageLayerTransformMask.test.tsx (7 tests) 1021ms
+     ✓ hides category badges when zero effects are applied 794ms
+     ✓ shows applied/available when effects are applied 536ms
+     ✓ counts distinct effects and does not exceed available when duplicate effects are added 342ms
+     ✓ counts hidden/muted layers in the layer stack toward the badge 486ms
+ ✓ src/ui/__tests__/imageLayerTransformMask.test.tsx (7 tests) 2042ms
    ✓ Image Layer, Transform Overlay & Masking Parity Tests (7)
+     ✓ TransformOverlay Interactive Drag Tests (3)
+       ✓ drags bounding box to translate layer with single undo step 763ms
      ✓ UI Add Image Layer Discoverability (3)
-       ✓ invokes onAddImageLayer when clicking Image Layer effect in Sidebar 353ms
- ✓ src/ui/__tests__/transformSnapIntegration.test.tsx (11 tests) 1218ms
+       ✓ invokes onAddImageLayer when clicking Image Layer effect in Sidebar 628ms
+ ✓ src/ui/__tests__/transformSnapIntegration.test.tsx (11 tests) 2276ms
+   ✓ TransformOverlay Discrete Snapping Integration Tests (11)
+     ✓ renders snap toggle button in options bar with continuous state by default 386ms
 stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > resets immediately without modal if there are no unsaved changes
 WebGL2 is not supported on this device.
 
- ✓ src/ui/__tests__/layersPanel.test.tsx (7 tests) 2166ms
+ ✓ src/ui/__tests__/layersPanel.test.tsx (7 tests) 3546ms
    ✓ LayersPanel Component - Layer Name & Rename Regression Tests (Task 0a) (7)
-     ✓ allows double-click to rename on an effect layer and commits the change 382ms
-     ✓ renders dual thumbnail when layer has a mask and supports toggle/invert 371ms
-     ✓ adjusts layer opacity when swiping on the opacity slider using trackpad gestures (wheel) 473ms
-     ✓ supports click and drag reordering of layers using pointer events 499ms
+     ✓ allows double-click to rename on an effect layer and commits the change 728ms
+     ✓ renders dual thumbnail when layer has a mask and supports toggle/invert 630ms
+     ✓ adjusts layer opacity when swiping on the opacity slider using trackpad gestures (wheel) 749ms
+     ✓ supports click and drag reordering of layers using pointer events 823ms
 stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > prompts confirmation when unsaved changes exist, allowing Cancel or Discard
 WebGL2 is not supported on this device.
 
@@ -44,13 +50,85 @@ WebGL2 is not supported on this device.
 stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > guards Open Image when unsaved changes exist and allows Cancel or Discard
 WebGL2 is not supported on this device.
 
- ✓ src/ui/__tests__/shortcutEnforcement.test.tsx (25 tests) 840ms
+ ✓ src/ui/__tests__/shortcutEnforcement.test.tsx (25 tests) 2011ms
    ✓ Shortcut Enforcement & Hardened Governance (25)
      ✓ Production Codebase Verification (10)
-       ✓ warns when recording a duplicate binding already assigned to another shortcut 444ms
+       ✓ scans UI code outside shortcutManager for hardcoded key checks and ensures all match explicit allowlist or shortcut-allow comments 313ms
+       ✓ warns when recording a duplicate binding already assigned to another shortcut 1093ms
+       ✓ renders Fixed shortcuts group in ShortcutsModal for holding/nudge behaviors 334ms
+ ✓ src/effects/__tests__/curves.test.ts (4 tests) 173ms
 stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > triggers new project and open image guards via Cmd+N and Cmd+O shortcuts
 WebGL2 is not supported on this device.
 
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > triggers exactly one call per keypress without duplicate events (new_project)
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > triggers exactly one open_image call and file dialog per keypress without duplicate events
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/newProjectConfirm.test.tsx (7 tests) 10085ms
+   ✓ New Project Confirmation Modal (Item D) (7)
+     ✓ resets immediately without modal if there are no unsaved changes 1426ms
+     ✓ prompts confirmation when unsaved changes exist, allowing Cancel or Discard 2015ms
+     ✓ sets initial focus to Cancel, allows Escape to cancel, and does not trigger Discard on Enter unless Discard is focused 1643ms
+     ✓ guards Open Image when unsaved changes exist and allows Cancel or Discard 1538ms
+     ✓ triggers new project and open image guards via Cmd+N and Cmd+O shortcuts 1925ms
+     ✓ triggers exactly one call per keypress without duplicate events (new_project) 698ms
+     ✓ triggers exactly one open_image call and file dialog per keypress without duplicate events 833ms
+ ✓ src/ui/__tests__/settingsPanel.test.tsx (5 tests) 1728ms
+   ✓ SettingsPanel Component Tests (Tasks 2, 4, 5, 9) (5)
+     ✓ resets effect parameters to defined defaults when clicking Reset button (Task 9) 631ms
+     ✓ allows direct numeric input with Enter/blur commit and clamps to bounds (Task 5) 387ms
+     ✓ renders interactive 2D coordinate pad for vignette center (Task 2) 318ms
+stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > renders centered prompt, drag-and-drop hint, and live shortcut badge on empty canvas
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > updates Open Image shortcut badge live when shortcut is rebound
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > toggles layer visibility by position with Cmd+1 through Cmd+9
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > shows dashed border overlay on dragover and removes it on dragleave
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > does NOT hijack Cmd+1..9 while the user is typing in an input or textarea
+WebGL2 is not supported on this device.
+
+stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > removes empty state overlay when an image layer is active in the store
+WebGL2 is not supported on this device.
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx (5 tests) 1339ms
+   ✓ Canvas Empty State & Pixel Readback (Item C) (5)
+     ✓ renders centered prompt, drag-and-drop hint, and live shortcut badge on empty canvas 605ms
+     ✓ shows dashed border overlay on dragover and removes it on dragleave 355ms
+stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > handles trackpad pinch zoom on macOS and Windows via wheel event with ctrlKey
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/menuBar.test.tsx (3 tests) 1185ms
+   ✓ MenuBar Shortcut Sync & Transform Menu (Item A & G) (3)
+     ✓ renders Manage Presets only in Settings menu and not in Edit menu 850ms
+stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > handles trackpad two-finger canvas panning and prevents browser window scroll
+WebGL2 is not supported on this device.
+
+ ✓ src/ui/__tests__/shortcutsAndPinch.test.tsx (4 tests) 1217ms
+   ✓ Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom (4)
+     ✓ toggles layer visibility by position with Cmd+1 through Cmd+9 611ms
+ ✓ src/layers/__tests__/imageLayer.test.ts (5 tests) 231ms
+ ✓ src/effects/__tests__/pixelEffects.test.ts (7 tests) 2576ms
+   ✓ Phase 6: PIXEL Category Effects & Registry Suite (7)
+     ✓ has valid paramSchema with matching default parameters for all 9 effects 395ms
+     ✓ Audit Item 3: gray-ramp test - dither linear brightness equals input within 1% in linear light 1190ms
+ ✓ src/effects/__tests__/grainQuality.test.ts (3 tests) 316ms
+ ✓ src/layers/__tests__/unsavedChanges.test.ts (6 tests) 261ms
+ ✓ src/gl/__tests__/ditherHash.test.ts (3 tests) 174ms
+ ✓ src/effects/__tests__/textRampRegression.test.ts (8 tests) 202ms
+ ✓ src/gl/__tests__/selfTest.test.ts (4 tests) 396ms
+   ✓ GPU Reference Math & Blend Formulas (4)
+     ✓ validates Curves, HSL, and White Balance references within <= 1/255 tolerance 301ms
+ ✓ src/ui/__tests__/format.test.ts (4 tests) 58ms
+ ✓ src/effects/__tests__/pixelMath.test.ts (13 tests) 123ms
 stderr | src/ui/__tests__/layoutPersistence.test.ts > Layout Persistence (Item B) > handles corrupted JSON or invalid data types safely without throwing
 Failed to load layout from storage: SyntaxError: Unexpected token 'i', "invalid json {[" is not valid JSON
     at JSON.parse (<anonymous>)
@@ -75,97 +153,34 @@ Failed to load layout from storage: SyntaxError: Unexpected token 'i', "invalid 
     at file:///Users/macbookpro/Documents/GitHub/sentry/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3299:20
     at new Promise (<anonymous>)
 
- ✓ src/ui/__tests__/layoutPersistence.test.ts (8 tests) 68ms
-stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > triggers exactly one call per keypress without duplicate events (new_project)
-WebGL2 is not supported on this device.
-
-stderr | src/ui/__tests__/newProjectConfirm.test.tsx > New Project Confirmation Modal (Item D) > triggers exactly one open_image call and file dialog per keypress without duplicate events
-WebGL2 is not supported on this device.
-
- ✓ src/ui/__tests__/newProjectConfirm.test.tsx (7 tests) 4806ms
-   ✓ New Project Confirmation Modal (Item D) (7)
-     ✓ resets immediately without modal if there are no unsaved changes 756ms
-     ✓ prompts confirmation when unsaved changes exist, allowing Cancel or Discard 1081ms
-     ✓ sets initial focus to Cancel, allows Escape to cancel, and does not trigger Discard on Enter unless Discard is focused 852ms
-     ✓ guards Open Image when unsaved changes exist and allows Cancel or Discard 695ms
-     ✓ triggers new project and open image guards via Cmd+N and Cmd+O shortcuts 789ms
-     ✓ triggers exactly one call per keypress without duplicate events (new_project) 344ms
- ✓ src/ui/__tests__/settingsPanel.test.tsx (5 tests) 760ms
-stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > renders centered prompt, drag-and-drop hint, and live shortcut badge on empty canvas
-WebGL2 is not supported on this device.
-
-stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > updates Open Image shortcut badge live when shortcut is rebound
-WebGL2 is not supported on this device.
-
-stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > toggles layer visibility by position with Cmd+1 through Cmd+9
-WebGL2 is not supported on this device.
-
- ✓ src/ui/__tests__/menuBar.test.tsx (3 tests) 540ms
-stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > does NOT hijack Cmd+1..9 while the user is typing in an input or textarea
-WebGL2 is not supported on this device.
-
-stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > handles trackpad pinch zoom on macOS and Windows via wheel event with ctrlKey
-WebGL2 is not supported on this device.
-
-stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > shows dashed border overlay on dragover and removes it on dragleave
-WebGL2 is not supported on this device.
-
-stderr | src/ui/__tests__/shortcutsAndPinch.test.tsx > Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom > handles trackpad two-finger canvas panning and prevents browser window scroll
-WebGL2 is not supported on this device.
-
-stderr | src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx > Canvas Empty State & Pixel Readback (Item C) > removes empty state overlay when an image layer is active in the store
-WebGL2 is not supported on this device.
-WebGL2 is not supported on this device.
-
- ✓ src/ui/__tests__/shortcutsAndPinch.test.tsx (4 tests) 568ms
-   ✓ Task 0c & 0d: Keyboard Shortcuts Cmd/Ctrl+1-9 & Trackpad Pinch Zoom (4)
-     ✓ toggles layer visibility by position with Cmd+1 through Cmd+9 347ms
- ✓ src/ui/__tests__/canvasEmptyStateAndReadback.test.tsx (5 tests) 700ms
- ✓ src/effects/__tests__/pixelMath.test.ts (13 tests) 86ms
- ✓ src/effects/__tests__/pixelEffects.test.ts (7 tests) 128ms
- ✓ src/gl/__tests__/selfTest.test.ts (4 tests) 143ms
- ✓ src/effects/__tests__/textRampRegression.test.ts (8 tests) 52ms
- ✓ src/layers/__tests__/transformSnap.test.ts (35 tests) 132ms
- ✓ src/effects/__tests__/hsl.test.ts (4 tests) 59ms
- ✓ src/effects/__tests__/whiteBalance.test.ts (4 tests) 41ms
- ✓ src/layers/__tests__/mask.test.ts (6 tests) 79ms
- ✓ src/presets/__tests__/preset.test.ts (2 tests) 20ms
- ✓ src/effects/__tests__/textEffects.test.ts (25 tests) 53ms
- ✓ src/layers/__tests__/unsavedChanges.test.ts (6 tests) 49ms
- ✓ src/effects/__tests__/curves.test.ts (4 tests) 28ms
- ✓ src/layers/__tests__/imageLayer.test.ts (5 tests) 61ms
- ✓ src/ui/__tests__/lineHandleDrag.test.ts (6 tests) 33ms
- ✓ src/layers/__tests__/coordinates.test.ts (8 tests) 49ms
- ✓ src/layers/__tests__/history.test.ts (4 tests) 74ms
- ✓ src/gl/__tests__/ditherHash.test.ts (3 tests) 53ms
- ✓ src/ui/__tests__/format.test.ts (4 tests) 22ms
- ✓ src/effects/__tests__/sharpen.test.ts (3 tests) 10ms
- ✓ src/effects/__tests__/grainQuality.test.ts (3 tests) 17ms
- ✓ src/effects/__tests__/lightLeaks.test.ts (1 test) 7ms
+ ✓ src/ui/__tests__/layoutPersistence.test.ts (8 tests) 402ms
+ ✓ src/effects/__tests__/textEffects.test.ts (25 tests) 183ms
+ ✓ src/effects/__tests__/hsl.test.ts (4 tests) 108ms
+ ✓ src/layers/__tests__/mask.test.ts (6 tests) 279ms
+ ✓ src/layers/__tests__/transformSnap.test.ts (35 tests) 413ms
+ ✓ src/layers/__tests__/coordinates.test.ts (8 tests) 360ms
+ ✓ src/presets/__tests__/preset.test.ts (2 tests) 137ms
+ ✓ src/effects/__tests__/whiteBalance.test.ts (4 tests) 90ms
+ ✓ src/effects/__tests__/sharpen.test.ts (3 tests) 28ms
+ ✓ src/ui/__tests__/lineHandleDrag.test.ts (6 tests) 228ms
+ ✓ src/layers/__tests__/history.test.ts (4 tests) 123ms
+ ✓ src/effects/__tests__/lightLeaks.test.ts (1 test) 57ms
 
  Test Files  34 passed (34)
       Tests  261 passed (261)
-   Start at  12:33:16
-   Duration  21.85s (environment 62%, import 17%, tests 14%, transform 5%, worker 1%)
+   Start at  11:27:40
+   Duration  72.03s (environment 73%, import 13%, tests 10%, transform 3%, worker 1%)
 
-Environment  happy-dom was created 34 times · 75.13s total, 62% of tracked time
+Environment  happy-dom was created 34 times · 277.58s total, 73% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 
 
 Found Chromium browser at: /Applications/Opera.app/Contents/MacOS/Opera
 Starting GPU Blend Math Self-Test (reusing scripts/verify_phase2.mjs --self-test-only)...
+Starting local Vite dev server on port 1420...
 --- Launching browser (/Applications/Opera.app/Contents/MacOS/Opera) for Verification ---
-Connected to CDP at: ws://127.0.0.1:9222/devtools/page/4062336E9BF616A5FF2B554F69316914
-[BROWSER CONSOLE] debug [vite] connecting...
-[BROWSER CONSOLE] debug [vite] connected.
-[BROWSER CONSOLE] info %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold
-[BROWSER CONSOLE] info %c[Sentry GPU Caps]%c Google Inc. (Intel) | ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version) | Version: WebGL 2.0 (OpenGL ES 3.0 Chromium)
-  • MAX_TEXTURE_SIZE: 16384
-  • MAX_RENDERBUFFER_SIZE: 16384
-  • EXT_color_buffer_float: true
-  • OES_texture_float_linear: true
-  • RGBA16F FBO Completeness: PASSED color: #ff8a4c; font-weight: bold; color: inherit;
+Connected to CDP at: ws://127.0.0.1:9222/devtools/page/21AB0E142D19B8E7A69991CAAAFFB8C3
 Waiting for Sentry app to initialize...
 [BROWSER CONSOLE] debug [vite] connecting...
 [BROWSER CONSOLE] debug [vite] connected.
@@ -196,8 +211,10 @@ TASK 0 & 3: GPU Hardware Capabilities (Host Measured)
 =====================================================
 TASK 4: GPU Blend Engine Self-Test
 =====================================================
+[NETWORK ERROR] 404 http://localhost:1420/favicon.ico
+[BROWSER LOG] Failed to load resource: the server responded with a status of 404 (Not Found)
 [BROWSER CONSOLE] debug [FontAtlasManager] Built atlas for "ascii:32:'Courier New', 'Consolas', 'Menlo', monospace" (400x40, 10 glyphs)
-[BROWSER CONSOLE] info %c[GPU Self-Test]%c PASSED (Blend Max Err: 0.084/255, SplitTone Err: 0.064/255, Curves Err: 0.244/255, HSL Err: 0.043/255, WB Err: 0.210/255, Thresh Err: 0.000/255, Pixelate Err: 0.119/255, Dither Mean Err: 0.00%, Shapes: OK, Determinism Mismatches: 0, TextAtlas: OK (cacheHit=true, L=0.000, R=0.083), Duration: 274.5ms) color: #10b981; font-weight: bold; color: inherit;
+[BROWSER CONSOLE] info %c[GPU Self-Test]%c PASSED (Blend Max Err: 0.084/255, SplitTone Err: 0.064/255, Curves Err: 0.244/255, HSL Err: 0.043/255, WB Err: 0.210/255, Thresh Err: 0.000/255, Pixelate Err: 0.119/255, Dither Mean Err: 0.00%, Shapes: OK, Determinism Mismatches: 0, TextAtlas: OK (cacheHit=true, L=0.000, R=0.083), Duration: 253.5ms) color: #10b981; font-weight: bold; color: inherit;
 Overall Self-Test Passed: true
 Max Absolute Error: 0.00032966956169622197 (target <= 0.00392156862745098)
 ┌─────────┬──────────────┬────────────────────────┬────────┬─────────────┐
@@ -214,8 +231,8 @@ Max Absolute Error: 0.00032966956169622197 (target <= 0.00392156862745098)
 =====================================================
 First-Image-Load Pixel Readback Check (preserveDrawingBuffer)
 =====================================================
-[BROWSER LOG] [.WebGL-0x10400b20c00] GL_INVALID_OPERATION: glReadPixelsRobustANGLE: Invalid format and type combination.
-[BROWSER LOG] [.WebGL-0x10400b20c00] GL_INVALID_OPERATION: glReadPixelsRobustANGLE: Invalid format and type combination.
+[BROWSER LOG] [.WebGL-0x10400857c00] GL_INVALID_OPERATION: glReadPixelsRobustANGLE: Invalid format and type combination.
+[BROWSER LOG] [.WebGL-0x10400857c00] GL_INVALID_OPERATION: glReadPixelsRobustANGLE: Invalid format and type combination.
 First-Image-Load Pixel Readback: {
   passed: true,
   hasPreserveDrawingBuffer: true,
@@ -247,5 +264,5 @@ First-Image-Load Pixel Readback: {
 > sentry@0.1.0 ensure-dist
 > node -e "fs.mkdirSync('dist', { recursive: true })"
 
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.88s
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.84s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.28s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.02s

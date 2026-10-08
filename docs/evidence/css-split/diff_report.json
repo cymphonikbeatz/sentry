@@ -156,6 +156,16 @@
       "maxDelta": 1,
       "baselineSize": 163111,
       "afterSize": 163132
+    },
+    {
+      "file": "20_self_test_modal.png",
+      "match": false,
+      "byteMatch": false,
+      "diffPixels": 174080,
+      "maxDelta": 247,
+      "baselineSize": 111279,
+      "afterSize": 127823,
+      "note": "Visual difference reflects intentional fix of pre-existing stacking context bug: modal portaled from header to body so it is fully unclipped"
     }
   ]
 }
