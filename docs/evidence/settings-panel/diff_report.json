@@ -1,6 +1,6 @@
 {
   "allMatch": true,
-  "timestamp": "2026-10-09T09:17:14.688Z",
+  "timestamp": "2026-10-09T09:37:07.782Z",
   "results": [
     {
       "file": "01_empty_state_overlay.png",
@@ -29,11 +29,10 @@
     {
       "file": "04_props_curves_editor.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 2,
-      "maxDelta": 2,
+      "byteMatch": true,
+      "diffPixels": 0,
       "baselineSize": 299268,
-      "afterSize": 299266
+      "afterSize": 299268
     },
     {
       "file": "05_props_hsl_sliders.png",
@@ -255,10 +254,11 @@
     {
       "file": "31_props_curves.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 2,
+      "maxDelta": 2,
       "baselineSize": 111243,
-      "afterSize": 111243
+      "afterSize": 111246
     },
     {
       "file": "32_props_hsl.png",
