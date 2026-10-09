@@ -5,8 +5,7 @@ import { getEffect, SliderParamSchema } from '../effects/registry';
 import { Sliders, Image as ImageIcon, Sparkles, RotateCcw } from 'lucide-react';
 import { ControlRenderer } from './ControlRenderer';
 import { LayerMaskSettings } from './LayerMaskSettings';
-import { CurvesSettings } from '../effects/tone/CurvesSettings';
-import { VignetteSettings } from '../effects/light/VignetteSettings';
+import { CUSTOM_WIDGETS } from './widgetRegistry';
 import { getDecimalPlaces, roundToStep } from './numericHelpers';
 
 // Re-exports for backward compatibility
@@ -140,11 +139,6 @@ export const NumericSliderControl: React.FC<NumericSliderControlProps> = ({
       />
     </div>
   );
-};
-
-const CUSTOM_WIDGETS: Record<string, React.ComponentType<any>> = {
-  curves: CurvesSettings,
-  vignette: VignetteSettings,
 };
 
 export const SettingsPanel: React.FC = () => {
