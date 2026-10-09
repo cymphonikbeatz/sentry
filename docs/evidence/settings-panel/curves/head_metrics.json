@@ -1,0 +1,680 @@
+{
+  "url": "http://localhost:1420",
+  "timestamp": "2026-10-09T10:29:55.569Z",
+  "state04": {
+    "dpr": 1,
+    "svg": {
+      "rect": {
+        "x": 1182,
+        "y": 350.34375,
+        "width": 236,
+        "height": 236,
+        "top": 350.34375,
+        "right": 1418,
+        "bottom": 586.34375,
+        "left": 1182
+      },
+      "computed": {
+        "transform": "none",
+        "boxSizing": "border-box"
+      }
+    },
+    "point0": {
+      "x": 1176.68994140625,
+      "y": 581.0337524414062,
+      "width": 10.6201171875,
+      "height": 10.6199951171875,
+      "top": 581.0337524414062,
+      "right": 1187.31005859375,
+      "bottom": 591.6537475585938,
+      "left": 1176.68994140625
+    },
+    "point1": {
+      "x": 1412.68994140625,
+      "y": 345.03375244140625,
+      "width": 10.6201171875,
+      "height": 10.6199951171875,
+      "top": 345.03375244140625,
+      "right": 1423.31005859375,
+      "bottom": 355.65374755859375,
+      "left": 1412.68994140625
+    },
+    "ancestors": [
+      {
+        "tagName": "DIV",
+        "className": "curves-canvas-wrap",
+        "id": "",
+        "rect": {
+          "x": 1181,
+          "y": 349.34375,
+          "width": 238,
+          "height": 238,
+          "top": 349.34375,
+          "right": 1419,
+          "bottom": 587.34375,
+          "left": 1181
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "1px",
+          "borderRightWidth": "1px",
+          "borderBottomWidth": "1px",
+          "borderLeftWidth": "1px",
+          "gap": "normal",
+          "display": "block",
+          "position": "relative",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "curves-editor-container",
+        "id": "",
+        "rect": {
+          "x": 1181,
+          "y": 314.34375,
+          "width": 238,
+          "height": 305,
+          "top": 314.34375,
+          "right": 1419,
+          "bottom": 619.34375,
+          "left": 1181
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "12px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "8px",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "settings-section",
+        "id": "",
+        "rect": {
+          "x": 1170,
+          "y": 235.34375,
+          "width": 260,
+          "height": 413,
+          "top": 235.34375,
+          "right": 1430,
+          "bottom": 648.34375,
+          "left": 1170
+        },
+        "computed": {
+          "paddingTop": "10px",
+          "paddingRight": "10px",
+          "paddingBottom": "10px",
+          "paddingLeft": "10px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "1px",
+          "borderRightWidth": "1px",
+          "borderBottomWidth": "1px",
+          "borderLeftWidth": "1px",
+          "gap": "6px",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "settings-content",
+        "id": "",
+        "rect": {
+          "x": 1160,
+          "y": 104,
+          "width": 280,
+          "height": 796,
+          "top": 104,
+          "right": 1440,
+          "bottom": 900,
+          "left": 1160
+        },
+        "computed": {
+          "paddingTop": "10px",
+          "paddingRight": "10px",
+          "paddingBottom": "10px",
+          "paddingLeft": "10px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "12px",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "ASIDE",
+        "className": "settings-panel",
+        "id": "",
+        "rect": {
+          "x": 1160,
+          "y": 66,
+          "width": 280,
+          "height": 834,
+          "top": 66,
+          "right": 1440,
+          "bottom": 900,
+          "left": 1160
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "",
+        "id": "",
+        "rect": {
+          "x": 1160,
+          "y": 66,
+          "width": 280,
+          "height": 834,
+          "top": 66,
+          "right": 1440,
+          "bottom": 900,
+          "left": 1160
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "block",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "MAIN",
+        "className": "workspace-layout",
+        "id": "",
+        "rect": {
+          "x": 0,
+          "y": 66,
+          "width": 1440,
+          "height": 834,
+          "top": 66,
+          "right": 1440,
+          "bottom": 900,
+          "left": 0
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "flex",
+          "position": "relative",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "app-container",
+        "id": "",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "top": 0,
+          "right": 1440,
+          "bottom": 900,
+          "left": 0
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "",
+        "id": "root",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "top": 0,
+          "right": 1440,
+          "bottom": 900,
+          "left": 0
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "block",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      }
+    ]
+  },
+  "state31": {
+    "dpr": 1,
+    "svg": {
+      "rect": {
+        "x": 1182,
+        "y": 350.34375,
+        "width": 236,
+        "height": 236,
+        "top": 350.34375,
+        "right": 1418,
+        "bottom": 586.34375,
+        "left": 1182
+      },
+      "computed": {
+        "transform": "none",
+        "boxSizing": "border-box"
+      }
+    },
+    "point0": {
+      "x": 1176.68994140625,
+      "y": 581.0337524414062,
+      "width": 10.6201171875,
+      "height": 10.6199951171875,
+      "top": 581.0337524414062,
+      "right": 1187.31005859375,
+      "bottom": 591.6537475585938,
+      "left": 1176.68994140625
+    },
+    "point1": {
+      "x": 1412.68994140625,
+      "y": 345.03375244140625,
+      "width": 10.6201171875,
+      "height": 10.6199951171875,
+      "top": 345.03375244140625,
+      "right": 1423.31005859375,
+      "bottom": 355.65374755859375,
+      "left": 1412.68994140625
+    },
+    "ancestors": [
+      {
+        "tagName": "DIV",
+        "className": "curves-canvas-wrap",
+        "id": "",
+        "rect": {
+          "x": 1181,
+          "y": 349.34375,
+          "width": 238,
+          "height": 238,
+          "top": 349.34375,
+          "right": 1419,
+          "bottom": 587.34375,
+          "left": 1181
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "1px",
+          "borderRightWidth": "1px",
+          "borderBottomWidth": "1px",
+          "borderLeftWidth": "1px",
+          "gap": "normal",
+          "display": "block",
+          "position": "relative",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "curves-editor-container",
+        "id": "",
+        "rect": {
+          "x": 1181,
+          "y": 314.34375,
+          "width": 238,
+          "height": 305,
+          "top": 314.34375,
+          "right": 1419,
+          "bottom": 619.34375,
+          "left": 1181
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "12px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "8px",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "settings-section",
+        "id": "",
+        "rect": {
+          "x": 1170,
+          "y": 235.34375,
+          "width": 260,
+          "height": 413,
+          "top": 235.34375,
+          "right": 1430,
+          "bottom": 648.34375,
+          "left": 1170
+        },
+        "computed": {
+          "paddingTop": "10px",
+          "paddingRight": "10px",
+          "paddingBottom": "10px",
+          "paddingLeft": "10px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "1px",
+          "borderRightWidth": "1px",
+          "borderBottomWidth": "1px",
+          "borderLeftWidth": "1px",
+          "gap": "6px",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "settings-content",
+        "id": "",
+        "rect": {
+          "x": 1160,
+          "y": 104,
+          "width": 280,
+          "height": 796,
+          "top": 104,
+          "right": 1440,
+          "bottom": 900,
+          "left": 1160
+        },
+        "computed": {
+          "paddingTop": "10px",
+          "paddingRight": "10px",
+          "paddingBottom": "10px",
+          "paddingLeft": "10px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "12px",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "ASIDE",
+        "className": "settings-panel",
+        "id": "",
+        "rect": {
+          "x": 1160,
+          "y": 66,
+          "width": 280,
+          "height": 834,
+          "top": 66,
+          "right": 1440,
+          "bottom": 900,
+          "left": 1160
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "",
+        "id": "",
+        "rect": {
+          "x": 1160,
+          "y": 66,
+          "width": 280,
+          "height": 834,
+          "top": 66,
+          "right": 1440,
+          "bottom": 900,
+          "left": 1160
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "block",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "MAIN",
+        "className": "workspace-layout",
+        "id": "",
+        "rect": {
+          "x": 0,
+          "y": 66,
+          "width": 1440,
+          "height": 834,
+          "top": 66,
+          "right": 1440,
+          "bottom": 900,
+          "left": 0
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "flex",
+          "position": "relative",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "app-container",
+        "id": "",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "top": 0,
+          "right": 1440,
+          "bottom": 900,
+          "left": 0
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "flex",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      },
+      {
+        "tagName": "DIV",
+        "className": "",
+        "id": "root",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900,
+          "top": 0,
+          "right": 1440,
+          "bottom": 900,
+          "left": 0
+        },
+        "computed": {
+          "paddingTop": "0px",
+          "paddingRight": "0px",
+          "paddingBottom": "0px",
+          "paddingLeft": "0px",
+          "marginTop": "0px",
+          "marginRight": "0px",
+          "marginBottom": "0px",
+          "marginLeft": "0px",
+          "borderTopWidth": "0px",
+          "borderRightWidth": "0px",
+          "borderBottomWidth": "0px",
+          "borderLeftWidth": "0px",
+          "gap": "normal",
+          "display": "block",
+          "position": "static",
+          "boxSizing": "border-box"
+        }
+      }
+    ]
+  }
+}
