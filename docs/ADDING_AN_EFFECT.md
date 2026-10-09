@@ -215,27 +215,17 @@ Only extract a custom widget if the effect requires an interactive canvas, graph
 - **`LayerMaskSettings`**: Dedicated mask painting toolbar, invert toggle, feather, and density controls.
 
 ### How to Attach a Custom Widget
-Custom widgets can be attached in two ways:
-
-#### Option A: Effect Definition `customSettingsComponent`
-If the widget component does not create circular module imports with WebGL shaders:
-```typescript
-export class MyEffect implements EffectDefinition<MyEffectParams> {
-  // ...
-  readonly customSettingsComponent = MyCustomWidget;
-}
-```
-
-#### Option B: `CUSTOM_WIDGETS` Router in `SettingsPanel.tsx`
-To maintain strict separation between WebGL shaders and React UI components (preventing circular dependencies):
+- **Standard Effects (No custom widget needed)**: 90%+ of effects use declarative `paramSchema` and require **ZERO edits to `SettingsPanel.tsx` or `ControlRenderer.tsx`**.
+- **Effects with Custom Widgets**: If an effect requires a bespoke interactive React widget (like `CurvesEditor` or `CoordinatePad2D`), it is registered directly in the `CUSTOM_WIDGETS` dictionary inside `src/ui/SettingsPanel.tsx`:
 ```typescript
 // In src/ui/SettingsPanel.tsx
-const CUSTOM_WIDGETS: Record<string, React.ComponentType<CustomSettingsProps<any>>> = {
+const CUSTOM_WIDGETS: Record<string, React.ComponentType<any>> = {
   curves: CurvesSettings,
   vignette: VignetteSettings,
-  my_effect: MyCustomSettingsWidget,
+  my_effect: MyCustomSettingsWidget, // Add 1 line here
 };
 ```
+*Note*: Do NOT import React components into pure WebGL effect shader definitions (`src/effects/**/*.ts`), as this introduces circular dependency cycles (`shader -> component -> store -> registry -> shader`). Registering in `CUSTOM_WIDGETS` keeps WebGL rendering cleanly decoupled from React UI. No changes to `ControlRenderer.tsx` are ever required.
 
 ---
 
