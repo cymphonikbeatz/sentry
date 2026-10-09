@@ -19,14 +19,12 @@ export interface NumericSliderControlProps {
   param: SliderParamSchema;
   value: number;
   onChange: (val: number) => void;
-  onReset?: () => void;
 }
 
 export const NumericSliderControl: React.FC<NumericSliderControlProps> = ({
   param,
   value,
   onChange,
-  onReset,
 }) => {
   const decimals = getDecimalPlaces(param.step);
   const [draftValue, setDraftValue] = useState<string>(value.toFixed(decimals));
@@ -75,19 +73,10 @@ export const NumericSliderControl: React.FC<NumericSliderControlProps> = ({
     }
   };
 
-  const handleDoubleClickReset = () => {
-    layerStore.beginTransaction();
-    if (onReset) onReset();
-    else onChange(param.default);
-    layerStore.commit();
-  };
-
   return (
     <div key={param.key} className="settings-control-group" onWheel={handleWheel}>
       <div className="settings-control-header">
-        <label className="settings-label" onDoubleClick={handleDoubleClickReset}>
-          {param.label}
-        </label>
+        <label className="settings-label">{param.label}</label>
         <div className="settings-numeric-input-wrapper">
           <input
             type="text"
@@ -133,7 +122,6 @@ export const NumericSliderControl: React.FC<NumericSliderControlProps> = ({
         className="settings-slider"
         onPointerDown={() => layerStore.beginTransaction()}
         onPointerUp={() => layerStore.commit()}
-        onDoubleClick={handleDoubleClickReset}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         data-testid={`param-slider-${param.key}`}
       />
@@ -160,16 +148,6 @@ export const SettingsPanel: React.FC = () => {
     layerStore.beginTransaction();
     layerStore.updateParams(activeLayer.id, { ...effectDef.defaultParams } as any);
     layerStore.commit();
-  };
-
-  const handleResetParam = (key: string) => {
-    if (!activeLayer || !effectDef) return;
-    const defaultVal = (effectDef.defaultParams as Record<string, any>)[key];
-    if (defaultVal !== undefined) {
-      layerStore.beginTransaction();
-      handleParamChange(key, defaultVal);
-      layerStore.commit();
-    }
   };
 
   const CustomWidget =
@@ -255,7 +233,6 @@ export const SettingsPanel: React.FC = () => {
                     schema={effectDef.paramSchema}
                     params={activeLayer.params as any}
                     onChange={handleParamChange}
-                    onResetParam={handleResetParam}
                     layerId={activeLayer.id}
                   />
                 </div>

@@ -1,6 +1,6 @@
 {
   "allMatch": true,
-  "timestamp": "2026-10-08T13:03:48.371Z",
+  "timestamp": "2026-10-09T09:17:14.688Z",
   "results": [
     {
       "file": "01_empty_state_overlay.png",
@@ -29,10 +29,11 @@
     {
       "file": "04_props_curves_editor.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 2,
+      "maxDelta": 2,
       "baselineSize": 299268,
-      "afterSize": 299268
+      "afterSize": 299266
     },
     {
       "file": "05_props_hsl_sliders.png",
@@ -87,8 +88,9 @@
     {
       "file": "11_menu_file_open.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 1,
+      "maxDelta": 1,
       "baselineSize": 304422,
       "afterSize": 304422
     },
@@ -129,35 +131,37 @@
     {
       "file": "16_shortcuts_modal_fixed_and_conflict.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 756,
+      "maxDelta": 1,
       "baselineSize": 249456,
-      "afterSize": 249456
+      "afterSize": 249459
     },
     {
       "file": "17_preset_manager_modal.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 756,
+      "maxDelta": 1,
       "baselineSize": 250277,
-      "afterSize": 250277
+      "afterSize": 250285
     },
     {
       "file": "18_transform_overlay_snap_popover.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 756,
+      "maxDelta": 1,
       "baselineSize": 250277,
-      "afterSize": 250277
+      "afterSize": 250285
     },
     {
       "file": "19_new_project_confirm_modal.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 756,
-      "maxDelta": 1,
+      "byteMatch": true,
+      "diffPixels": 0,
       "baselineSize": 249428,
-      "afterSize": 249425
+      "afterSize": 249428
     },
     {
       "file": "20_self_test_modal.png",

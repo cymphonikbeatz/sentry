@@ -11,7 +11,6 @@ export interface ControlRendererProps {
   schema: readonly ParamSchemaItem[];
   params: Record<string, any>;
   onChange: (key: string, value: any) => void;
-  onResetParam?: (key: string) => void;
   layerId?: string;
 }
 
@@ -19,7 +18,6 @@ export const ControlRenderer: React.FC<ControlRendererProps> = ({
   schema,
   params,
   onChange,
-  onResetParam,
   layerId,
 }) => {
   const renderControl = (param: ParamSchemaItem) => {
@@ -46,7 +44,6 @@ export const ControlRenderer: React.FC<ControlRendererProps> = ({
             param={param}
             value={val}
             onChange={(newVal) => onChange(param.key, newVal)}
-            onReset={onResetParam ? () => onResetParam(param.key) : undefined}
           />
         );
       }
@@ -55,12 +52,7 @@ export const ControlRenderer: React.FC<ControlRendererProps> = ({
         const checked = typeof currentValue === 'boolean' ? currentValue : param.default;
         return (
           <div key={param.key} className="settings-control-group toggle">
-            <label
-              className="settings-label"
-              onDoubleClick={onResetParam ? () => onResetParam(param.key) : undefined}
-            >
-              {param.label}
-            </label>
+            <label className="settings-label">{param.label}</label>
             <input
               type="checkbox"
               checked={checked}
@@ -75,12 +67,7 @@ export const ControlRenderer: React.FC<ControlRendererProps> = ({
         const selected = typeof currentValue === 'string' ? currentValue : param.default;
         return (
           <div key={param.key} className="settings-control-group">
-            <label
-              className="settings-label"
-              onDoubleClick={onResetParam ? () => onResetParam(param.key) : undefined}
-            >
-              {param.label}
-            </label>
+            <label className="settings-label">{param.label}</label>
             <select
               value={selected}
               onChange={(e) => onChange(param.key, e.target.value)}
@@ -100,12 +87,7 @@ export const ControlRenderer: React.FC<ControlRendererProps> = ({
         const colorVal = typeof currentValue === 'string' ? currentValue : param.default;
         return (
           <div key={param.key} className="settings-control-group">
-            <label
-              className="settings-label"
-              onDoubleClick={onResetParam ? () => onResetParam(param.key) : undefined}
-            >
-              {param.label}
-            </label>
+            <label className="settings-label">{param.label}</label>
             <div className="color-picker-wrap">
               <input
                 type="color"

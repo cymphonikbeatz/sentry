@@ -10,7 +10,7 @@ Effects in Sentry are fully modular and declared through the effect registry:
 1. **Effect Implementation** (`src/effects/<category>/<effectName>.ts`): Implements `EffectDefinition<TParams>` with WebGL2 shader pipelines, default parameters, and a declarative `paramSchema`.
 2. **Registry Registration** (`src/effects/registry.ts`): Registers the effect into `EFFECT_REGISTRY` so it appears in layer menus, stores, and serialization pipelines.
 3. **Inspector UI Generation** (`src/ui/ControlRenderer.tsx`): Automatically constructs responsive inspector controls from the effect's `paramSchema` items without touching `SettingsPanel.tsx`.
-4. **Custom Widgets** (Optional): Extracted standalone components (e.g. `CoordinatePad2D`, `CurvesEditor`) mounted via `CUSTOM_WIDGETS` or `customSettingsComponent`.
+4. **Custom Widgets** (Optional): Extracted standalone components (e.g. `CoordinatePad2D`, `CurvesEditor`) registered in `src/ui/widgetRegistry.ts` (`CUSTOM_WIDGETS`) or via `customSettingsComponent`.
 5. **GPU Golden Self-Tests** (Standing Rule 11): Deterministic WebGL golden characterization test ensuring consistent pixel rendering across GPU architectures.
 
 ---
@@ -215,17 +215,17 @@ Only extract a custom widget if the effect requires an interactive canvas, graph
 - **`LayerMaskSettings`**: Dedicated mask painting toolbar, invert toggle, feather, and density controls.
 
 ### How to Attach a Custom Widget
-- **Standard Effects (No custom widget needed)**: 90%+ of effects use declarative `paramSchema` and require **ZERO edits to `SettingsPanel.tsx` or `ControlRenderer.tsx`**.
-- **Effects with Custom Widgets**: If an effect requires a bespoke interactive React widget (like `CurvesEditor` or `CoordinatePad2D`), it is registered directly in the `CUSTOM_WIDGETS` dictionary inside `src/ui/SettingsPanel.tsx`:
+- **Standard Effects (No custom widget needed)**: 90%+ of effects use declarative `paramSchema` and require **ZERO edits to `SettingsPanel.tsx`, `widgetRegistry.ts`, or `ControlRenderer.tsx`**.
+- **Effects with Custom Widgets**: If an effect requires a bespoke interactive React widget (like `CurvesEditor` or `CoordinatePad2D`), it is registered directly in the `CUSTOM_WIDGETS` dictionary in `src/ui/widgetRegistry.ts`:
 ```typescript
-// In src/ui/SettingsPanel.tsx
-const CUSTOM_WIDGETS: Record<string, React.ComponentType<any>> = {
+// In src/ui/widgetRegistry.ts
+export const CUSTOM_WIDGETS: Record<string, React.ComponentType<any>> = {
   curves: CurvesSettings,
   vignette: VignetteSettings,
   my_effect: MyCustomSettingsWidget, // Add 1 line here
 };
 ```
-*Note*: Do NOT import React components into pure WebGL effect shader definitions (`src/effects/**/*.ts`), as this introduces circular dependency cycles (`shader -> component -> store -> registry -> shader`). Registering in `CUSTOM_WIDGETS` keeps WebGL rendering cleanly decoupled from React UI. No changes to `ControlRenderer.tsx` are ever required.
+*Note*: Do NOT import React components into pure WebGL effect shader definitions (`src/effects/**/*.ts`), as this introduces circular dependency cycles (`shader -> component -> store -> registry -> shader`). Registering in `src/ui/widgetRegistry.ts` keeps WebGL rendering cleanly decoupled from React UI without inflating `SettingsPanel.tsx`. No changes to `SettingsPanel.tsx` or `ControlRenderer.tsx` are required.
 
 ---
 

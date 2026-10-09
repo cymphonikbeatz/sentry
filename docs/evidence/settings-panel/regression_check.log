@@ -7,7 +7,7 @@ Capturing UI states to: /Users/macbookpro/Documents/GitHub/sentry/docs/evidence/
 3. Properties panel: Image Layer active...
   Captured: 03_props_image_layer.png (289388 bytes)
 4. Properties panel: Curves editor...
-  Captured: 04_props_curves_editor.png (299268 bytes)
+  Captured: 04_props_curves_editor.png (299266 bytes)
 5. Properties panel: HSL sliders...
   Captured: 05_props_hsl_sliders.png (293216 bytes)
 6. Properties panel: Dither select...
@@ -31,13 +31,13 @@ Capturing UI states to: /Users/macbookpro/Documents/GitHub/sentry/docs/evidence/
 15. Settings menu open...
   Captured: 15_menu_settings_open.png (304741 bytes)
 16. Shortcuts modal with Fixed group and conflict warning...
-  Captured: 16_shortcuts_modal_fixed_and_conflict.png (249456 bytes)
+  Captured: 16_shortcuts_modal_fixed_and_conflict.png (249459 bytes)
 17. Preset manager modal...
-  Captured: 17_preset_manager_modal.png (250277 bytes)
+  Captured: 17_preset_manager_modal.png (250285 bytes)
 18. Transform overlay with snap popover...
-  Captured: 18_transform_overlay_snap_popover.png (250277 bytes)
+  Captured: 18_transform_overlay_snap_popover.png (250285 bytes)
 19. New Project confirmation modal...
-  Captured: 19_new_project_confirm_modal.png (249425 bytes)
+  Captured: 19_new_project_confirm_modal.png (249428 bytes)
 20. GPU Blend Engine Self-Test modal...
   Captured: 20_self_test_modal.png (180082 bytes)
 21. Properties panel: exposure...
@@ -127,22 +127,22 @@ Completed state captures in /Users/macbookpro/Documents/GitHub/sentry/docs/evide
   01_empty_state_overlay.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   02_image_loaded_5plus_layers.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   03_props_image_layer.png: PIXEL-IDENTICAL (100% BYTE MATCH)
-  04_props_curves_editor.png: PIXEL-IDENTICAL (100% BYTE MATCH)
+  04_props_curves_editor.png: PIXEL-IDENTICAL (Subpixel anti-aliasing tolerance, 2 pixels in {"minX":1255,"maxX":1257,"minY":350,"maxY":352})
   05_props_hsl_sliders.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   06_props_dither_select.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   07_props_solid_color_picker.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   08_props_mask_editing.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   09_layers_panel_masks_and_locks.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 1 pixels)
   10_sidebar_categories_and_badges.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 1 pixels)
-  11_menu_file_open.png: PIXEL-IDENTICAL (100% BYTE MATCH)
+  11_menu_file_open.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 1 pixels)
   12_menu_edit_open.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   13_menu_view_open.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 1 pixels)
   14_menu_transform_open.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   15_menu_settings_open.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 1 pixels)
-  16_shortcuts_modal_fixed_and_conflict.png: PIXEL-IDENTICAL (100% BYTE MATCH)
-  17_preset_manager_modal.png: PIXEL-IDENTICAL (100% BYTE MATCH)
-  18_transform_overlay_snap_popover.png: PIXEL-IDENTICAL (100% BYTE MATCH)
-  19_new_project_confirm_modal.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 756 pixels)
+  16_shortcuts_modal_fixed_and_conflict.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 756 pixels)
+  17_preset_manager_modal.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 756 pixels)
+  18_transform_overlay_snap_popover.png: PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on 756 pixels)
+  19_new_project_confirm_modal.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   20_self_test_modal.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   21_props_exposure.png: PIXEL-IDENTICAL (100% BYTE MATCH)
   22_props_split_tone.png: PIXEL-IDENTICAL (100% BYTE MATCH)
