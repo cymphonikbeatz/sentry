@@ -582,6 +582,132 @@ async function dumpAll19StatesStyles(client, label) {
   `);
   await delay(300);
 
+  // States 21 to 55: Properties panel for all 35 effects at default parameters
+  const effectList = [
+    { num: '21', id: 'exposure' },
+    { num: '22', id: 'split_tone' },
+    { num: '23', id: 'bloom' },
+    { num: '24', id: 'soft_focus' },
+    { num: '25', id: 'fringing' },
+    { num: '26', id: 'vignette' },
+    { num: '27', id: 'grain' },
+    { num: '28', id: 'light_streak' },
+    { num: '29', id: 'image_layer' },
+    { num: '30', id: 'solid_color' },
+    { num: '31', id: 'curves' },
+    { num: '32', id: 'hsl' },
+    { num: '33', id: 'white_balance' },
+    { num: '34', id: 'gaussian_blur' },
+    { num: '35', id: 'sharpen' },
+    { num: '36', id: 'dust_and_scratches' },
+    { num: '37', id: 'light_leaks' },
+    { num: '38', id: 'paper_texture' },
+    { num: '39', id: 'ascii' },
+    { num: '40', id: 'binary_code' },
+    { num: '41', id: 'hex_dump' },
+    { num: '42', id: 'braille' },
+    { num: '43', id: 'emoji' },
+    { num: '44', id: 'morse_code' },
+    { num: '45', id: 'matrix_rain' },
+    { num: '46', id: 'typewriter' },
+    { num: '47', id: 'dithering' },
+    { num: '48', id: 'halftone' },
+    { num: '49', id: 'dots' },
+    { num: '50', id: 'pixelate' },
+    { num: '51', id: 'threshold' },
+    { num: '52', id: 'stippling' },
+    { num: '53', id: 'heatmap' },
+    { num: '54', id: 'risograph' },
+    { num: '55', id: 'pointillism' },
+  ];
+
+  for (const eff of effectList) {
+    await client.evaluate(`
+      (() => {
+        const store = window.__LAYER_STORE__;
+        const layer = store.addEffectLayer('${eff.id}');
+        if (layer) store.setActiveLayer(layer.id);
+      })()
+    `);
+    await delay(300);
+    await recordState(eff.num, `props_${eff.id}`);
+  }
+
+  // 56. Custom widget non-default: Curves editor with custom points
+  await client.evaluate(`
+    (() => {
+      const store = window.__LAYER_STORE__;
+      const layer = store.addEffectLayer('curves');
+      if (layer) {
+        store.setActiveLayer(layer.id);
+        store.updateParams(layer.id, {
+          master: [{x:0, y:0}, {x:0.25, y:0.15}, {x:0.75, y:0.85}, {x:1, y:1}],
+          red: [{x:0, y:0}, {x:0.5, y:0.7}, {x:1, y:1}],
+          green: [{x:0, y:0}, {x:1, y:1}],
+          blue: [{x:0, y:0}, {x:0.5, y:0.3}, {x:1, y:1}],
+        });
+      }
+    })()
+  `);
+  await delay(300);
+  await recordState('56', 'props_custom_curves_nondefault');
+
+  // 57. Custom widget non-default: HSL with adjusted sliders
+  await client.evaluate(`
+    (() => {
+      const store = window.__LAYER_STORE__;
+      const layer = store.addEffectLayer('hsl');
+      if (layer) {
+        store.setActiveLayer(layer.id);
+        store.updateParams(layer.id, { hue: 45, saturation: 1.5, lightness: -0.2 });
+      }
+    })()
+  `);
+  await delay(300);
+  await recordState('57', 'props_custom_hsl_nondefault');
+
+  // 58. Custom widget non-default: Image layer transform controls
+  await client.evaluate(`
+    (() => {
+      const store = window.__LAYER_STORE__;
+      const layer = store.addEffectLayer('image_layer');
+      if (layer) {
+        store.setActiveLayer(layer.id);
+        store.updateParams(layer.id, { scale: 1.5, rotation: 30, offsetX: 40, offsetY: -20, flipH: true });
+      }
+    })()
+  `);
+  await delay(300);
+  await recordState('58', 'props_custom_image_layer_nondefault');
+
+  // 59. Custom widget non-default: Vignette coordinate pad moved
+  await client.evaluate(`
+    (() => {
+      const store = window.__LAYER_STORE__;
+      const layer = store.addEffectLayer('vignette');
+      if (layer) {
+        store.setActiveLayer(layer.id);
+        store.updateParams(layer.id, { centerX: 0.75, centerY: 0.25, strength: 0.8, size: 0.5 });
+      }
+    })()
+  `);
+  await delay(300);
+  await recordState('59', 'props_custom_vignette_pad_nondefault');
+
+  // 60. Custom widget non-default: Text effect background blur active
+  await client.evaluate(`
+    (() => {
+      const store = window.__LAYER_STORE__;
+      const layer = store.addEffectLayer('ascii');
+      if (layer) {
+        store.setActiveLayer(layer.id);
+        store.updateParams(layer.id, { drawBackground: true, backgroundBlur: 15 });
+      }
+    })()
+  `);
+  await delay(300);
+  await recordState('60', 'props_custom_text_bgblur_nondefault');
+
   return statesDump;
 }
 
@@ -847,7 +973,9 @@ async function runSession(url, label, workDir) {
   await delay(2000);
   await preparePage(client);
 
-  const outDir = path.join(process.cwd(), 'docs/evidence/css-split');
+  const outDir = process.env.CAPTURE_OUT_DIR
+    ? path.resolve(process.env.CAPTURE_OUT_DIR)
+    : path.join(process.cwd(), 'docs/evidence/settings-panel');
   fs.mkdirSync(outDir, { recursive: true });
 
   // 1. Dump 19 states computed styles

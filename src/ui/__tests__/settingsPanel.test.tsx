@@ -109,6 +109,46 @@ describe('SettingsPanel Component Tests (Tasks 2, 4, 5, 9)', () => {
     expect(badge?.textContent).toBe('(0.50, 0.50)');
   });
 
+  it('records exactly one undo transaction per vignette 2D coordinate pad drag', () => {
+    layerStore.addEffectLayer('vignette');
+    const { getByTestId } = render(<SettingsPanel />);
+
+    const pad = getByTestId('vignette-coordinate-pad');
+    pad.getBoundingClientRect = () => ({
+      left: 100,
+      top: 100,
+      width: 200,
+      height: 200,
+      right: 300,
+      bottom: 300,
+      x: 100,
+      y: 100,
+      toJSON: () => {},
+    });
+
+    const pastBefore = (layerStore as any).history.pastLength;
+
+    // Pointer down begins transaction
+    fireEvent.pointerDown(pad, { clientX: 200, clientY: 200, pointerId: 1 });
+    // Pointer move continues transaction
+    fireEvent.pointerMove(pad, { clientX: 250, clientY: 150, pointerId: 1 });
+    // Pointer up commits transaction
+    fireEvent.pointerUp(pad, { pointerId: 1 });
+
+    const pastAfter = (layerStore as any).history.pastLength;
+    expect(pastAfter).toBe(pastBefore + 1);
+
+    const updatedParams = layerStore.getState().layers[1].params as any;
+    expect(updatedParams.centerX).toBe(0.75);
+    expect(updatedParams.centerY).toBe(0.75);
+
+    // Single undo reverts back to initial 0.5, 0.5
+    layerStore.undo();
+    const revertedParams = layerStore.getState().layers[1].params as any;
+    expect(revertedParams.centerX).toBe(0.5);
+    expect(revertedParams.centerY).toBe(0.5);
+  });
+
   it('renders interactive Curves spline editor with channel switching and control points (Task 10: Curves)', () => {
     layerStore.addEffectLayer('curves');
     const { getByTestId } = render(<SettingsPanel />);

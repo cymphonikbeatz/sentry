@@ -61,10 +61,17 @@ export type EffectCategory =
   | 'LINE'
   | 'GLITCH';
 
-export interface SliderParamSchema {
-  readonly type: 'slider';
+import type { ComponentType } from 'react';
+
+export interface BaseParamSchema {
   readonly key: string;
   readonly label: string;
+  readonly visibleIf?: (params: any) => boolean;
+  readonly dependsOn?: { readonly param: string; readonly value: any };
+}
+
+export interface SliderParamSchema extends BaseParamSchema {
+  readonly type: 'slider';
   readonly min: number;
   readonly max: number;
   readonly step: number;
@@ -73,40 +80,49 @@ export interface SliderParamSchema {
   readonly isSpatial?: boolean; // If true, stored normalized to image long edge
 }
 
-export interface ToggleParamSchema {
+export interface ToggleParamSchema extends BaseParamSchema {
   readonly type: 'toggle';
-  readonly key: string;
-  readonly label: string;
   readonly default: boolean;
 }
 
-export interface SelectParamSchema {
+export interface SelectParamSchema extends BaseParamSchema {
   readonly type: 'select';
-  readonly key: string;
-  readonly label: string;
   readonly options: readonly { readonly value: string; readonly label: string }[];
   readonly default: string;
 }
 
-export interface ColorParamSchema {
+export interface ColorParamSchema extends BaseParamSchema {
   readonly type: 'color';
-  readonly key: string;
-  readonly label: string;
   readonly default: string;
 }
 
-export interface LineParamSchema {
+export interface LineParamSchema extends BaseParamSchema {
   readonly type: 'line';
-  readonly key: string;
-  readonly label: string;
   readonly default: LineSegment;
 }
 
-export interface ImageParamSchema {
+export interface ImageParamSchema extends BaseParamSchema {
   readonly type: 'image';
-  readonly key: string;
-  readonly label: string;
   readonly default?: string;
+}
+
+export interface Vec2ParamSchema extends BaseParamSchema {
+  readonly type: 'vec2';
+  readonly default: { readonly x: number; readonly y: number };
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number;
+}
+
+export interface SegmentedParamSchema extends BaseParamSchema {
+  readonly type: 'segmented';
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly default: string;
+}
+
+export interface GroupParamSchema extends BaseParamSchema {
+  readonly type: 'group';
+  readonly description?: string;
 }
 
 export type ParamSchemaItem =
@@ -115,7 +131,16 @@ export type ParamSchemaItem =
   | SelectParamSchema
   | ColorParamSchema
   | LineParamSchema
-  | ImageParamSchema;
+  | ImageParamSchema
+  | Vec2ParamSchema
+  | SegmentedParamSchema
+  | GroupParamSchema;
+
+export interface CustomSettingsProps<P extends LayerParams = LayerParams> {
+  layer: any;
+  params: P;
+  onChange: (params: P) => void;
+}
 
 export interface EffectRenderContext {
   gl: WebGL2RenderingContext;
@@ -140,6 +165,7 @@ export interface EffectDefinition<P extends LayerParams = LayerParams> {
   readonly defaultParams: P;
   readonly paramSchema: readonly ParamSchemaItem[];
   readonly isLive?: boolean;
+  readonly customSettingsComponent?: ComponentType<CustomSettingsProps<P>>;
   init?(gl: WebGL2RenderingContext): void;
   render(context: EffectRenderContext, params: P): void;
   dispose(): void;

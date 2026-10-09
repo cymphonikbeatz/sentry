@@ -68,6 +68,7 @@ export class EmojiEffect implements EffectDefinition<EmojiParams> {
       step: 1,
       default: 0,
       unit: 'px',
+      visibleIf: (params: any) => Boolean(params.drawBackground),
     },
   ];
 

@@ -80,6 +80,7 @@ export class MorseCodeEffect implements EffectDefinition<MorseCodeParams> {
       step: 1,
       default: 0,
       unit: 'px',
+      visibleIf: (params: any) => Boolean(params.drawBackground),
     },
   ];
 

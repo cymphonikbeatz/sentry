@@ -85,6 +85,7 @@ export class TypewriterEffect implements EffectDefinition<TypewriterParams> {
       step: 1,
       default: 0,
       unit: 'px',
+      visibleIf: (params: any) => Boolean(params.drawBackground),
     },
     {
       type: 'slider',

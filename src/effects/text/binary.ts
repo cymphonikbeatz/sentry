@@ -81,6 +81,7 @@ export class BinaryCodeEffect implements EffectDefinition<BinaryCodeParams> {
       step: 1,
       default: 0,
       unit: 'px',
+      visibleIf: (params: any) => Boolean(params.drawBackground),
     },
     {
       type: 'slider',
