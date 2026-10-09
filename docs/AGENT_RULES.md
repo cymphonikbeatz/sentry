@@ -64,3 +64,7 @@ These apply to every task. If a task prompt conflicts with a rule, stop and ask.
 
 ## 14. UI REFACTORS
 - Any change that must not alter the UI is proven by committed before/after screenshots plus a computed-style diff (scripts/capture_ui_baseline.mjs, scripts/verify_css_advanced.mjs, scripts/verify_ruleset.mjs), including hover/focus/active and dynamic-class states. New UI states you add go into the baseline.
+- **Visual Regression Pass Criteria**:
+  - The baseline reference is recorded in `docs/evidence/settings-panel/baseline/` with empirical noise bounds in `docs/evidence/baseline-noise.json`.
+  - For future PRs comparing `--after` against baseline: every state must be **byte-identical** to the baseline reference PNG, unless the state is explicitly listed in `docs/evidence/baseline-noise.json`.
+  - For states in the recorded noise set (e.g. backdrop blur, SVG curve antialiasing, GPU rasterizer 1-LSB jitter), differences are accepted **only if** their `maxDelta` and `diffPixels` stay strictly within or equal to the recorded noise range. Any state not in the noise set that differs, or any difference exceeding the recorded noise floor, is an immediate regression failure.

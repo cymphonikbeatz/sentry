@@ -958,34 +958,63 @@ async function main() {
 
       console.log('\n=== COMPARING BASELINE vs AFTER ===');
       const baselineDir = path.join(baseDir, 'baseline');
-      const files = fs.readdirSync(baselineDir).filter((f) => f.endsWith('.png'));
+      const files = fs.readdirSync(baselineDir).filter((f) => f.endsWith('.png')).sort();
       let allMatch = true;
       const diffResults = [];
+
+      const noisePath = path.resolve('docs/evidence/baseline-noise.json');
+      let noiseSet = {};
+      if (fs.existsSync(noisePath)) {
+        try {
+          noiseSet = JSON.parse(fs.readFileSync(noisePath, 'utf8')).noiseSet || {};
+        } catch {}
+      }
 
       for (const file of files) {
         const b1 = fs.readFileSync(path.join(baselineDir, file));
         const b2 = fs.readFileSync(path.join(afterDir, file));
         const cmp = await compareImages(b1, b2);
+
+        const noiseInfo = noiseSet[file];
+        let stateMatch = false;
+        let status = '';
+
+        if (cmp.byteMatch || cmp.diffPixels === 0) {
+          stateMatch = true;
+          status = cmp.byteMatch
+            ? 'BYTE-IDENTICAL (100% exact byte match)'
+            : 'BYTE-IDENTICAL (0 diff pixels)';
+        } else if (noiseInfo) {
+          const maxAllowedDelta = noiseInfo.maxDelta;
+          const maxAllowedPixels = Math.max(
+            noiseInfo.maxDiffPixels,
+            noiseInfo.vsReference ? noiseInfo.vsReference.maxDiffPixels : noiseInfo.maxDiffPixels
+          );
+          if (cmp.maxDelta <= maxAllowedDelta && cmp.diffPixels <= maxAllowedPixels) {
+            stateMatch = true;
+            status = `WITHIN RECORDED NOISE FLOOR (max delta ${cmp.maxDelta} <= ${maxAllowedDelta}, ${cmp.diffPixels} <= ${maxAllowedPixels} pixels)`;
+          } else {
+            stateMatch = false;
+            status = `EXCEEDED RECORDED NOISE FLOOR (${cmp.diffPixels} pixels differ > ${maxAllowedPixels} max allowed, max delta ${cmp.maxDelta} > ${maxAllowedDelta} max allowed)`;
+          }
+        } else {
+          stateMatch = false;
+          status = `MISMATCH (state not in noise set must be byte-identical, got ${cmp.diffPixels} diff pixels, max delta ${cmp.maxDelta})`;
+        }
+
         diffResults.push({
           file,
-          match: cmp.match,
+          match: stateMatch,
           byteMatch: cmp.byteMatch,
           diffPixels: cmp.diffPixels,
           maxDelta: cmp.maxDelta,
           baselineSize: b1.length,
           afterSize: b2.length,
+          status,
         });
-        const status = cmp.byteMatch
-          ? 'PIXEL-IDENTICAL (100% BYTE MATCH)'
-          : cmp.diffPixels === 0
-          ? 'PIXEL-IDENTICAL (0 pixel diff)'
-          : cmp.maxDelta <= 1
-          ? `PIXEL-IDENTICAL (GPU 1-LSB rasterizer precision, max delta 1 on ${cmp.diffPixels} pixels)`
-          : cmp.match
-          ? `PIXEL-IDENTICAL (Subpixel anti-aliasing tolerance, ${cmp.diffPixels} pixels in ${JSON.stringify(cmp.bbox)})`
-          : `DIFF DETECTED (${cmp.diffPixels} pixels differ, max delta ${cmp.maxDelta}, bbox: ${JSON.stringify(cmp.bbox)})`;
+
         console.log(`  ${file}: ${status}`);
-        if (!cmp.match) allMatch = false;
+        if (!stateMatch) allMatch = false;
       }
 
       const reportPath = path.join(baseDir, 'diff_report.json');
