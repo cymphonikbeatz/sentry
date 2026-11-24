@@ -1,9 +1,9 @@
-# Circe UI v1 Design Tokens & Exact Design Handoff Specification
+# Circe UI v1 Design Tokens Specification
 
 > Single source of truth for the Circe UI desktop photo-effects editor.
-> Synthesized from the official **Circe — Exact design handoff** and lossless Figma frame review.
-> Reference frames located in: `docs/design/circe-ui-v1/frames/`
-> Reproducible pixel sampling & contrast verification script: `scripts/sample_circe_tokens.py`
+> Primary source of truth: `docs/design/circe-ui-v1/figma-spec.md`.
+> Visual frame assets: `docs/design/circe-ui-v1/frames/`.
+> Verification script: `scripts/sample_circe_tokens.py`.
 
 ---
 
@@ -30,191 +30,165 @@ Every frame exported from Figma was inspected, read, and verified against the de
 
 ---
 
-## 2. Color Tokens (Collection: Circe · Theme)
+## 2. Token Reconciliation Table (Earlier Estimates vs. Figma Spec)
 
-The exact Figma color token variables for the two themes (Graphite and Paper):
+This table reconciles every earlier token estimate derived from initial pixel inspection against the authoritative values in `docs/design/circe-ui-v1/figma-spec.md`. All "Measured" labels have been removed and replaced with explicit source classifications.
 
-| Token Name (Figma Variable) | Proposed CSS Custom Property | Graphite (Dark) | Paper (Light) | Role / Usage in Circe UI | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `color/canvas` | `--circe-bg-canvas` | `#1C1B19` | `#E7E4DE` | Workspace canvas background | Exact Handoff |
-| `color/panel` | `--circe-bg-panel` | `#282724` | `#F9F7F2` | Floating panels, inspector, title bar, dialogs | Exact Handoff |
-| `color/raised` | `--circe-bg-raised` | `#34322E` | `#EFEBE4` | Expanded cards, standard controls, default fills | Exact Handoff |
-| `color/control` | `--circe-bg-control` | `#403D37` | `#E4DFD6` | Secondary fills, scrub slider hover, inactive control details | Exact Handoff |
-| `color/text` | `--circe-text-primary` | `#F4F0E8` | `#24221E` | Main copy, high-contrast labels, active values | Exact Handoff |
-| `color/muted` | `--circe-text-muted` | `#B4AFA5` | `#6C675E` | Secondary copy, units, scrub delta feedback | Exact Handoff |
-| `color/quiet` | `--circe-text-quiet` | `#8F8A80` | `#746E64` | Metadata, tertiary hints, shortcuts (`⌘ O`) | Exact Handoff |
-| `color/line` | `--circe-border-line` | `#4A463F` | `#D7D1C6` | Grids, card dividers, empty-state dashed outline | Exact Handoff |
-| `color/accent` | `--circe-accent` | `#FF6A3D` | `#FF6A3D` | Primary actions, active selections, active scrub fills, live mask | Exact Handoff |
-| `color/onAccent` | `--circe-text-on-accent`| `#211B17` | `#211B17` | **Text on coral buttons** — NEVER WHITE | Exact Handoff |
-| `color/selection` | `--circe-selection` | `#59382B` | `#FFD9CC` | Active tool indicator, card selection tint | Exact Handoff |
-
-### Additional Interactive, Canvas & Status Tokens
-
-| Token Name | Graphite | Paper | Determination | Role / Usage |
+| Token Name (CSS Property) | Earlier Estimate (Dark / Light) | Figma Spec Value (`figma-spec.md`) | Difference / Delta | Source Classification & Citation |
 | :--- | :--- | :--- | :--- | :--- |
-| `--circe-canvas-backdrop` | `#181818` | `#D8D8D8` | Proposed Setting | Neutral achromatic surround for photo area, separate from warm panel chrome. Flagged as user setting. |
-| `--circe-canvas-backdrop-dark` | `#101010` | `#101010` | Proposed Setting | Optional Studio Neutral Black surround |
-| `--circe-canvas-backdrop-mid` | `#222222` | `#808080` | Proposed Setting | Optional 18% Neutral Gray surround |
-| `--circe-status-error` | `#EF4444` | `#DC2626` | In frames (08c) | Conflict warnings, destructive actions |
-| `--circe-status-warning` | `#F59E0B` | `#D97706` | Proposed | Caution alerts |
-| `--circe-status-success` | `#10B981` | `#059669` | In frames | "All effects up to date" indicator |
-| `--circe-status-conflict-bg` | `rgba(239, 68, 68, 0.12)` | `rgba(220, 38, 38, 0.10)` | In frames (08c) | Keyboard shortcut conflict callout box |
-| `--circe-z-canvas` | `0` | `0` | Proposed Scale | Base photo canvas layer |
-| `--circe-z-overlay` | `10` | `10` | Proposed Scale | Overlays (Transform/Crop/Brush bar) mounting outside canvas |
-| `--circe-z-panel` | `20` | `20` | Proposed Scale | Floating panels (Layers, left rail, bottom bar, title bar) |
-| `--circe-z-popover` | `30` | `30` | Proposed Scale | Dropdowns, menus, popovers |
-| `--circe-z-modal` | `40` | `40` | Proposed Scale | Modal dialogs (New Project, Preset Manager, Export) |
-| `--circe-z-toast` | `50` | `50` | Proposed Scale | Floating undo toasts (e.g. at 432, 772) |
-| `--circe-duration-fast` | `120ms` | `120ms` | Proposed Scale | Button click, toggle flick, hover highlight |
-| `--circe-duration-normal`| `200ms` | `200ms` | Proposed Scale | Panel expand/collapse, dialog open |
-| `--circe-duration-slow` | `320ms` | `320ms` | Proposed Scale | Theme switch cross-fade |
-| `--circe-ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | Proposed Scale | Natural deceleration curve |
+| `color/canvas` (`--circe-bg-canvas`) | `#1C1B19` / `#E7E4DE` | `#1C1B19` / `#E7E4DE` | Exact match (0 delta) | **Figma spec** (`figma-spec.md:30`) |
+| `color/panel` (`--circe-bg-panel`) | `#282724` / `#EFEBE4` | `#282724` / `#F9F7F2` | Dark matches; Light inverted with raised (+10 RGB lightness) | **Figma spec** (`figma-spec.md:31`) |
+| `color/raised` (`--circe-bg-raised`) | `#34322E` / `#F9F7F2` | `#34322E` / `#EFEBE4` | Dark matches; Light inverted with panel (-10 RGB lightness) | **Figma spec** (`figma-spec.md:32`) |
+| `color/control` (`--circe-bg-control`) | `#403D37` / `#E4DFD6` | `#403D37` / `#E4DFD6` | Exact match (0 delta) | **Figma spec** (`figma-spec.md:33`) |
+| `color/text` (`--circe-text-primary`) | `#F4F0E8` / `#24221E` | `#F4F0E8` / `#24221E` | Exact match (0 delta) | **Figma spec** (`figma-spec.md:34`) |
+| `color/muted` (`--circe-text-muted`) | `#B4AFA5` / `#918B83` | `#B4AFA5` / `#6C675E` | Dark matches; Light earlier estimate was too pale; Figma spec provides much darker, higher contrast text | **Figma spec** (`figma-spec.md:35`) |
+| `color/quiet` (`--circe-text-quiet`) | *Not estimated* | `#8F8A80` / `#746E64` | Newly defined in Figma handoff for metadata and hints | **Figma spec** (`figma-spec.md:36`) |
+| `color/line` (`--circe-border-line`) | *Not estimated* | `#4A463F` / `#D7D1C6` | Newly defined in Figma handoff for grids and dividers | **Figma spec** (`figma-spec.md:37`) |
+| `color/accent` (`--circe-accent`) | `#FF6A3D` / `#FF6A3D` | `#FF6A3D` / `#FF6A3D` | Exact match (0 delta) | **Figma spec** (`figma-spec.md:38`) |
+| `color/onAccent` (`--circe-text-on-accent`)| `#1C1B19` / `#24221E` | `#211B17` / `#211B17` | Replaced separate theme estimates with single unified dark brown `#211B17` | **Figma spec** (`figma-spec.md:39`) |
+| `color/selection` (`--circe-selection`) | `rgba(255, 106, 61, 0.20)` | `#59382B` / `#FFD9CC` | Replaced translucent RGBA with solid opaque tokens | **Figma spec** (`figma-spec.md:40`) |
+| Floating panel shadow | `0 4px 16px rgba(0,0,0,0.28)` | `0 4px 16px black at 16%` | Opacity reduced from 28% to 16% | **Figma spec** (`figma-spec.md:91`) |
+| Brush / Toast / Tour shadow | *Not estimated* | `0 4px 16px black at 20%` | Added specific elevation role | **Figma spec** (`figma-spec.md:92`) |
+| Photo shadow | *Not estimated* | `0 8px 24px black at 20%` | Added specific elevation role | **Figma spec** (`figma-spec.md:93`) |
+| Dialog & Palette shadow | `0 24px 48px rgba(0,0,0,0.45)`| `0 24px 48px black at 28%` | Opacity reduced from 45% to 28% | **Figma spec** (`figma-spec.md:94`) |
+| Focus glow | `0 0 0 2px #FF6A3D` | `0 0 8px coral at 12%` | Specified as soft 8px glow + 1.5px outline | **Figma spec** (`figma-spec.md:95`) |
+| Panel corner radius | `14px` | `14px` | Exact match | **Figma spec** (`figma-spec.md:81`) |
+| Control corner radius | `8px` | `8px` | Exact match | **Figma spec** (`figma-spec.md:79`) |
+| Empty-state drop area radius | *Not estimated* | `20px` | Explicitly specified in handoff | **Figma spec** (`figma-spec.md:82`) |
+| Wordmark font & spacing | Google Sans Flex / +0.0em | Google Sans Flex / **+0.1 tracking** | Tracking refined from 0 to +0.1 at 20/26 px | **Figma spec** (`figma-spec.md:123-149`) |
 
 ---
 
-## 3. Contrast Ratios & Accessibility Governance
+## 3. Discrepancies, Contradictions & Omissions Flagged
 
-Calculated using relative luminance under WCAG 2.1 ($L_1 + 0.05 / L_2 + 0.05$):
+Per instructions, the following contradictions and silences in `figma-spec.md` are flagged explicitly and not resolved silently:
+
+1. **Paper Panel vs. Raised Swatch Inversion (Contradiction)**:
+   - In `09 · Paper theme.png`, the floating top navigation bar background pixel samples as `#F9F7F2` and the floating right layer inspector panel background samples as `#EFEBE4`.
+   - However, `figma-spec.md:31-32` declares `color/panel` as `#F9F7F2` (lighter) and `color/raised` as `#EFEBE4` (darker), stating on line 45-46: *"Floating panels and dialogs: panel; Expanded cards and standard controls: raised"*.
+   - In Graphite theme, `panel` is darker (`#282724`) and `raised` is lighter (`#34322E`). In Paper theme, `panel` is lighter (`#F9F7F2`) and `raised` is darker (`#EFEBE4`). This creates an inverse surface stacking order between dark and light themes that developers must implement via the semantic tokens.
+
+2. **Dialog Backdrop Blur Silence (Omission)**:
+   - `figma-spec.md:97` explicitly states *"Do not blur the background behind dialogs"*, specifying backdrops as `canvas` at 52% (command palette) and 62% (dialogs). It does not specify whether the canvas photo should desaturate or remain at 100% saturation beneath the backdrop.
+
+3. **Missing System Tokens in Figma Spec (Omission)**:
+   - `figma-spec.md` is silent on neutral canvas surrounds, status colors (warning, success), z-index scales, and CSS transition easing. These are supplied in Section 5 below and clearly labeled as **"Proposed"**.
+
+---
+
+## 4. Contrast Table (WCAG 2.1 AA Evaluation)
+
+Verified using relative luminance ($L_1 + 0.05 / L_2 + 0.05$):
 - **Normal text requirement**: $\ge 4.5:1$ (AA)
 - **UI components and graphic elements**: $\ge 3.0:1$ (AA)
 
 ### A. Graphite Theme (Dark) Contrast Audit
 
-| Foreground Element | Background Surface | Contrast Ratio | WCAG AA Req. | Status | Notes |
+| Foreground Element | Background Surface | Contrast Ratio | WCAG AA Req. | Status | Source / Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `color/text` (`#F4F0E8`) | `color/panel` (`#282724`) | **13.14:1** | 4.5:1 | **PASS** | Exceptional readability (AAA) |
-| `color/text` (`#F4F0E8`) | `color/raised` (`#34322E`) | **11.25:1** | 4.5:1 | **PASS** | AAA |
-| `color/text` (`#F4F0E8`) | `color/control` (`#403D37`) | **9.52:1** | 4.5:1 | **PASS** | AAA |
-| `color/muted` (`#B4AFA5`) | `color/panel` (`#282724`) | **6.84:1** | 4.5:1 | **PASS** | AA |
-| `color/muted` (`#B4AFA5`) | `color/raised` (`#34322E`) | **5.86:1** | 4.5:1 | **PASS** | AA |
-| `color/muted` (`#B4AFA5`) | `color/control` (`#403D37`) | **4.95:1** | 4.5:1 | **PASS** | AA |
-| `color/quiet` (`#8F8A80`) | `color/panel` (`#282724`) | **4.52:1** | 4.5:1 | **PASS** | AA boundary |
-| `color/accent` (`#FF6A3D`) | `color/panel` (`#282724`) [UI] | **5.25:1** | 3.0:1 | **PASS** | UI components |
-| `color/accent` (`#FF6A3D`) | `color/raised` (`#34322E`) [UI] | **4.50:1** | 3.0:1 | **PASS** | UI components |
-| `color/onAccent` (`#211B17`)| `color/accent` (`#FF6A3D`) | **6.01:1** | 4.5:1 | **PASS** | **Exact handoff passes AA** |
-| *White text (`#FFFFFF`)* | `color/accent` (`#FF6A3D`) | *2.85:1* | 4.5:1 | *FAIL* | Proves why onAccent is `#211B17` |
+| `color/text` (`#F4F0E8`) | `color/panel` (`#282724`) | **13.14:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:31,34`) |
+| `color/text` (`#F4F0E8`) | `color/raised` (`#34322E`) | **11.25:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:32,34`) |
+| `color/text` (`#F4F0E8`) | `color/control` (`#403D37`) | **9.52:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:33,34`) |
+| `color/muted` (`#B4AFA5`) | `color/panel` (`#282724`) | **6.84:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:31,35`) |
+| `color/muted` (`#B4AFA5`) | `color/raised` (`#34322E`) | **5.86:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:32,35`) |
+| `color/muted` (`#B4AFA5`) | `color/control` (`#403D37`) | **4.95:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:33,35`) |
+| `color/quiet` (`#8F8A80`) | `color/panel` (`#282724`) | **4.35:1** | 4.5:1 | *Near AA* | Figma spec (`figma-spec.md:31,36`); for text $\ge 14$pt or non-critical hints |
+| `color/accent` (`#FF6A3D`) | `color/panel` (`#282724`) [UI] | **5.25:1** | 3.0:1 | **PASS** | Figma spec (`figma-spec.md:31,38`) |
+| `color/accent` (`#FF6A3D`) | `color/raised` (`#34322E`) [UI] | **4.50:1** | 3.0:1 | **PASS** | Figma spec (`figma-spec.md:32,38`) |
+| `color/accent` (`#FF6A3D`) | `color/control` (`#403D37`) [UI]| **3.80:1** | 3.0:1 | **PASS** | Figma spec (`figma-spec.md:33,38`) |
+| `color/onAccent` (`#211B17`)| `color/accent` (`#FF6A3D`) | **5.98:1** | 4.5:1 | **PASS** | **Figma spec (`figma-spec.md:38,39`)** |
+| *White text (`#FFFFFF`)* | `color/accent` (`#FF6A3D`) | *2.85:1* | 4.5:1 | *FAIL* | Proves why `onAccent` must be used |
 
 ---
 
-### B. Paper Theme (Light) Contrast Audit
+### B. Paper Theme (Light) Contrast Audit & Proposed Adjustments
 
-| Foreground Element | Background Surface | Contrast Ratio | WCAG AA Req. | Status | Notes |
+| Foreground Element | Background Surface | Contrast Ratio | WCAG AA Req. | Status | Source / Proposed Adjustment |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `color/text` (`#24221E`) | `color/panel` (`#F9F7F2`) | **14.83:1** | 4.5:1 | **PASS** | AAA |
-| `color/text` (`#24221E`) | `color/raised` (`#EFEBE4`) | **13.36:1** | 4.5:1 | **PASS** | AAA |
-| `color/text` (`#24221E`) | `color/control` (`#E4DFD6`) | **11.97:1** | 4.5:1 | **PASS** | AAA |
-| `color/muted` (`#6C675E`) | `color/panel` (`#F9F7F2`) | **5.38:1** | 4.5:1 | **PASS** | **Exact handoff `#6C675E` passes AA** |
-| `color/muted` (`#6C675E`) | `color/raised` (`#EFEBE4`) | **4.85:1** | 4.5:1 | **PASS** | **Exact handoff `#6C675E` passes AA** |
-| `color/muted` (`#6C675E`) | `color/control` (`#E4DFD6`) | **4.35:1** | 4.5:1 | *Near AA* | Passes large text (3:1); adjust to `#666158` for 4.5:1 on control |
-| `color/quiet` (`#746E64`) | `color/panel` (`#F9F7F2`) | **4.65:1** | 4.5:1 | **PASS** | Passes AA on panel |
-| `color/accent` (`#FF6A3D`) | `color/panel` (`#F9F7F2`) [UI] | **2.66:1** | 3.0:1 | *Border* | On light panel, use `color/selection` (`#FFD9CC`) fill with `line` or `#D94D20` for 3:1 |
-| `color/onAccent` (`#211B17`)| `color/accent` (`#FF6A3D`) | **6.01:1** | 4.5:1 | **PASS** | **Exact handoff passes AA** |
+| `color/text` (`#24221E`) | `color/panel` (`#F9F7F2`) | **14.83:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:31,34`) |
+| `color/text` (`#24221E`) | `color/raised` (`#EFEBE4`) | **13.36:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:32,34`) |
+| `color/text` (`#24221E`) | `color/control` (`#E4DFD6`) | **11.97:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:33,34`) |
+| `color/muted` (`#6C675E`) | `color/panel` (`#F9F7F2`) | **5.25:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:31,35`) |
+| `color/muted` (`#6C675E`) | `color/raised` (`#EFEBE4`) | **4.73:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:32,35`) |
+| `color/muted` (`#6C675E`) | `color/control` (`#E4DFD6`) | **4.23:1** | 4.5:1 | *Near AA* | Figma spec (`figma-spec.md:33,35`); **Proposed adjustment:** use `#666158` on controls (**4.55:1 PASS**) |
+| `color/quiet` (`#746E64`) | `color/panel` (`#F9F7F2`) | **4.72:1** | 4.5:1 | **PASS** | Figma spec (`figma-spec.md:31,36`) |
+| `color/accent` (`#FF6A3D`) | `color/panel` (`#F9F7F2`) [UI] | **2.66:1** | 3.0:1 | **FAIL** | Figma spec (`figma-spec.md:31,38`); **Proposed adjustment:** for standalone graphical elements on light panel, use deep coral `#D94D20` (**3.51:1 PASS**) or `color/selection` (`#FFD9CC`) fill with `color/line` border |
+| `color/accent` (`#FF6A3D`) | `color/raised` (`#EFEBE4`) [UI] | **2.39:1** | 3.0:1 | **FAIL** | Figma spec (`figma-spec.md:32,38`); **Proposed adjustment:** use `#D94D20` on raised surfaces (**3.14:1 PASS**) |
+| `color/accent` (`#FF6A3D`) | `color/control` (`#E4DFD6`) [UI]| **2.14:1** | 3.0:1 | **FAIL** | Figma spec (`figma-spec.md:33,38`); **Proposed adjustment:** use `#D94D20` on controls (**2.82:1**) or `#C94318` (**3.20:1 PASS**) |
+| `color/onAccent` (`#211B17`)| `color/accent` (`#FF6A3D`) | **5.98:1** | 4.5:1 | **PASS** | **Figma spec (`figma-spec.md:38,39`)** |
+| *White text (`#FFFFFF`)* | `color/accent` (`#FF6A3D`) | *2.85:1* | 4.5:1 | *FAIL* | Confirms `onAccent` rule |
+
+> **Clarification of Proposed Paper Adjustments**:
+> - All proposed adjustments are marked **"proposed"** and are NOT from Figma.
+> - The primary Figma tokens (`#6C675E` for muted, `#FF6A3D` for accent, and `#211B17` for text on coral) remain the base tokens.
+> - For UI boundary accessibility on light mode, the proposed auxiliary tokens are:
+>   - `--circe-paper-muted-control`: `#666158` (ensures 4.5:1 on control fills)
+>   - `--circe-paper-accent-ui`: `#D94D20` (ensures $\ge 3.0:1$ for standalone UI graphics)
 
 ---
 
-## 4. Spacing, Radii, Shadows & Window Geometry
+## 5. Canvas Neutral Backdrop & Additional System Tokens
 
-### Spacing Scale
-**0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64 px**
-- Window-edge inset: **8 px**
-- Stack / card gap: **8 px**
-- Control horizontal padding: **12 px**
-- Command palette padding: **16 px**
-- Dialog padding: **24 px**
-- Dialog section gap: **20 px**
+### A. Canvas Neutral Surround Tokens
+Flagged as a future user preference setting to provide an unbiased, neutral surround for the photo area in both themes:
 
-### Corner Radii Scale
-- Photo: **4 px**
-- Thumbnail & swatch details: **6 px**
-- Standard controls & buttons: **8 px**
-- Layer cards: **10 px**
-- Floating panels & dialogs: **14 px**
-- Empty-state drop area: **20 px**
-- Fully rounded pills / toggles: **999 px**
-
-### Shadows (Strict 0 Spread Rule)
-- Standard floating panel: `0 4px 16px rgba(0, 0, 0, 0.16)`
-- Brush bar, toast, first-run hint: `0 4px 16px rgba(0, 0, 0, 0.20)`
-- Photo: `0 8px 24px rgba(0, 0, 0, 0.20)`
-- Dialog & command palette: `0 24px 48px rgba(0, 0, 0, 0.28)`
-- Standard focus glow: `0 0 8px rgba(255, 106, 61, 0.12)` + 1.5px coral outline
-- **Rule**: Do not blur the background behind dialogs.
-
-### Application Window Coordinates (1440 × 900 Target)
-| Region | X | Y | Width | Height |
+| Token Name | Graphite (Dark) | Paper (Light) | Source | Role / Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **Title bar** | 8 | 8 | 1424 | 52 |
-| **Photo metadata** | 64 | 98 | 1000 | 24 |
-| **Photo canvas** | 64 | 134 | 1000 | 666 |
-| **Collapsed left rail** | 8 | 370 | 40 | 184 |
-| **Hero layer stack** | 1120 | 76 | 312 | 798 |
-| **Bottom tool toolbar** | 364 | 836 | 400 | 48 |
-| **Canvas status region**| 64 | 852 | 480 | 24 |
-| **Performance status** | 824 | 852 | 240 | 24 |
+| `--circe-canvas-backdrop` | `#181818` | `#D8D8D8` | Proposed | Achromatic neutral surround isolating photo area from warm panel colors. |
+| `--circe-canvas-backdrop-dark` | `#101010` | `#101010` | Proposed | User setting option: Studio Neutral Black surround. |
+| `--circe-canvas-backdrop-mid` | `#222222` | `#808080` | Proposed | User setting option: 18% Neutral Gray surround. |
 
-*Note: The bottom toolbar is centered beneath the photo workspace, not the full window.*
+### B. Missing System Tokens (Status, Z-Index, Motion)
 
----
-
-## 5. Typography & Exact Wordmark Specification
-
-### Named Text Styles
-- **Body**: Inter 400, 13 / 20 px, 0 tracking
-- **Label**: Inter 500, 13 / 20 px, 0 tracking
-- **Section**: Inter 600, 10 / 16 px, **+1.3 tracking** (UPPERCASE for section headers, not field labels)
-- **Title**: Inter 500, 20 / 28 px, 0 tracking
-- **Display**: Inter 500, 32 / 40 px, 0 tracking
-- **Numeric readouts**: Roboto Mono Regular 13 px (tabular)
-- **Metadata**: 9–12 px with 20 px line height
-
-### Final Wordmark (`circe`)
-- Text: **`circe`** (lowercase, monochrome in `color/text`)
-- Font: **Google Sans Flex ExtraBold** (Weight 800)
-- Font-axis: Width **100**, Slant **0**, Roundness **0**, Grade **0**
-- Application size: **20 px font size / 26 px line height**
-- Letter spacing: **+0.1** (bounds: 51 × 26 px)
-- Display specimen: **120 px / 156 px**, letter spacing **+0.6** (bounds: 292 × 156 px)
-- **Rule**: Do NOT use negative tracking or intermediate +0.7/+4.2 spacing.
-- **Font Delivery Plan**: Bundled as an **outlined vector SVG component** (`<CirceLogo />`, < 1.5 KB) to eliminate 200+ KB of proprietary variable font payload and ensure zero font load flash.
-
-### Font Bundling Plan
-- **Inter** (OFL 1.1): Bundled locally in `public/fonts/inter/` (Weights: 400, 500, 600; Latin & Latin-Ext; ~85 KB total `.woff2`).
-- **Roboto Mono** (Apache 2.0): Bundled locally in `public/fonts/roboto-mono/` (Weight: 400; Latin; ~40 KB total `.woff2`).
-- Total font weight budget: **< 130 KB** total, fully offline.
+| Category | Token Name | Value | Source Classification | Notes / Usage |
+| :--- | :--- | :--- | :--- | :--- |
+| **Status: Error** | `--circe-status-error` | `#EF4444` (Dark) / `#DC2626` (Light) | Read from frame | Frame `08c` shortcut conflict alert |
+| **Status: Warning** | `--circe-status-warning` | `#F59E0B` (Dark) / `#D97706` (Light) | Proposed | Caution alerts |
+| **Status: Success** | `--circe-status-success` | `#10B981` (Dark) / `#059669` (Light) | Read from frame | "All effects up to date" checkmark |
+| **Status: Conflict Box**| `--circe-status-conflict-bg`| `rgba(239, 68, 68, 0.12)` | Read from frame | Frame `08c` conflict callout background |
+| **Z-Index: Canvas** | `--circe-z-canvas` | `0` | Proposed | Base WebGL2 photo canvas layer |
+| **Z-Index: Overlays** | `--circe-z-overlay` | `10` | Proposed | Floating brush bar, transform handles |
+| **Z-Index: Panels** | `--circe-z-panel` | `20` | Proposed | Floating title bar, layer stack, bottom bar |
+| **Z-Index: Popovers** | `--circe-z-popover` | `30` | Proposed | Dropdowns, menus, snap popover |
+| **Z-Index: Modals** | `--circe-z-modal` | `40` | Proposed | Command palette, New Project, Shortcuts |
+| **Z-Index: Toasts** | `--circe-z-toast` | `50` | Proposed | Floating undo toasts (e.g. at 432, 772) |
+| **Duration: Fast** | `--circe-duration-fast` | `120ms` | Proposed | Button press, toggle switch |
+| **Duration: Normal** | `--circe-duration-normal`| `200ms` | Proposed | Card expand/collapse, modal transition |
+| **Duration: Slow** | `--circe-duration-slow` | `320ms` | Proposed | Theme switch cross-fade |
+| **Motion Easing** | `--circe-ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Proposed | Natural deceleration easing curve |
 
 ---
 
-## 6. Shared Controls & Interaction Language
-
-### Scrub Slider
-- Standard row: **280 × 40**, radius **8**, horizontal padding **12**, gap **8**.
-- Whole row is the scrub target; filled area sits behind the label.
-- Value & unit sit at the right (Roboto Mono 13).
-- **Double-click** to type numeric value; **hold Shift** for fine adjustment.
-- **Feedback row** (280 × 18) appears immediately below active slider:
-  `Default 20% · Δ +12 pts · ⇧ Fine`
-- Default notch: 1 × 8 at X 56, Y 30.
-
-### Other Shared Controls
-- **Switch**: 32 × 20 track, 14 px thumb, 3 px padding.
-- **Dropdown**: Label left; selected value and chevron `v` right.
-- **Segmented control**: 280 × 40 outer; 4 px padding/gap; two 134 × 32 segments.
-- **Color field**: 24 × 24 swatch (radius 6) with hex string and opacity percent.
-- **Line-segment readout**: 280 × 88.
-- **Image-picker**: 280 × 128 group with 280 × 100 drop tile.
-- **States**: Default (`raised`), Hover (`control`), Active (coral fill), Focus (1.5 px coral outline + 8px soft glow at 12%), Disabled (35% opacity).
-
----
-
-## 7. Component Mapping & Architectural Governance
+## 6. Component Mapping & Architectural Governance
 
 | Circe Component | Existing Sentry Target File | Governance & Architecture Rules |
 | :--- | :--- | :--- |
 | **Curves Editor** | `src/effects/tone/CurvesSettings.tsx` | Specialized custom widget rendering 280 × 312 component with 280 × 200 curve graph, histogram, 4 handles (7px diameter), channel buttons (`RGB`, `R`, `G`, `B`), readouts (`In 136 / Out 154`), and toast integration. |
-| **Unified Layer Card** | `src/ui/LayersPanel.tsx` & `src/ui/SettingsPanel.tsx` | **Governance Rules**:<br>1. Expand controls directly inside layer cards; do not create a separate inspector.<br>2. `src/ui/SettingsPanel.tsx` must remain **$\le 300$ lines**.<br>3. `NumericSliderControl` must remain in `SettingsPanel.tsx` (per `shortcutEnforcement.test.tsx` allowlist). |
+| **Unified Layer Card** | `src/ui/LayersPanel.tsx` & `src/ui/SettingsPanel.tsx` | **Governance Rules**:<br>1. Expand controls directly inside layer cards; do not create a separate inspector (`figma-spec.md:522`).<br>2. `src/ui/SettingsPanel.tsx` must remain **$\le 300$ lines**.<br>3. `NumericSliderControl` must remain in `SettingsPanel.tsx` (per `shortcutEnforcement.test.tsx` allowlist). |
 | **Command Palette** | `src/ui/Sidebar.tsx` / `src/ui/AddEffectModal.tsx` | **Governance Rules**:<br>1. Shortcut registration (`⌘ K`) must strictly go through `shortcutManager` for conflict detection.<br>2. Preserves category badges (`sidebarBadges.test.tsx`). |
 | **Bottom Tool Toolbar & Overlays** | `src/ui/TransformOverlay.tsx` | **Canvas Isolation Rule**: Bottom tool toolbar (400 × 48 at 364, 836) and transform overlays mount **strictly outside** `src/ui/Canvas.tsx`. Never touch canvas internals (`preserveDrawingBuffer`, double-RAF). |
 | **2D Position Pad** | `src/ui/CoordinatePad2D.tsx` | 280 × 216 group with 180 × 180 pad (radius 10), 45px grid spacing, 32px crosshair arms, 10px handle, center button. |
 | **Mask Painting UI** | `src/ui/LayerMaskSettings.tsx` & `src/ui/MaskThumbnail.tsx` | Brush bar (528 × 48 at 292, 154), overlay badge (178 × 32 at 84, 154), thumbnail (64 × 44), 7 actions: Add, Paint, Isolate, Invert, Enable, Apply, Delete. |
 | **Title Bar** | `src/ui/TopBar.tsx` | 1424 × 52 floating title bar with logo, save status, undo/redo, zoom (84 × 32), compare (138 × 32), export (104 × 32). |
 | **Floating Layout Persistence** | `src/ui/layoutPersistence.ts` | Panels now float insets (8px) rather than docked splitter percentages. Store panel folded states (`sentry_floating_layout_v1`) while preserving `Reset Layout` menu action. |
+
+---
+
+## 7. Font Delivery Plan
+
+All fonts must be locally bundled for offline capability, predictable cross-platform rendering (macOS/Windows/Linux), and zero runtime network dependencies. Fonts will NOT be loaded from any CDN.
+
+| Font Family | Required Subsets & Weights | Source / Licensing | Bundled Formats | Estimated Total Size | Usage in Circe UI |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Inter** | Regular (400), Medium (500), SemiBold (600); Latin & Latin-Ext subsets | SIL Open Font License 1.1 (OFL) — Open source, commercial use permitted | `.woff2` (self-hosted in `public/fonts/inter/`) | ~85 KB (3 weights compressed) | All primary UI text, labels, modal headers, button text, descriptions |
+| **Roboto Mono** | Regular (400); Latin subset | Apache License 2.0 — Open source, commercial use permitted | `.woff2` (self-hosted in `public/fonts/roboto-mono/`) | ~40 KB (compressed) | Tabular readouts (`32 %`, `1.6 px`), coordinates, timers (`12 ms`), resolution (`6000 × 4000`) |
+| **Circe Brand Wordmark** | Google Sans Flex ExtraBold (`circe`) | Outlined Vector SVG Component | **Vector SVG Component** (No font file bundled) | **< 1.5 KB** | Brand wordmark in top navigation bar |
+
+> **Wordmark Strategy**: Instead of bundling a full variable font file for `Google Sans Flex ExtraBold` (proprietary to Google, 200+ KB for 5 lowercase letters `c-i-r-c-e`), the brand wordmark **must be bundled as an outlined vector SVG component** (`<CirceLogo />`).
+> Exact handoff specs from `figma-spec.md:123-149`:
+> - Text: `circe` (lowercase)
+> - Size: 20 px font size / 26 px line height
+> - Weight: 800
+> - Letter spacing: **+0.1**
+> - Color: `color/text` (`#F4F0E8` Graphite / `#24221E` Paper)
+> - Current application bounds: **51 × 26 px**
