@@ -122,22 +122,22 @@ async function main() {
     await client.send('Runtime.enable');
 
     // Wait for Sentry app to initialize
-    console.log('Waiting for Sentry WebGL context and __SENTRY_DEV__...');
+    console.log('Waiting for Circe WebGL context and __CIRCE_DEV__...');
     let ready = false;
     for (let i = 0; i < 50; i++) {
-      ready = await client.evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+      ready = await client.evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
       if (ready) break;
       await delay(200);
     }
-    if (!ready) throw new Error('Sentry dev context did not become ready');
+    if (!ready) throw new Error('Circe dev context did not become ready');
 
     // Load sample image
     console.log('Loading sample image...');
-    await client.evaluate('window.__SENTRY_DEV__.loadSample()');
+    await client.evaluate('window.__CIRCE_DEV__.loadSample()');
     await delay(500);
 
     const results = await client.evaluate(`(async () => {
-      const { gl, compositor, layerStore } = window.__SENTRY_DEV__;
+      const { gl, compositor, layerStore } = window.__CIRCE_DEV__;
       const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
 
       const renderer = gl.getParameter(gl.RENDERER);

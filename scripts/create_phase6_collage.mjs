@@ -107,7 +107,7 @@ async function main() {
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const res = await client.evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const res = await client.evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (res) {
           ready = true;
           break;
@@ -127,11 +127,11 @@ async function main() {
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const blob = new Blob([bytes], { type: 'image/jpeg' });
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
       })()
     `);
     await delay(600);
-    await client.evaluate('window.__SENTRY_DEV__.zoomFit()');
+    await client.evaluate('window.__CIRCE_DEV__.zoomFit()');
     await delay(300);
 
     const effects = [
@@ -151,7 +151,7 @@ async function main() {
     for (const eff of effects) {
       await client.evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const state = store.getState();
           for (let i = state.layers.length - 1; i >= 1; i--) {
             store.removeLayer(state.layers[i].id);

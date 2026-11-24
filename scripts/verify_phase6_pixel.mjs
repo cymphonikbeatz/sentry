@@ -100,7 +100,7 @@ async function main() {
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const res = await evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const res = await evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (res) {
           ready = true;
           break;
@@ -115,7 +115,7 @@ async function main() {
     // STEP 1: GPU Self-Test Execution
     // ====================================================================
     console.log('\n--- STEP 1: Running GPU Self-Test in WebGL2 Environment ---');
-    const selfTestReport = await evaluate('window.__SENTRY_DEV__.runGpuSelfTest()');
+    const selfTestReport = await evaluate('window.__CIRCE_DEV__.runGpuSelfTest()');
     console.log('Self-test overall passed:', selfTestReport.passed);
     console.log('Threshold test passed:', selfTestReport.thresholdResult?.passed, 'maxError:', (selfTestReport.thresholdResult?.maxError * 255).toFixed(4));
     console.log('Pixelate test passed:', selfTestReport.pixelateResult?.passed, 'maxError:', (selfTestReport.pixelateResult?.maxError * 255).toFixed(4));
@@ -133,11 +133,11 @@ async function main() {
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const blob = new Blob([bytes], { type: 'image/jpeg' });
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
       })()
     `);
     await delay(600);
-    await evaluate('window.__SENTRY_DEV__.zoomFit()');
+    await evaluate('window.__CIRCE_DEV__.zoomFit()');
     await delay(300);
 
     const baselineShot = await send('Page.captureScreenshot', { format: 'png' });
@@ -257,7 +257,7 @@ async function main() {
       console.log(`Rendering ${eff.name} (${eff.id})...`);
       await evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const state = store.getState();
           // Remove any effect layers above base layer
           for (let i = state.layers.length - 1; i >= 1; i--) {
@@ -276,7 +276,7 @@ async function main() {
 
       const diag = await evaluate(`
         (() => {
-          const comp = window.__SENTRY_DEV__.compositor;
+          const comp = window.__CIRCE_DEV__.compositor;
           return {
             proxyResolution: comp.diagnostics.proxyResolution,
             glCallCount: comp.diagnostics.glCallCount,
@@ -301,7 +301,7 @@ async function main() {
     // Ensure static effect is active (e.g. Pixelate)
     await evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -311,9 +311,9 @@ async function main() {
     `);
     await delay(300);
 
-    const idleCallCountStart = await evaluate('window.__SENTRY_DEV__.compositor.diagnostics.glCallCount');
+    const idleCallCountStart = await evaluate('window.__CIRCE_DEV__.compositor.diagnostics.glCallCount');
     await delay(3000);
-    const idleCallCountEnd = await evaluate('window.__SENTRY_DEV__.compositor.diagnostics.glCallCount');
+    const idleCallCountEnd = await evaluate('window.__CIRCE_DEV__.compositor.diagnostics.glCallCount');
     const idleDiff = idleCallCountEnd - idleCallCountStart;
     console.log(`Idle 3000ms GL call difference: ${idleDiff} (Expected: 0)`);
     const idleZeroPassed = idleDiff === 0;
@@ -324,8 +324,8 @@ async function main() {
     console.log('\n--- STEP 5: 100 Add/Remove Cycles Stress Test ---');
     const cycleReport = await evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
-        const comp = window.__SENTRY_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const comp = window.__CIRCE_DEV__.compositor;
         // Warm up with 1 cycle
         const w1 = store.addEffectLayer('halftone');
         comp.render(store.getState());
@@ -366,9 +366,9 @@ async function main() {
     console.log('\n--- STEP 6: Context Loss Recovery Test ---');
     const contextLossReport = await evaluate(`
       (async () => {
-        const store = window.__SENTRY_DEV__.layerStore;
-        const comp = window.__SENTRY_DEV__.compositor;
-        const gl = window.__SENTRY_DEV__.gl;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const gl = window.__CIRCE_DEV__.gl;
         const loseExt = gl.getExtension('WEBGL_lose_context');
         if (!loseExt) return { supported: false, recovered: false };
 
@@ -402,7 +402,7 @@ async function main() {
     // Phase 6: halftone (or dithering)
     await evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -419,8 +419,8 @@ async function main() {
 
     const timingResults = await evaluate(`
       (async () => {
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
 
         // Warm up query

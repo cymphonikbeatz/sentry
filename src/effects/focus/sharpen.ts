@@ -1,5 +1,5 @@
 /**
- * Sentry Sharpen Effect (Category: FOCUS, Phase 4)
+ * Circe Sharpen Effect (Category: FOCUS, Phase 4)
  *
  * Unsharp Mask: blur backdrop, subtract from original scaled by amount,
  * add back where the difference exceeds threshold.

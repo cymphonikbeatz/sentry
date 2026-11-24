@@ -102,7 +102,7 @@ async function main() {
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const res = await evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const res = await evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (res) {
           ready = true;
           break;
@@ -117,7 +117,7 @@ async function main() {
     // 0. RUN EXTENDED GPU SELF-TEST
     // ========================================================================
     console.log('\n--- 0. Running Full GPU Self-Test in WebGL2 ---');
-    const selfTestReport = await evaluate('window.__SENTRY_DEV__.runGpuSelfTest()');
+    const selfTestReport = await evaluate('window.__CIRCE_DEV__.runGpuSelfTest()');
     console.log('GPU Self-Test Passed:', selfTestReport.passed);
     console.log('Threshold Max Error:', selfTestReport.thresholdResult?.maxError);
     console.log('Pixelate Max Error:', selfTestReport.pixelateResult?.maxError);
@@ -130,9 +130,9 @@ async function main() {
     console.log('\n--- 1. Evaluating Preview vs Full-Resolution Export Parity ---');
     const parityResults = await evaluate(`
       (async () => {
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
-        const gl = window.__SENTRY_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const gl = window.__CIRCE_DEV__.gl;
 
         const results = {};
         const testEffects = ['pixelate', 'dithering', 'halftone', 'threshold', 'dots'];
@@ -240,7 +240,7 @@ async function main() {
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const blob = new Blob([bytes], { type: 'image/jpeg' });
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
       })()
     `);
     await delay(600);
@@ -257,7 +257,7 @@ async function main() {
       console.log(`Testing shimmer/pan stability on ${eff.name}...`);
       await evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const state = store.getState();
           for (let i = state.layers.length - 1; i >= 1; i--) {
             store.removeLayer(state.layers[i].id);
@@ -272,8 +272,8 @@ async function main() {
         // Pan offset (0, 0)
         await evaluate(`
           (() => {
-            window.__SENTRY_DEV__.applyZoom(${z}, false);
-            window.__SENTRY_DEV__.setPan(0, 0);
+            window.__CIRCE_DEV__.applyZoom(${z}, false);
+            window.__CIRCE_DEV__.setPan(0, 0);
           })()
         `);
         await delay(300);
@@ -284,7 +284,7 @@ async function main() {
         // Pan offset (60, 40)
         await evaluate(`
           (() => {
-            window.__SENTRY_DEV__.setPan(60, 40);
+            window.__CIRCE_DEV__.setPan(60, 40);
           })()
         `);
         await delay(300);
@@ -305,8 +305,8 @@ async function main() {
     // Reset pan and zoom to fit
     await evaluate(`
       (() => {
-        window.__SENTRY_DEV__.setPan(0, 0);
-        window.__SENTRY_DEV__.zoomFit();
+        window.__CIRCE_DEV__.setPan(0, 0);
+        window.__CIRCE_DEV__.zoomFit();
       })()
     `);
     await delay(300);
@@ -317,9 +317,9 @@ async function main() {
     console.log('\n--- 3. Verifying Dither Correctness in Linear Light ---');
     const ditherRampResults = await evaluate(`
       (async () => {
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
-        const gl = window.__SENTRY_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const gl = window.__CIRCE_DEV__.gl;
 
         // Create linear gray-ramp test image on offscreen canvas.
         // decodeAndUploadBlob uploads to SRGB8_ALPHA8 which auto-decodes sRGB -> Linear on sample.
@@ -344,7 +344,7 @@ async function main() {
         ctx.putImageData(imgData, 0, 0);
 
         const blob = await new Promise((r) => cvs.toBlob(r, 'image/png'));
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
         await new Promise(r => setTimeout(r, 400));
 
         const modes = [
@@ -434,7 +434,7 @@ async function main() {
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const blob = new Blob([bytes], { type: 'image/jpeg' });
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
       })()
     `);
     await delay(500);
@@ -457,9 +457,9 @@ async function main() {
       console.log(`Running 35 iterations at 12 MP for ${eff.name} (${eff.id})...`);
       const timing = await evaluate(`
         (async () => {
-          const comp = window.__SENTRY_DEV__.compositor;
-          const store = window.__SENTRY_DEV__.layerStore;
-          const gl = window.__SENTRY_DEV__.gl;
+          const comp = window.__CIRCE_DEV__.compositor;
+          const store = window.__CIRCE_DEV__.layerStore;
+          const gl = window.__CIRCE_DEV__.gl;
 
           // Setup single effect layer
           const state = store.getState();
@@ -579,11 +579,11 @@ async function main() {
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const blob = new Blob([bytes], { type: 'image/jpeg' });
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
       })()
     `);
     await delay(500);
-    await evaluate('window.__SENTRY_DEV__.zoomFit()');
+    await evaluate('window.__CIRCE_DEV__.zoomFit()');
     await delay(300);
 
     for (const item of evidenceSettings) {
@@ -591,7 +591,7 @@ async function main() {
       // Setting A
       await evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const state = store.getState();
           for (let i = state.layers.length - 1; i >= 1; i--) {
             store.removeLayer(state.layers[i].id);
@@ -608,7 +608,7 @@ async function main() {
       // Setting B
       await evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const layer = store.getState().layers[1];
           store.updateParams(layer.id, ${JSON.stringify(item.settingB.params)});
         })()
@@ -636,7 +636,7 @@ async function main() {
     for (const h of halftoneShapes) {
       await evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const state = store.getState();
           for (let i = state.layers.length - 1; i >= 1; i--) {
             store.removeLayer(state.layers[i].id);
@@ -676,11 +676,11 @@ async function main() {
         ctx.fillRect(0, 0, 512, 256);
 
         const blob = await new Promise(r => cvs.toBlob(r, 'image/png'));
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
       })()
     `);
     await delay(500);
-    await evaluate('window.__SENTRY_DEV__.zoomFit()');
+    await evaluate('window.__CIRCE_DEV__.zoomFit()');
     await delay(300);
 
     const gradBaseline = await send('Page.captureScreenshot', { format: 'png' });
@@ -689,7 +689,7 @@ async function main() {
     // Apply Heatmap on Color Gradient
     await evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);

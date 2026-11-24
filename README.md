@@ -1,4 +1,4 @@
-# Sentry
+# Circe
 
 > Desktop photo & generative-art effects application built with **Tauri v2**, **WebGL2**, **React**, and **TypeScript**.
 

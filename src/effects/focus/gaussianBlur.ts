@@ -1,5 +1,5 @@
 /**
- * Sentry Gaussian Blur Effect (Category: FOCUS, Phase 4)
+ * Circe Gaussian Blur Effect (Category: FOCUS, Phase 4)
  *
  * Standalone Gaussian blur exposing the gl/blur.ts pyramid engine as its own layer,
  * fully replacing the backdrop.

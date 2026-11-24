@@ -292,8 +292,10 @@ const DEFAULT_SHORTCUTS: ShortcutItem[] = [
   },
 ];
 
-export const STORAGE_KEY = 'sentry_shortcuts';
-export const LEGACY_STORAGE_KEY = 'sentry_keyboard_shortcuts';
+export const STORAGE_KEY = 'circe_shortcuts';
+export const LEGACY_SENTRY_STORAGE_KEY = 'sentry_shortcuts';
+export const LEGACY_KEYBOARD_STORAGE_KEY = 'sentry_keyboard_shortcuts';
+export const LEGACY_STORAGE_KEY = LEGACY_KEYBOARD_STORAGE_KEY;
 
 class ShortcutManager {
   private shortcuts: ShortcutItem[] = [];
@@ -308,7 +310,21 @@ class ShortcutManager {
       const overrides: Record<string, ShortcutBinding> = {};
       let needsPersist = false;
 
-      // 1. Check and migrate legacy storage key used before this PR ('sentry_keyboard_shortcuts')
+      // 1. Check and migrate legacy storage keys in chain:
+      // sentry_keyboard_shortcuts -> sentry_shortcuts -> circe_shortcuts
+      const currentStored = localStorage.getItem(STORAGE_KEY);
+      if (currentStored === null) {
+        // If circe_shortcuts is absent, check sentry_shortcuts
+        const sentryStored = localStorage.getItem(LEGACY_SENTRY_STORAGE_KEY);
+        if (sentryStored !== null) {
+          localStorage.setItem(STORAGE_KEY, sentryStored);
+          if (localStorage.getItem(STORAGE_KEY) === sentryStored) {
+            localStorage.removeItem(LEGACY_SENTRY_STORAGE_KEY);
+          }
+        }
+      }
+
+      // Check legacy sentry_keyboard_shortcuts (pre-overrides schema)
       const legacyStored = localStorage.getItem(LEGACY_STORAGE_KEY);
       if (legacyStored) {
         try {
@@ -357,7 +373,7 @@ class ShortcutManager {
         needsPersist = true;
       }
 
-      // 2. Read primary overrides storage ('sentry_shortcuts')
+      // 2. Read primary overrides storage ('circe_shortcuts')
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         try {

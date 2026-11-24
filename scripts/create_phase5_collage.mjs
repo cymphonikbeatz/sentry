@@ -108,7 +108,7 @@ async function main() {
     for (let i = 0; i < 40; i++) {
       try {
         const res = await client.send('Runtime.evaluate', {
-          expression: 'typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null',
+          expression: 'typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null',
           returnByValue: true,
         });
         if (res.result && res.result.value) {
@@ -120,7 +120,7 @@ async function main() {
     }
     if (!ready) throw new Error('Harness not ready');
 
-    await client.evaluate('window.__SENTRY_DEV__.loadSample()');
+    await client.evaluate('window.__CIRCE_DEV__.loadSample()');
     await delay(600);
 
     const effects = [
@@ -139,7 +139,7 @@ async function main() {
     for (const eff of effects) {
       await client.evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const state = store.getState();
           for (let i = state.layers.length - 1; i >= 1; i--) {
             store.removeLayer(state.layers[i].id);

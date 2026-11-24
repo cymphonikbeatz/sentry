@@ -1,5 +1,5 @@
 /**
- * Sentry Heatmap Effect (Phase 6)
+ * Circe Heatmap Effect (Phase 6)
  *
  * Maps perceptual luminance into dynamic false-color thermal vision ramps:
  * - Thermal Camera (Blue -> Cyan -> Green -> Yellow -> Red -> White)

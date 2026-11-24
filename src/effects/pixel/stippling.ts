@@ -1,5 +1,5 @@
 /**
- * Sentry Stippling Effect (Phase 6)
+ * Circe Stippling Effect (Phase 6)
  *
  * Simulates ink stippling using randomized micro-dot clusters per cell.
  * Dot count and placement are driven by cell luminance and deterministic pseudo-random hash jitter.

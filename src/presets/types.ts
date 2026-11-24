@@ -1,5 +1,5 @@
 /**
- * Sentry Stack Presets - Core Types (Phase 3)
+ * Circe Stack Presets - Core Types (Phase 3)
  */
 
 import { Layer } from '../layers/types';

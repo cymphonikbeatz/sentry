@@ -1,5 +1,5 @@
 /**
- * Sentry Radial Vignette Effect (Category: LIGHT)
+ * Circe Radial Vignette Effect (Category: LIGHT)
  *
  * Implements smooth radial darkening in physical linear light with width-relative radii.
  */

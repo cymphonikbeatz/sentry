@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { PROJECT_FILE_EXTENSION } from '../constants';
 import './MenuBar.css';
 import {
   FolderOpen,
@@ -154,7 +155,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
 
             <button
               className="menu-action disabled"
-              title="Save Project (.sentry file format coming in Phase 9)"
+              title={`Save Project (${PROJECT_FILE_EXTENSION} file format coming in Phase 9)`}
             >
               <div className="menu-action-left">
                 <Save size={13} />

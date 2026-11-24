@@ -1,4 +1,4 @@
-# Sentry Known Issues & Technical Debt
+# Circe Known Issues & Technical Debt
 
 This document tracks known performance characteristics, hardware edge cases, and deferred architectural optimizations to be addressed in subsequent phases.
 

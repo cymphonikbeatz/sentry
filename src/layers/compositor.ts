@@ -1,5 +1,5 @@
 /**
- * Sentry Layer Compositor Engine (Phase 2)
+ * Circe Layer Compositor Engine (Phase 2)
  *
  * Implements the full multi-pass WebGL2 compositing pipeline:
  * - Source image in SRGB8_ALPHA8 (decodes to physical linear light on sample with mipmaps)

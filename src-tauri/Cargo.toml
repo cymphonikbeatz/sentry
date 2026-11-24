@@ -1,12 +1,12 @@
 [package]
-name = "sentry"
+name = "circe"
 version = "0.1.0"
-description = "Sentry Desktop Photo/Generative-Art Effects App"
-authors = ["Sentry Team"]
+description = "Circe, a desktop photo-effects editor"
+authors = ["Circe Team"]
 edition = "2021"
 
 [lib]
-name = "sentry_lib"
+name = "circe_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

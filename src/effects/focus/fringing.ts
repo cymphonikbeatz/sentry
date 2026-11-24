@@ -1,5 +1,5 @@
 /**
- * Sentry Chromatic Fringing Effect (Category: FOCUS)
+ * Circe Chromatic Fringing Effect (Category: FOCUS)
  *
  * Implements chromatic aberration with horizontal and radial edge-growing modes.
  */

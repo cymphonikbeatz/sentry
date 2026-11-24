@@ -1,5 +1,5 @@
 /**
- * Sentry Central Layer Store (Phase 2)
+ * Circe Central Layer Store (Phase 2)
  *
  * Coordinates LayerStackState, LayerHistoryManager, and triggers canvas markDirty()
  * outside the React render loop. React components subscribe via useSyncExternalStore.

@@ -1,5 +1,5 @@
 /**
- * Sentry Font Atlas Subsystem (Phase 5)
+ * Circe Font Atlas Subsystem (Phase 5)
  *
  * Renders configurable glyph sets to offscreen canvases and packs them into
  * single WebGL2 textures with UV-lookup tables.

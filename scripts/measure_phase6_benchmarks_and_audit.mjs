@@ -81,7 +81,7 @@ async function main() {
 
   await evaluate(`
     new Promise((resolve) => {
-      const check = () => { if (window.__SENTRY_DEV__ && window.__SENTRY_DEV__.gl) resolve(); else setTimeout(check, 100); };
+      const check = () => { if (window.__CIRCE_DEV__ && window.__CIRCE_DEV__.gl) resolve(); else setTimeout(check, 100); };
       check();
     })
   `);
@@ -94,7 +94,7 @@ async function main() {
   console.log('=== 1. HARDWARE PROBE ===');
   const hw = await evaluate(`
     (() => {
-      const gl = window.__SENTRY_DEV__.gl;
+      const gl = window.__CIRCE_DEV__.gl;
       return {
         maxFragmentUniformVectors: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS),
         hasTimerQuery: !!(gl.getExtension('EXT_disjoint_timer_query_webgl2')),
@@ -114,8 +114,8 @@ async function main() {
   console.log('\n=== 2. CALIBRATION PASSES (4000x3000 RGBA16F) ===');
   const calibrationResults = await evaluate(`
     (async () => {
-      const gl = window.__SENTRY_DEV__.gl;
-      const comp = window.__SENTRY_DEV__.compositor;
+      const gl = window.__CIRCE_DEV__.gl;
+      const comp = window.__CIRCE_DEV__.compositor;
       const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
       const W = 4000, H = 3000;
 
@@ -222,9 +222,9 @@ async function main() {
     process.stdout.write(`Benchmarking ${eff.id} (35 runs with parameter mutation)... `);
     const times = await evaluate(`
       (async () => {
-        const gl = window.__SENTRY_DEV__.gl;
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
+        const gl = window.__CIRCE_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
         const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
         const W = 4000, H = 3000;
 
@@ -281,9 +281,9 @@ async function main() {
   console.log('\n=== 4. VIEW-PAN INVARIANCE TEST ===');
   const viewPanResults = await evaluate(`
     (async () => {
-      const gl = window.__SENTRY_DEV__.gl;
-      const comp = window.__SENTRY_DEV__.compositor;
-      const store = window.__SENTRY_DEV__.layerStore;
+      const gl = window.__CIRCE_DEV__.gl;
+      const comp = window.__CIRCE_DEV__.compositor;
+      const store = window.__CIRCE_DEV__.layerStore;
 
       const W = 512, H = 512;
       const cvs = document.createElement('canvas');
@@ -301,7 +301,7 @@ async function main() {
       }
       ctx.putImageData(imgData, 0, 0);
       const blob = await new Promise(r => cvs.toBlob(r, 'image/png'));
-      await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+      await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
       await new Promise(r => setTimeout(r, 200));
 
       const effectsToTest = ['dithering', 'halftone', 'pixelate', 'dots'];
@@ -363,9 +363,9 @@ async function main() {
   console.log('\n=== 5. 50% AND 25% ZOOM RMSD MEASUREMENT ===');
   const zoomAnalysis = await evaluate(`
     (async () => {
-      const gl = window.__SENTRY_DEV__.gl;
-      const comp = window.__SENTRY_DEV__.compositor;
-      const store = window.__SENTRY_DEV__.layerStore;
+      const gl = window.__CIRCE_DEV__.gl;
+      const comp = window.__CIRCE_DEV__.compositor;
+      const store = window.__CIRCE_DEV__.layerStore;
 
       const W = 512, H = 512;
       const results = {};
@@ -455,9 +455,9 @@ async function main() {
   console.log('\n=== 6. DITHER CONSTANT GRAY PATCH TEST (256 LEVELS, 64x64 PATCH) ===');
   const ditherPatchResults = await evaluate(`
     (async () => {
-      const gl = window.__SENTRY_DEV__.gl;
-      const comp = window.__SENTRY_DEV__.compositor;
-      const store = window.__SENTRY_DEV__.layerStore;
+      const gl = window.__CIRCE_DEV__.gl;
+      const comp = window.__CIRCE_DEV__.compositor;
+      const store = window.__CIRCE_DEV__.layerStore;
 
       const W = 64, H = 64;
       const N_PIXELS = W * H;
@@ -496,7 +496,7 @@ async function main() {
           ctx.fillRect(0, 0, W, H);
 
           const blob = await new Promise(r => cvs.toBlob(r, 'image/png'));
-          await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+          await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
 
           const target = comp.renderToTarget(store.getState(), W, H);
           gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);

@@ -552,7 +552,7 @@ async function loadBitmapFromBlob(
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.font = 'bold 72px sans-serif';
-      ctx.fillText('SENTRY PHOTO / GENERATIVE ART', 160, 480);
+      ctx.fillText('CIRCE PHOTO / GENERATIVE ART', 160, 480);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
       ctx.font = '32px sans-serif';
       ctx.fillText('WebGL2 RGBA16F Multi-Pass Compositor • 1920 × 1080', 160, 550);
@@ -768,7 +768,7 @@ async function loadBitmapFromBlob(
     }
 
     if (import.meta.env.DEV) {
-      (window as unknown as Record<string, unknown>).__SENTRY_DEV__ = {
+      (window as unknown as Record<string, unknown>).__CIRCE_DEV__ = {
         gl,
         compositor,
         layerStore,

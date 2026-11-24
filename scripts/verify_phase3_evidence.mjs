@@ -149,17 +149,17 @@ async function main() {
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const isReady = await client.evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const isReady = await client.evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (isReady) { ready = true; break; }
       } catch {}
       await delay(300);
     }
-    if (!ready) throw new Error('Sentry app failed to initialize window.__SENTRY_DEV__');
+    if (!ready) throw new Error('Sentry app failed to initialize window.__CIRCE_DEV__');
     console.log('Sentry app ready.\n');
 
     // Load sample image
     console.log('Loading 1920x1080 sample image...');
-    await client.evaluate(`window.__SENTRY_DEV__.loadSample()`);
+    await client.evaluate(`window.__CIRCE_DEV__.loadSample()`);
     await delay(600);
 
     // =========================================================================
@@ -171,7 +171,7 @@ async function main() {
 
     const timingResults = await client.evaluate(`
       (async () => {
-        const { gl, compositor, layerStore } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore } = window.__CIRCE_DEV__;
         const renderer = gl.getParameter(gl.RENDERER);
         const vendor = gl.getParameter(gl.VENDOR);
         const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -382,7 +382,7 @@ async function main() {
 
     const leakResults = await client.evaluate(`
       (async () => {
-        const { gl, compositor, layerStore } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore } = window.__CIRCE_DEV__;
         while (layerStore.getState().layers.length > 1) {
           layerStore.removeLayer(layerStore.getState().layers[1].id);
         }
@@ -417,7 +417,7 @@ async function main() {
           ext.restoreContext();
           await new Promise(r => setTimeout(r, 400));
           compositor.initialize(gl);
-          window.__SENTRY_DEV__.loadSample();
+          window.__CIRCE_DEV__.loadSample();
           await new Promise(r => setTimeout(r, 400));
           compositor.render(layerStore.getState(), 2048, 1152);
           afterRestore = {
@@ -446,7 +446,7 @@ async function main() {
 
     const idleResults = await client.evaluate(`
       (async () => {
-        const { compositor, layerStore, presets } = window.__SENTRY_DEV__;
+        const { compositor, layerStore, presets } = window.__CIRCE_DEV__;
         layerStore.applyPreset(presets[0]);
         layerStore.addImageLayer('Idle Test Image Layer');
         compositor.render(layerStore.getState(), 2048, 1152);
@@ -480,7 +480,7 @@ async function main() {
 
     const contextLossResults = await client.evaluate(`
       (async () => {
-        const { gl, compositor, layerStore, presets, decodeAndUploadBlob } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore, presets, decodeAndUploadBlob } = window.__CIRCE_DEV__;
         
         // Ensure clean base image
         const baseCanvas = document.createElement('canvas');
@@ -517,7 +517,7 @@ async function main() {
           colorSpaceConversion: 'none',
           premultiplyAlpha: 'none',
         });
-        const { createTextureFromSource } = window.__SENTRY_DEV__;
+        const { createTextureFromSource } = window.__CIRCE_DEV__;
         const secTexInfo = createTextureFromSource(gl, secBitmap, {
           internalFormat: gl.SRGB8_ALPHA8,
           generateMipmaps: true,
@@ -625,7 +625,7 @@ async function main() {
 
     const exportResults = await client.evaluate(`
       (async () => {
-        const { gl, compositor, layerStore, presets } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore, presets } = window.__CIRCE_DEV__;
         // Subtle film preset emphasizes fine grain
         layerStore.applyPreset(presets[0]);
 
@@ -775,7 +775,7 @@ async function main() {
     // 1. Capture Sentry renders for all 5 presets
     const sentryPresetRenders = await client.evaluate(`
       (async () => {
-        const { gl, compositor, layerStore, presets } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore, presets } = window.__CIRCE_DEV__;
         const renders = [];
 
         for (let i = 0; i < presets.length; i++) {

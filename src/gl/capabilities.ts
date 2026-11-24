@@ -120,7 +120,7 @@ export function probeGpuCapabilities(gl: WebGL2RenderingContext): GpuCaps {
 
   // Log once to console on startup
   console.info(
-    `%c[Sentry GPU Caps]%c ${vendor} | ${renderer} | Version: ${glVersion}\n` +
+    `%c[Circe GPU Caps]%c ${vendor} | ${renderer} | Version: ${glVersion}\n` +
       `  • MAX_TEXTURE_SIZE: ${maxTextureSize}\n` +
       `  • MAX_RENDERBUFFER_SIZE: ${maxRenderbufferSize}\n` +
       `  • EXT_color_buffer_float: ${hasColorBufferFloat}\n` +

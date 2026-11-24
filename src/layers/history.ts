@@ -1,5 +1,5 @@
 /**
- * Sentry Layer Stack History Engine
+ * Circe Layer Stack History Engine
  *
  * Implements snapshot-based undo/redo with maximum 50 steps bounds,
  * transaction coalescing for slider drags, and redo invalidation on new edits.

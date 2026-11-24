@@ -125,7 +125,7 @@ async function main() {
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const isReady = await client.evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const isReady = await client.evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (isReady) { ready = true; break; }
       } catch {}
       await delay(300);
@@ -135,7 +135,7 @@ async function main() {
 
     // Load sample image
     console.log('Loading sample image...');
-    await client.evaluate(`window.__SENTRY_DEV__.loadSample()`);
+    await client.evaluate(`window.__CIRCE_DEV__.loadSample()`);
     await delay(800);
 
     console.log('Starting Phase 4 Verifications & Benchmarks...\n');
@@ -143,7 +143,7 @@ async function main() {
     const results = await client.evaluate(`
       (async () => {
         window.__PAUSE_CANVAS_RAF__ = true;
-        const { gl, compositor, layerStore, runGpuSelfTest } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore, runGpuSelfTest } = window.__CIRCE_DEV__;
         const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
         const dbg = gl.getExtension('WEBGL_debug_renderer_info');
         const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
@@ -518,7 +518,7 @@ async function main() {
     console.log('Generating mask export vs proxy comparison crop...');
     const maskCompareBase64 = await client.evaluate(`
       (async () => {
-        const { gl, compositor, layerStore } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore } = window.__CIRCE_DEV__;
         layerStore.newProject();
 
         // Add Solid Color layer with vibrant fill to highlight mask edge
@@ -630,7 +630,7 @@ async function main() {
     console.log('Generating white balance reference comparison strip...');
     const wbCompareBase64 = await client.evaluate(`
       (async () => {
-        const { gl, compositor, layerStore } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore } = window.__CIRCE_DEV__;
         layerStore.newProject();
 
         const wbLayer = layerStore.addEffectLayer('white_balance');
@@ -690,7 +690,7 @@ async function main() {
     console.log('Generating curves reference comparison strip...');
     const curvesCompareBase64 = await client.evaluate(`
       (async () => {
-        const { gl, compositor, layerStore } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore } = window.__CIRCE_DEV__;
         layerStore.newProject();
 
         const curvesLayer = layerStore.addEffectLayer('curves');
@@ -778,7 +778,7 @@ async function main() {
     await client.evaluate(`
       (async () => {
         window.__PAUSE_CANVAS_RAF__ = false;
-        const { layerStore, compositor } = window.__SENTRY_DEV__;
+        const { layerStore, compositor } = window.__CIRCE_DEV__;
         layerStore.newProject();
         const solid = layerStore.addEffectLayer('solid_color');
         layerStore.updateParams(solid.id, { color: '#e11d48' });
@@ -817,7 +817,7 @@ async function main() {
     console.log('Capturing UI screenshot: Multiple Image Layers...');
     await client.evaluate(`
       (async () => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         layerStore.newProject();
         const img1 = layerStore.addImageLayer('Texture Overlay A');
         layerStore.setBlendMode(img1.id, 'Screen');
@@ -839,7 +839,7 @@ async function main() {
     console.log('Capturing UI screenshot: Procedural Textures & Color Grading...');
     await client.evaluate(`
       (async () => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         layerStore.newProject();
         layerStore.addEffectLayer('curves');
         layerStore.addEffectLayer('hsl');

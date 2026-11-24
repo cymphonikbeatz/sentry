@@ -1,5 +1,5 @@
 /**
- * Sentry Light Leaks Effect (Category: LIGHT, Phase 4)
+ * Circe Light Leaks Effect (Category: LIGHT, Phase 4)
  *
  * Procedural colored gradient bloom from a configurable screen edge/corner,
  * color/intensity/position/spread, additive in physical linear light.

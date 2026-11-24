@@ -1,5 +1,5 @@
 /**
- * Sentry Matrix Rain Effect (Phase 5 - TEXT)
+ * Circe Matrix Rain Effect (Phase 5 - TEXT)
  *
  * Falling digital rain character columns modulated by underlying photo luminance.
  * Animated continuously per frame via opt-in "live" layer flag.

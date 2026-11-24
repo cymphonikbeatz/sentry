@@ -1,5 +1,5 @@
 /**
- * Sentry Emoji Grid Effect (Phase 5 - TEXT)
+ * Circe Emoji Grid Effect (Phase 5 - TEXT)
  *
  * Maps cells to a curated set of standard unbranded Unicode emoji ordered by visual luminance.
  * Thin configuration over shared character-grid rendering subsystem.

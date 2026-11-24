@@ -1,5 +1,5 @@
 /**
- * Sentry Layer Masking Engine (Phase 4 Task 1)
+ * Circe Layer Masking Engine (Phase 4 Task 1)
  *
  * Implements single-channel (R8) mask raster operations at full export resolution.
  * Supports round brush painting with hardness/flow, image mask luminance conversion,

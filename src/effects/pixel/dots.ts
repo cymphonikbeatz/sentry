@@ -1,5 +1,5 @@
 /**
- * Sentry Dots Effect (Phase 6)
+ * Circe Dots Effect (Phase 6)
  *
  * Implements fixed-radius grid dots with variable OPACITY modulated by cell luminance.
  * Visually and algorithmically distinct from Halftone (where dot radius changes, not opacity).

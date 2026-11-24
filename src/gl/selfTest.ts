@@ -1,5 +1,5 @@
 /**
- * Sentry WebGL2 GPU Self-Test Suite (Phase 2)
+ * Circe WebGL2 GPU Self-Test Suite (Phase 2)
  *
  * Renders a gradient x gradient grid through each blend mode on the GPU,
  * reads pixels back with gl.readPixels, compares against pure TypeScript reference

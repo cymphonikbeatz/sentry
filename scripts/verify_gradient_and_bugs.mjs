@@ -87,7 +87,7 @@ async function main() {
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const res = await evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const res = await evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (res) {
           ready = true;
           break;
@@ -119,7 +119,7 @@ async function main() {
         }
 
         const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
         return { width, height, numCells: 10, cellPixels: 40 };
       })()
     `);
@@ -130,7 +130,7 @@ async function main() {
     console.log('\n--- Bug 3a: ASCII Art 10-Cell Distinct Shapes Test ---');
     const asciiDetails = await evaluate(`
       (async () => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -147,8 +147,8 @@ async function main() {
         await new Promise((r) => setTimeout(r, 200));
 
         // Read pixels from cell texture to see sampled luminance and glyph selection
-        const gl = window.__SENTRY_DEV__.gl;
-        const comp = window.__SENTRY_DEV__.compositor;
+        const gl = window.__CIRCE_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
         return {
           layerId: layer.id,
           params: store.getState().layers.find(l => l.id === layer.id).params,
@@ -158,9 +158,9 @@ async function main() {
     console.log('ASCII Art params set:', asciiDetails);
     await evaluate(`
       (() => {
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
-        const gl = window.__SENTRY_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const gl = window.__CIRCE_DEV__.gl;
         const canvas = gl.canvas;
         comp.render(store.getState(), canvas.width, canvas.height, 1.0, { x: 0, y: 0 });
       })()
@@ -173,7 +173,7 @@ async function main() {
     console.log('\n--- Bug 3b: Braille 10-Cell Sub-Cell Dot Bitmasks ---');
     const brailleData = await evaluate(`
       (async () => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -189,7 +189,7 @@ async function main() {
         });
         await new Promise((r) => setTimeout(r, 300));
 
-        const gl = window.__SENTRY_DEV__.gl;
+        const gl = window.__CIRCE_DEV__.gl;
         // Read the cell compute pass texture (10x1) to get the exact 8-bit bitmasks!
         // We can inspect by reading pixels of the output or inspecting cell data
         // Let's sample the 10 cells from the rendered canvas directly
@@ -222,9 +222,9 @@ async function main() {
     console.log('Braille Cell Masks:');
     await evaluate(`
       (() => {
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
-        const gl = window.__SENTRY_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const gl = window.__CIRCE_DEV__.gl;
         const canvas = gl.canvas;
         comp.render(store.getState(), canvas.width, canvas.height, 1.0, { x: 0, y: 0 });
       })()
@@ -237,7 +237,7 @@ async function main() {
     console.log('\n--- Bug 3c: Emoji Mosaic Monotonic Luminance Mapping ---');
     const emojiData = await evaluate(`
       (async () => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -250,7 +250,7 @@ async function main() {
         await new Promise((r) => setTimeout(r, 300));
 
         // Evaluate emoji selected per cell
-        const glyphs = window.__SENTRY_DEV__.fontAtlasManager.getAtlas(window.__SENTRY_DEV__.gl, {
+        const glyphs = window.__CIRCE_DEV__.fontAtlasManager.getAtlas(window.__CIRCE_DEV__.gl, {
           id: 'emoji',
           glyphs: ['⬛', '🌑', '🌘', '🌗', '⭐', '🌖', '🌕', '🟡', '⚪', '⬜'],
           isEmoji: true,
@@ -286,9 +286,9 @@ async function main() {
 
     await evaluate(`
       (() => {
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
-        const gl = window.__SENTRY_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const gl = window.__CIRCE_DEV__.gl;
         const canvas = gl.canvas;
         comp.render(store.getState(), canvas.width, canvas.height, 1.0, { x: 0, y: 0 });
       })()
@@ -301,7 +301,7 @@ async function main() {
     console.log('\n--- Bug 3d: Typewriter revealProgress = 1.0 vs ASCII Coverage ---');
     const typewriterData = await evaluate(`
       (async () => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -327,9 +327,9 @@ async function main() {
     console.log('Typewriter parameters:', typewriterData);
     await evaluate(`
       (() => {
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
-        const gl = window.__SENTRY_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const gl = window.__CIRCE_DEV__.gl;
         const canvas = gl.canvas;
         comp.render(store.getState(), canvas.width, canvas.height, 1.0, { x: 0, y: 0 });
       })()
@@ -342,7 +342,7 @@ async function main() {
     // Also test Typewriter at 50% progress
     await evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         const active = state.layers.find(l => l.id === state.activeLayerId);
         if (active) {
@@ -352,9 +352,9 @@ async function main() {
     `);
     await evaluate(`
       (() => {
-        const comp = window.__SENTRY_DEV__.compositor;
-        const store = window.__SENTRY_DEV__.layerStore;
-        const gl = window.__SENTRY_DEV__.gl;
+        const comp = window.__CIRCE_DEV__.compositor;
+        const store = window.__CIRCE_DEV__.layerStore;
+        const gl = window.__CIRCE_DEV__.gl;
         const canvas = gl.canvas;
         comp.render(store.getState(), canvas.width, canvas.height, 1.0, { x: 0, y: 0 });
       })()

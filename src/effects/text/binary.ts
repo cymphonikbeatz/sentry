@@ -1,5 +1,5 @@
 /**
- * Sentry Binary Code Effect (Phase 5 - TEXT)
+ * Circe Binary Code Effect (Phase 5 - TEXT)
  *
  * Maps cells to binary glyphs ("01") biased toward the visual luminance ratio.
  * Thin configuration over shared character-grid rendering subsystem.

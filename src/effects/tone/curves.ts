@@ -1,5 +1,5 @@
 /**
- * Sentry Curves Tone Adjustment (Phase 4)
+ * Circe Curves Tone Adjustment (Phase 4)
  *
  * Per-channel curve (RGB master + individual R/G/B).
  * Monotonic cubic spline (Fritsch-Carlson algorithm) to avoid overshoot.

@@ -1,5 +1,5 @@
 /**
- * Sentry Effect Registry & Schema-Driven Parameter Engine (Phase 2 & Phase 3)
+ * Circe Effect Registry & Schema-Driven Parameter Engine (Phase 2 & Phase 3)
  *
  * Implements the extensible effect definition system.
  * Effects declare a paramSchema that the Settings UI consumes dynamically.

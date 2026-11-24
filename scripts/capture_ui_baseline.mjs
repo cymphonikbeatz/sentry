@@ -131,7 +131,7 @@ async function captureAllStates(client, targetDir) {
   async function loadSampleImage() {
     await client.evaluate(`
       (async () => {
-        const dev = window.__SENTRY_DEV__;
+        const dev = window.__CIRCE_DEV__;
         if (dev && dev.loadSample) {
           await dev.loadSample();
         } else {
