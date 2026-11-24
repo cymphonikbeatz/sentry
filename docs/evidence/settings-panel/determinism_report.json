@@ -1,6 +1,6 @@
 {
   "allMatch": true,
-  "timestamp": "2026-10-08T11:54:37.814Z",
+  "timestamp": "2026-10-09T13:12:30.481Z",
   "results": [
     {
       "file": "01_empty_state_overlay.png",
@@ -62,9 +62,8 @@
     {
       "file": "08_props_mask_editing.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 1,
-      "maxDelta": 1,
+      "byteMatch": true,
+      "diffPixels": 0,
       "size1": 303034,
       "size2": 303034
     },
@@ -87,8 +86,9 @@
     {
       "file": "11_menu_file_open.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 1,
+      "maxDelta": 1,
       "size1": 304422,
       "size2": 304422
     },
@@ -121,9 +121,8 @@
     {
       "file": "15_menu_settings_open.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 1,
-      "maxDelta": 1,
+      "byteMatch": true,
+      "diffPixels": 0,
       "size1": 304741,
       "size2": 304741
     },
@@ -154,10 +153,9 @@
     {
       "file": "19_new_project_confirm_modal.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 756,
-      "maxDelta": 1,
-      "size1": 249428,
+      "byteMatch": true,
+      "diffPixels": 0,
+      "size1": 249425,
       "size2": 249425
     },
     {
@@ -221,8 +219,8 @@
       "match": true,
       "byteMatch": true,
       "diffPixels": 0,
-      "size1": 104703,
-      "size2": 104703
+      "size1": 104804,
+      "size2": 104804
     },
     {
       "file": "28_props_light_streak.png",
@@ -467,9 +465,8 @@
     {
       "file": "58_props_custom_image_layer_nondefault.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 4,
-      "maxDelta": 1,
+      "byteMatch": true,
+      "diffPixels": 0,
       "size1": 117729,
       "size2": 117729
     },
@@ -484,8 +481,9 @@
     {
       "file": "60_props_custom_text_bgblur_nondefault.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 2,
+      "maxDelta": 1,
       "size1": 113310,
       "size2": 113310
     }

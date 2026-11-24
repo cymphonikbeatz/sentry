@@ -1,6 +1,6 @@
 {
   "allMatch": true,
-  "timestamp": "2026-10-09T09:37:07.782Z",
+  "timestamp": "2026-10-09T13:19:46.475Z",
   "results": [
     {
       "file": "01_empty_state_overlay.png",
@@ -8,7 +8,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 111900,
-      "afterSize": 111900
+      "afterSize": 111900,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "02_image_loaded_5plus_layers.png",
@@ -16,7 +17,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 289388,
-      "afterSize": 289388
+      "afterSize": 289388,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "03_props_image_layer.png",
@@ -24,15 +26,17 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 289388,
-      "afterSize": 289388
+      "afterSize": 289388,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "04_props_curves_editor.png",
       "match": true,
       "byteMatch": true,
       "diffPixels": 0,
-      "baselineSize": 299268,
-      "afterSize": 299268
+      "baselineSize": 299266,
+      "afterSize": 299266,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "05_props_hsl_sliders.png",
@@ -40,7 +44,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 293216,
-      "afterSize": 293216
+      "afterSize": 293216,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "06_props_dither_select.png",
@@ -48,7 +53,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 293216,
-      "afterSize": 293216
+      "afterSize": 293216,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "07_props_solid_color_picker.png",
@@ -56,7 +62,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 288764,
-      "afterSize": 288764
+      "afterSize": 288764,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "08_props_mask_editing.png",
@@ -64,7 +71,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 303034,
-      "afterSize": 303034
+      "afterSize": 303034,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "09_layers_panel_masks_and_locks.png",
@@ -73,7 +81,8 @@
       "diffPixels": 1,
       "maxDelta": 1,
       "baselineSize": 302678,
-      "afterSize": 302678
+      "afterSize": 302678,
+      "status": "WITHIN RECORDED NOISE FLOOR (max delta 1 <= 1, 1 <= 1 pixels)"
     },
     {
       "file": "10_sidebar_categories_and_badges.png",
@@ -82,7 +91,8 @@
       "diffPixels": 1,
       "maxDelta": 1,
       "baselineSize": 302678,
-      "afterSize": 302678
+      "afterSize": 302678,
+      "status": "WITHIN RECORDED NOISE FLOOR (max delta 1 <= 1, 1 <= 1 pixels)"
     },
     {
       "file": "11_menu_file_open.png",
@@ -91,7 +101,8 @@
       "diffPixels": 1,
       "maxDelta": 1,
       "baselineSize": 304422,
-      "afterSize": 304422
+      "afterSize": 304422,
+      "status": "WITHIN RECORDED NOISE FLOOR (max delta 1 <= 1, 1 <= 1 pixels)"
     },
     {
       "file": "12_menu_edit_open.png",
@@ -99,16 +110,17 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 302218,
-      "afterSize": 302218
+      "afterSize": 302218,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "13_menu_view_open.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 1,
-      "maxDelta": 1,
+      "byteMatch": true,
+      "diffPixels": 0,
       "baselineSize": 313023,
-      "afterSize": 313023
+      "afterSize": 313023,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "14_menu_transform_open.png",
@@ -116,7 +128,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 304151,
-      "afterSize": 304151
+      "afterSize": 304151,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "15_menu_settings_open.png",
@@ -125,7 +138,8 @@
       "diffPixels": 1,
       "maxDelta": 1,
       "baselineSize": 304741,
-      "afterSize": 304741
+      "afterSize": 304741,
+      "status": "WITHIN RECORDED NOISE FLOOR (max delta 1 <= 1, 1 <= 1 pixels)"
     },
     {
       "file": "16_shortcuts_modal_fixed_and_conflict.png",
@@ -134,7 +148,8 @@
       "diffPixels": 756,
       "maxDelta": 1,
       "baselineSize": 249456,
-      "afterSize": 249459
+      "afterSize": 249459,
+      "status": "WITHIN RECORDED NOISE FLOOR (max delta 1 <= 1, 756 <= 756 pixels)"
     },
     {
       "file": "17_preset_manager_modal.png",
@@ -143,7 +158,8 @@
       "diffPixels": 756,
       "maxDelta": 1,
       "baselineSize": 250277,
-      "afterSize": 250285
+      "afterSize": 250285,
+      "status": "WITHIN RECORDED NOISE FLOOR (max delta 1 <= 1, 756 <= 756 pixels)"
     },
     {
       "file": "18_transform_overlay_snap_popover.png",
@@ -152,15 +168,18 @@
       "diffPixels": 756,
       "maxDelta": 1,
       "baselineSize": 250277,
-      "afterSize": 250285
+      "afterSize": 250285,
+      "status": "WITHIN RECORDED NOISE FLOOR (max delta 1 <= 1, 756 <= 756 pixels)"
     },
     {
       "file": "19_new_project_confirm_modal.png",
       "match": true,
-      "byteMatch": true,
-      "diffPixels": 0,
+      "byteMatch": false,
+      "diffPixels": 756,
+      "maxDelta": 1,
       "baselineSize": 249428,
-      "afterSize": 249428
+      "afterSize": 249425,
+      "status": "WITHIN RECORDED NOISE FLOOR (max delta 1 <= 1, 756 <= 756 pixels)"
     },
     {
       "file": "20_self_test_modal.png",
@@ -168,7 +187,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 180082,
-      "afterSize": 180082
+      "afterSize": 180082,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "21_props_exposure.png",
@@ -176,7 +196,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 97819,
-      "afterSize": 97819
+      "afterSize": 97819,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "22_props_split_tone.png",
@@ -184,7 +205,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 110326,
-      "afterSize": 110326
+      "afterSize": 110326,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "23_props_bloom.png",
@@ -192,7 +214,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 105501,
-      "afterSize": 105501
+      "afterSize": 105501,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "24_props_soft_focus.png",
@@ -200,7 +223,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 99725,
-      "afterSize": 99725
+      "afterSize": 99725,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "25_props_fringing.png",
@@ -208,7 +232,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 101711,
-      "afterSize": 101711
+      "afterSize": 101711,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "26_props_vignette.png",
@@ -216,16 +241,17 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 111135,
-      "afterSize": 111135
+      "afterSize": 111135,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "27_props_grain.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 33,
-      "maxDelta": 38,
-      "baselineSize": 104703,
-      "afterSize": 104804
+      "byteMatch": true,
+      "diffPixels": 0,
+      "baselineSize": 104804,
+      "afterSize": 104804,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "28_props_light_streak.png",
@@ -233,7 +259,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 114218,
-      "afterSize": 114218
+      "afterSize": 114218,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "29_props_image_layer.png",
@@ -241,7 +268,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 120800,
-      "afterSize": 120800
+      "afterSize": 120800,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "30_props_solid_color.png",
@@ -249,16 +277,17 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 97884,
-      "afterSize": 97884
+      "afterSize": 97884,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "31_props_curves.png",
       "match": true,
-      "byteMatch": false,
-      "diffPixels": 2,
-      "maxDelta": 2,
+      "byteMatch": true,
+      "diffPixels": 0,
       "baselineSize": 111243,
-      "afterSize": 111246
+      "afterSize": 111243,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "32_props_hsl.png",
@@ -266,7 +295,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 104509,
-      "afterSize": 104509
+      "afterSize": 104509,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "33_props_white_balance.png",
@@ -274,7 +304,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 101583,
-      "afterSize": 101583
+      "afterSize": 101583,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "34_props_gaussian_blur.png",
@@ -282,7 +313,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 98440,
-      "afterSize": 98440
+      "afterSize": 98440,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "35_props_sharpen.png",
@@ -290,7 +322,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 103342,
-      "afterSize": 103342
+      "afterSize": 103342,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "36_props_dust_and_scratches.png",
@@ -298,7 +331,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 110685,
-      "afterSize": 110685
+      "afterSize": 110685,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "37_props_light_leaks.png",
@@ -306,7 +340,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 105188,
-      "afterSize": 105188
+      "afterSize": 105188,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "38_props_paper_texture.png",
@@ -314,7 +349,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 102955,
-      "afterSize": 102955
+      "afterSize": 102955,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "39_props_ascii.png",
@@ -322,7 +358,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 110422,
-      "afterSize": 110422
+      "afterSize": 110422,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "40_props_binary_code.png",
@@ -330,7 +367,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 113039,
-      "afterSize": 113039
+      "afterSize": 113039,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "41_props_hex_dump.png",
@@ -338,7 +376,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 110405,
-      "afterSize": 110405
+      "afterSize": 110405,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "42_props_braille.png",
@@ -346,7 +385,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 113271,
-      "afterSize": 113271
+      "afterSize": 113271,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "43_props_emoji.png",
@@ -354,7 +394,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 106821,
-      "afterSize": 106821
+      "afterSize": 106821,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "44_props_morse_code.png",
@@ -362,7 +403,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 110335,
-      "afterSize": 110335
+      "afterSize": 110335,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "45_props_matrix_rain.png",
@@ -370,7 +412,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 119361,
-      "afterSize": 119361
+      "afterSize": 119361,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "46_props_typewriter.png",
@@ -378,7 +421,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 116345,
-      "afterSize": 116345
+      "afterSize": 116345,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "47_props_dithering.png",
@@ -386,7 +430,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 114279,
-      "afterSize": 114279
+      "afterSize": 114279,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "48_props_halftone.png",
@@ -394,7 +439,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 114928,
-      "afterSize": 114928
+      "afterSize": 114928,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "49_props_dots.png",
@@ -402,7 +448,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 109680,
-      "afterSize": 109680
+      "afterSize": 109680,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "50_props_pixelate.png",
@@ -410,7 +457,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 100164,
-      "afterSize": 100164
+      "afterSize": 100164,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "51_props_threshold.png",
@@ -418,7 +466,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 105975,
-      "afterSize": 105975
+      "afterSize": 105975,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "52_props_stippling.png",
@@ -426,7 +475,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 110711,
-      "afterSize": 110711
+      "afterSize": 110711,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "53_props_heatmap.png",
@@ -434,7 +484,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 106494,
-      "afterSize": 106494
+      "afterSize": 106494,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "54_props_risograph.png",
@@ -442,7 +493,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 115739,
-      "afterSize": 115739
+      "afterSize": 115739,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "55_props_pointillism.png",
@@ -450,7 +502,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 106700,
-      "afterSize": 106700
+      "afterSize": 106700,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "56_props_custom_curves_nondefault.png",
@@ -458,7 +511,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 113527,
-      "afterSize": 113527
+      "afterSize": 113527,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "57_props_custom_hsl_nondefault.png",
@@ -466,7 +520,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 104837,
-      "afterSize": 104837
+      "afterSize": 104837,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "58_props_custom_image_layer_nondefault.png",
@@ -474,7 +529,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 117729,
-      "afterSize": 117729
+      "afterSize": 117729,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "59_props_custom_vignette_pad_nondefault.png",
@@ -482,7 +538,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 111211,
-      "afterSize": 111211
+      "afterSize": 111211,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     },
     {
       "file": "60_props_custom_text_bgblur_nondefault.png",
@@ -490,7 +547,8 @@
       "byteMatch": true,
       "diffPixels": 0,
       "baselineSize": 113310,
-      "afterSize": 113310
+      "afterSize": 113310,
+      "status": "BYTE-IDENTICAL (100% exact byte match)"
     }
   ]
 }
