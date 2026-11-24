@@ -49,6 +49,11 @@ import { HeatmapEffect } from './pixel/heatmap';
 import { RisographEffect } from './pixel/risograph';
 import { PointillismEffect } from './pixel/pointillism';
 
+import { RgbSplitEffect } from './glitch/rgbSplit';
+import { ScanlinesEffect } from './glitch/scanlines';
+import { VhsEffect } from './glitch/vhs';
+import { BlockGlitchEffect } from './glitch/blockGlitch';
+
 export type EffectCategory =
   | 'TONE'
   | 'LIGHT'
@@ -378,6 +383,10 @@ export const effectRegistry: Record<string, EffectDefinition<any>> = {
   heatmap: new HeatmapEffect(),
   risograph: new RisographEffect(),
   pointillism: new PointillismEffect(),
+  rgb_split: new RgbSplitEffect(),
+  scanlines: new ScanlinesEffect(),
+  vhs: new VhsEffect(),
+  block_glitch: new BlockGlitchEffect(),
 };
 
 export function getEffect(id: string): EffectDefinition<any> | undefined {

@@ -7373,6 +7373,206 @@ exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders sett
 </div>
 `;
 
+exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders settings UI for effect "block_glitch" (Block Glitch) with default params > effect-block_glitch-settings-dom 1`] = `
+<div
+  class="settings-section"
+>
+  <div
+    class="effect-meta-header"
+  >
+    <div
+      class="effect-meta-title-wrap"
+    >
+      <span
+        class="effect-tag"
+      >
+        GLITCH
+      </span>
+      <span
+        class="effect-name-title"
+      >
+        Block Glitch
+      </span>
+    </div>
+    <button
+      class="effect-reset-btn"
+      data-testid="effect-reset-btn"
+      title="Reset Block Glitch parameters to defaults"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="lucide lucide-rotate-ccw"
+        fill="none"
+        height="12"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="12"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+        />
+        <path
+          d="M3 3v5h5"
+        />
+      </svg>
+      <span>
+        Reset
+      </span>
+    </button>
+  </div>
+  <p
+    class="effect-description"
+  >
+    Digital compression macroblock displacement and RGB drift
+  </p>
+  <div
+    class="schema-controls-list"
+  >
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Block Size
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-blockSize"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0.01, max: 0.2, step: 0.005)"
+            type="text"
+            value="0.050"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-blockSize"
+        max="0.2"
+        min="0.01"
+        step="0.005"
+        type="range"
+        value="0.05"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Corruption Rate
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-corruption"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.01)"
+            type="text"
+            value="0.35"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-corruption"
+        max="1"
+        min="0"
+        step="0.01"
+        type="range"
+        value="0.35"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Shift Distance
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-displacement"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 0.2, step: 0.005)"
+            type="text"
+            value="0.080"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-displacement"
+        max="0.2"
+        min="0"
+        step="0.005"
+        type="range"
+        value="0.08"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Color Drift
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-colorDrift"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.01)"
+            type="text"
+            value="0.40"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-colorDrift"
+        max="1"
+        min="0"
+        step="0.01"
+        type="range"
+        value="0.4"
+      />
+    </div>
+  </div>
+</div>
+`;
+
 exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders settings UI for effect "bloom" (Bloom) with default params > effect-bloom-settings-dom 1`] = `
 <div
   class="settings-section"
@@ -11907,6 +12107,203 @@ exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders sett
 </div>
 `;
 
+exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders settings UI for effect "rgb_split" (RGB Split) with default params > effect-rgb_split-settings-dom 1`] = `
+<div
+  class="settings-section"
+>
+  <div
+    class="effect-meta-header"
+  >
+    <div
+      class="effect-meta-title-wrap"
+    >
+      <span
+        class="effect-tag"
+      >
+        GLITCH
+      </span>
+      <span
+        class="effect-name-title"
+      >
+        RGB Split
+      </span>
+    </div>
+    <button
+      class="effect-reset-btn"
+      data-testid="effect-reset-btn"
+      title="Reset RGB Split parameters to defaults"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="lucide lucide-rotate-ccw"
+        fill="none"
+        height="12"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="12"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+        />
+        <path
+          d="M3 3v5h5"
+        />
+      </svg>
+      <span>
+        Reset
+      </span>
+    </button>
+  </div>
+  <p
+    class="effect-description"
+  >
+    Directional and radial chromatic channel separation
+  </p>
+  <div
+    class="schema-controls-list"
+  >
+    <div
+      class="settings-control-group"
+    >
+      <label
+        class="settings-label"
+      >
+        Dispersion Mode
+      </label>
+      <div
+        class="blend-space-toggle"
+        style="margin-top: 4px;"
+      >
+        <button
+          class="blend-space-btn active"
+          type="button"
+        >
+          Directional
+        </button>
+        <button
+          class="blend-space-btn "
+          type="button"
+        >
+          Radial
+        </button>
+      </div>
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Offset Amount
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-amount"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 0.1, step: 0.001)"
+            type="text"
+            value="0.020"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-amount"
+        max="0.1"
+        min="0"
+        step="0.001"
+        type="range"
+        value="0.02"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Angle
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-angle"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 360, step: 1)"
+            type="text"
+            value="0"
+          />
+          <span
+            class="settings-numeric-unit"
+          >
+            °
+          </span>
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-angle"
+        max="360"
+        min="0"
+        step="1"
+        type="range"
+        value="0"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Luma Protection
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-lumaProtection"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.05)"
+            type="text"
+            value="0.00"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-lumaProtection"
+        max="1"
+        min="0"
+        step="0.05"
+        type="range"
+        value="0"
+      />
+    </div>
+  </div>
+</div>
+`;
+
 exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders settings UI for effect "risograph" (Risograph) with default params > effect-risograph-settings-dom 1`] = `
 <div
   class="settings-section"
@@ -12175,6 +12572,240 @@ exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders sett
         step="0.05"
         type="range"
         value="0.35"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders settings UI for effect "scanlines" (Scanlines & CRT) with default params > effect-scanlines-settings-dom 1`] = `
+<div
+  class="settings-section"
+>
+  <div
+    class="effect-meta-header"
+  >
+    <div
+      class="effect-meta-title-wrap"
+    >
+      <span
+        class="effect-tag"
+      >
+        GLITCH
+      </span>
+      <span
+        class="effect-name-title"
+      >
+        Scanlines & CRT
+      </span>
+    </div>
+    <button
+      class="effect-reset-btn"
+      data-testid="effect-reset-btn"
+      title="Reset Scanlines & CRT parameters to defaults"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="lucide lucide-rotate-ccw"
+        fill="none"
+        height="12"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="12"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+        />
+        <path
+          d="M3 3v5h5"
+        />
+      </svg>
+      <span>
+        Reset
+      </span>
+    </button>
+  </div>
+  <p
+    class="effect-description"
+  >
+    Cathode-ray tube phosphor scanlines with barrel distortion
+  </p>
+  <div
+    class="schema-controls-list"
+  >
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Line Density
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-count"
+            inputmode="decimal"
+            title="Direct numeric input (min: 50, max: 1000, step: 10)"
+            type="text"
+            value="300"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-count"
+        max="1000"
+        min="50"
+        step="10"
+        type="range"
+        value="300"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Scanline Intensity
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-intensity"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.01)"
+            type="text"
+            value="0.40"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-intensity"
+        max="1"
+        min="0"
+        step="0.01"
+        type="range"
+        value="0.4"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Beam Sharpness
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-beamSharpness"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0.2, max: 3, step: 0.1)"
+            type="text"
+            value="1.2"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-beamSharpness"
+        max="3"
+        min="0.2"
+        step="0.1"
+        type="range"
+        value="1.2"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          CRT Curvature
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-curvature"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 0.3, step: 0.01)"
+            type="text"
+            value="0.04"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-curvature"
+        max="0.3"
+        min="0"
+        step="0.01"
+        type="range"
+        value="0.04"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Corner Vignette
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-vignette"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.02)"
+            type="text"
+            value="0.25"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-vignette"
+        max="1"
+        min="0"
+        step="0.02"
+        type="range"
+        value="0.25"
       />
     </div>
   </div>
@@ -13474,6 +14105,206 @@ exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders sett
         checked=""
         class="settings-toggle"
         type="checkbox"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`SettingsPanel Characterization Tests (Step 1 Safety Net) > renders settings UI for effect "vhs" (VHS Tape) with default params > effect-vhs-settings-dom 1`] = `
+<div
+  class="settings-section"
+>
+  <div
+    class="effect-meta-header"
+  >
+    <div
+      class="effect-meta-title-wrap"
+    >
+      <span
+        class="effect-tag"
+      >
+        GLITCH
+      </span>
+      <span
+        class="effect-name-title"
+      >
+        VHS Tape
+      </span>
+    </div>
+    <button
+      class="effect-reset-btn"
+      data-testid="effect-reset-btn"
+      title="Reset VHS Tape parameters to defaults"
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="lucide lucide-rotate-ccw"
+        fill="none"
+        height="12"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="12"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+        />
+        <path
+          d="M3 3v5h5"
+        />
+      </svg>
+      <span>
+        Reset
+      </span>
+    </button>
+  </div>
+  <p
+    class="effect-description"
+  >
+    Analog tracking artifacts, chroma bleed, and head switching
+  </p>
+  <div
+    class="schema-controls-list"
+  >
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Line Jitter
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-jitter"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.01)"
+            type="text"
+            value="0.35"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-jitter"
+        max="1"
+        min="0"
+        step="0.01"
+        type="range"
+        value="0.35"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Chroma Bleed
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-colorBleed"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.01)"
+            type="text"
+            value="0.50"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-colorBleed"
+        max="1"
+        min="0"
+        step="0.01"
+        type="range"
+        value="0.5"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Tape Noise
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-tapeNoise"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.01)"
+            type="text"
+            value="0.30"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-tapeNoise"
+        max="1"
+        min="0"
+        step="0.01"
+        type="range"
+        value="0.3"
+      />
+    </div>
+    <div
+      class="settings-control-group"
+    >
+      <div
+        class="settings-control-header"
+      >
+        <label
+          class="settings-label"
+        >
+          Head Switching
+        </label>
+        <div
+          class="settings-numeric-input-wrapper"
+        >
+          <input
+            class="settings-numeric-input"
+            data-testid="param-input-headSwitching"
+            inputmode="decimal"
+            title="Direct numeric input (min: 0, max: 1, step: 0.01)"
+            type="text"
+            value="0.40"
+          />
+        </div>
+      </div>
+      <input
+        class="settings-slider"
+        data-testid="param-slider-headSwitching"
+        max="1"
+        min="0"
+        step="0.01"
+        type="range"
+        value="0.4"
       />
     </div>
   </div>
