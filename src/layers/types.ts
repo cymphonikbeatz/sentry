@@ -350,6 +350,41 @@ export interface PointillismParams {
   readonly density: number; // 0.5 .. 2.0, default 1.0
 }
 
+export interface RgbSplitParams {
+  readonly kind: 'rgb_split';
+  readonly amount: number; // normalized spatial, default 0.02
+  readonly angle: number; // 0 .. 360 degrees, default 0
+  readonly mode: 'directional' | 'radial'; // default 'directional'
+  readonly lumaProtection: number; // 0.0 .. 1.0, default 0.0
+}
+
+export interface ScanlinesParams {
+  readonly kind: 'scanlines';
+  readonly count: number; // 50 .. 1000, default 300
+  readonly intensity: number; // 0.0 .. 1.0, default 0.4
+  readonly beamSharpness: number; // 0.1 .. 3.0, default 1.2
+  readonly curvature: number; // 0.0 .. 0.5, default 0.05
+  readonly vignette: number; // 0.0 .. 1.0, default 0.25
+}
+
+export interface VhsParams {
+  readonly kind: 'vhs';
+  readonly jitter: number; // 0.0 .. 1.0, default 0.35
+  readonly colorBleed: number; // 0.0 .. 1.0, default 0.5
+  readonly tapeNoise: number; // 0.0 .. 1.0, default 0.3
+  readonly headSwitching: number; // 0.0 .. 1.0, default 0.4
+  readonly seed: number; // integer seed
+}
+
+export interface BlockGlitchParams {
+  readonly kind: 'block_glitch';
+  readonly blockSize: number; // normalized spatial, default 0.05
+  readonly corruption: number; // 0.0 .. 1.0, default 0.35
+  readonly displacement: number; // normalized spatial, default 0.08
+  readonly colorDrift: number; // 0.0 .. 1.0, default 0.4
+  readonly seed: number; // integer seed
+}
+
 export type LayerParams =
   | ExposureParams
   | SolidColorParams
@@ -386,7 +421,11 @@ export type LayerParams =
   | StipplingParams
   | HeatmapParams
   | RisographParams
-  | PointillismParams;
+  | PointillismParams
+  | RgbSplitParams
+  | ScanlinesParams
+  | VhsParams
+  | BlockGlitchParams;
 
 /**
  * Returns true if a layer is a "live" animated layer that requires

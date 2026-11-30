@@ -24,8 +24,8 @@ describe('SettingsPanel Characterization Tests (Step 1 Safety Net)', () => {
   // --------------------------------------------------------------------------
   const effects = getAllEffects();
 
-  it(`registers exactly 35 effects`, () => {
-    expect(effects.length).toBe(35);
+  it(`registers exactly 39 effects`, () => {
+    expect(effects.length).toBe(39);
   });
 
   effects.forEach((effectDef) => {
@@ -70,6 +70,9 @@ describe('SettingsPanel Characterization Tests (Step 1 Safety Net)', () => {
           } else if (param.type === 'color') {
             const colors = Array.from(container.querySelectorAll('.settings-color-input'));
             expect(colors.length).toBeGreaterThan(0);
+          } else if (param.type === 'segmented') {
+            const segmented = Array.from(container.querySelectorAll('.blend-space-btn'));
+            expect(segmented.length).toBeGreaterThan(0);
           }
         });
       }

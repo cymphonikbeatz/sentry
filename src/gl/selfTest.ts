@@ -25,6 +25,8 @@ import { PixelateEffect } from '../effects/pixel/pixelate';
 import { DitheringEffect } from '../effects/pixel/dithering';
 import { HalftoneEffect } from '../effects/pixel/halftone';
 import { getBayerThreshold } from '../effects/pixel/math';
+import { RgbSplitEffect } from '../effects/glitch/rgbSplit';
+import { ScanlinesEffect } from '../effects/glitch/scanlines';
 
 export interface BlendModeTestResult {
   blendMode: BlendMode;
@@ -83,6 +85,11 @@ export interface GpuSelfTestReport {
   halftoneResult?: {
     passed: boolean;
     shapesVerified: boolean;
+  };
+  glitchResult?: {
+    passed: boolean;
+    rgbSplitMaxError: number;
+    scanlinesMaxError: number;
   };
   durationMs: number;
 }
@@ -912,18 +919,135 @@ export async function runGpuSelfTest(
       }
     );
 
-    // Cleanup Phase 6 test resources
+    // ========================================================================
+    // Task 8: GLITCH Category GPU Self-Test (RGB Split & Scanlines)
+    // ========================================================================
+    const rgbSplitEffect = new RgbSplitEffect();
+    const glitchOutTarget = createRenderTarget(gl, 16, 16, {
+      internalFormat: gl.RGBA16F,
+      format: gl.RGBA,
+      type: gl.HALF_FLOAT,
+      minFilter: gl.NEAREST,
+      magFilter: gl.NEAREST,
+    });
+
+    // 8a. Test RGB Split directional channel offset vs reference sampling
+    rgbSplitEffect.render(
+      {
+        gl,
+        quad: pixQuad,
+        sourceTexture: pixSrcTex,
+        targetFramebuffer: glitchOutTarget.framebuffer,
+        width: 16,
+        height: 16,
+        longEdge: 16,
+        seed: 0,
+        pool: pixPool,
+        blurRenderer: new BlurRenderer(),
+      },
+      {
+        kind: 'rgb_split',
+        amount: 0.125, // 2-pixel shift horizontally
+        angle: 0,
+        mode: 'directional',
+        lumaProtection: 0,
+      }
+    );
+
+    const rgbSplitPixels = new Float32Array(16 * 16 * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, glitchOutTarget.framebuffer);
+    gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, rgbSplitPixels);
+
+    let rgbSplitMaxError = 0;
+    for (let py = 0; py < 16; py++) {
+      for (let px = 0; px < 16; px++) {
+        const u = (px + 0.5) / 16.0;
+        const uR = Math.max(0.0, Math.min(1.0, u - 0.125));
+        const uB = Math.max(0.0, Math.min(1.0, u + 0.125));
+
+        const pxR = Math.min(15, Math.floor(uR * 16.0));
+        const pxB = Math.min(15, Math.floor(uB * 16.0));
+
+        const expR = pixData[(py * 16 + pxR) * 4];
+        const expG = pixData[(py * 16 + px) * 4 + 1];
+        const expB = pixData[(py * 16 + pxB) * 4 + 2];
+
+        const actualR = rgbSplitPixels[(py * 16 + px) * 4];
+        const actualG = rgbSplitPixels[(py * 16 + px) * 4 + 1];
+        const actualB = rgbSplitPixels[(py * 16 + px) * 4 + 2];
+
+        const err = Math.max(
+          Math.abs(actualR - expR),
+          Math.abs(actualG - expG),
+          Math.abs(actualB - expB)
+        );
+        if (err > rgbSplitMaxError) rgbSplitMaxError = err;
+      }
+    }
+    const rgbSplitPassed = rgbSplitMaxError <= tolerance;
+
+    // 8b. Test Scanlines modulation formula vs reference math
+    const scanlinesEffect = new ScanlinesEffect();
+    scanlinesEffect.render(
+      {
+        gl,
+        quad: pixQuad,
+        sourceTexture: pixSrcTex,
+        targetFramebuffer: glitchOutTarget.framebuffer,
+        width: 16,
+        height: 16,
+        longEdge: 16,
+        seed: 0,
+        pool: pixPool,
+        blurRenderer: new BlurRenderer(),
+      },
+      {
+        kind: 'scanlines',
+        count: 8,
+        intensity: 0.5,
+        beamSharpness: 1.0,
+        curvature: 0,
+        vignette: 0,
+      }
+    );
+
+    const scanlinePixels = new Float32Array(16 * 16 * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, glitchOutTarget.framebuffer);
+    gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, scanlinePixels);
+
+    let scanlinesMaxError = 0;
+    for (let py = 0; py < 16; py++) {
+      for (let px = 0; px < 16; px++) {
+        const v = (py + 0.5) / 16.0;
+        const wave = Math.sin(v * 8 * Math.PI);
+        const line = Math.max(0.0, Math.min(1.0, 0.5 + 0.5 * wave));
+        const expectedMod = 1.0 - 0.5 * (1.0 - line);
+
+        const srcG = pixData[(py * 16 + px) * 4 + 1];
+        const expG = srcG * expectedMod;
+        const actualG = scanlinePixels[(py * 16 + px) * 4 + 1];
+
+        const err = Math.abs(actualG - expG);
+        if (err > scanlinesMaxError) scanlinesMaxError = err;
+      }
+    }
+    const scanlinesPassed = scanlinesMaxError <= tolerance;
+
+    // Cleanup Phase 6 & Phase 7 test resources
     gl.deleteTexture(pixSrcTex);
     threshOutTarget.destroy();
     pixelateOutTarget.destroy();
     ditherOutTarget.destroy();
     halftoneOutTarget.destroy();
+    glitchOutTarget.destroy();
     pixQuad.destroy();
     pixPool.dispose();
     thresholdEffect.dispose();
     pixelateEffect.dispose();
     ditheringEffect.dispose();
     halftoneEffect.dispose();
+    rgbSplitEffect.dispose();
+    scanlinesEffect.dispose();
 
     const durationMs = parseFloat((performance.now() - tStart).toFixed(2));
     const passed =
@@ -937,7 +1061,9 @@ export async function runGpuSelfTest(
       thresholdMaxError <= tolerance &&
       pixelateMaxError <= tolerance &&
       ditheringPassed &&
-      shapesVerified;
+      shapesVerified &&
+      rgbSplitPassed &&
+      scanlinesPassed;
 
     console.info(
       `%c[GPU Self-Test]%c ${passed ? 'PASSED' : 'FAILED'} (Blend Max Err: ${(maxOverallError * 255).toFixed(3)}/255, SplitTone Err: ${(splitToneMaxError * 255).toFixed(3)}/255, Curves Err: ${(curvesMaxError * 255).toFixed(3)}/255, HSL Err: ${(hslMaxError * 255).toFixed(3)}/255, WB Err: ${(wbMaxError * 255).toFixed(3)}/255, Thresh Err: ${(thresholdMaxError * 255).toFixed(3)}/255, Pixelate Err: ${(pixelateMaxError * 255).toFixed(3)}/255, Dither Mean Err: ${(meanDitherError * 100).toFixed(2)}%, Shapes: OK, Determinism Mismatches: ${mismatchCount}, TextAtlas: ${textAtlasPassed ? 'OK' : 'FAIL'} (cacheHit=${cacheHit}, L=${leftDensity.toFixed(3)}, R=${rightDensity.toFixed(3)}), Duration: ${durationMs}ms)`,
@@ -996,6 +1122,11 @@ export async function runGpuSelfTest(
       halftoneResult: {
         passed: shapesVerified,
         shapesVerified,
+      },
+      glitchResult: {
+        passed: rgbSplitPassed && scanlinesPassed,
+        rgbSplitMaxError,
+        scanlinesMaxError,
       },
       durationMs,
     };
