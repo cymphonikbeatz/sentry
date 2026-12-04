@@ -1,5 +1,5 @@
 /**
- * Sentry Risograph Effect (Phase 6)
+ * Circe Risograph Effect (Phase 6)
  *
  * Simulates authentic Risograph stencil duplicator printing:
  * - Limited spot-color inks (2-tone or 3-tone)

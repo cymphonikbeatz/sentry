@@ -22,9 +22,13 @@ export const DEFAULT_SNAP_CONFIG: Readonly<SnapConfig> = {
 
 export const DEFAULT_SNAP_ENABLED = false;
 
+import { migrateStorageKey } from '../utils/storageMigration';
+
 export const SNAP_STORAGE_KEYS = {
-  ENABLED: 'sentry_transform_snap_enabled',
-  CONFIG: 'sentry_transform_snap_config',
+  ENABLED: 'circe_transform_snap_enabled',
+  CONFIG: 'circe_transform_snap_config',
+  LEGACY_ENABLED: 'sentry_transform_snap_enabled',
+  LEGACY_CONFIG: 'sentry_transform_snap_config',
 } as const;
 
 /**
@@ -240,6 +244,8 @@ export function loadSnapSettings(): { enabled: boolean; config: SnapConfig } {
 
   try {
     if (typeof localStorage !== 'undefined') {
+      migrateStorageKey(SNAP_STORAGE_KEYS.ENABLED, SNAP_STORAGE_KEYS.LEGACY_ENABLED);
+      migrateStorageKey(SNAP_STORAGE_KEYS.CONFIG, SNAP_STORAGE_KEYS.LEGACY_CONFIG);
       const storedEnabled = localStorage.getItem(SNAP_STORAGE_KEYS.ENABLED);
       if (storedEnabled !== null) {
         enabled = storedEnabled === 'true';

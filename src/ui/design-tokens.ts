@@ -1,5 +1,5 @@
 /**
- * Sentry Unified Design Tokens
+ * Circe Unified Design Tokens
  * Single source of truth for UI typography, colors, border-radii, elevation, and density.
  * Inspired by professional creative desktop suites (Photoshop, DaVinci Resolve).
  */

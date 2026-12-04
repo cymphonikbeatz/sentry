@@ -1,5 +1,5 @@
 /**
- * Sentry Image Layer Effect (Category: COMPOSITE)
+ * Circe Image Layer Effect (Category: COMPOSITE)
  *
  * Implements secondary photo overlay (double exposure) with cover fit,
  * scale, offset, rotation, and strict transparent boundaries outside image extents.

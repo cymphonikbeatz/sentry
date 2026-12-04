@@ -1,5 +1,5 @@
 /**
- * Sentry Bayer Matrix Texture Manager (Phase 6)
+ * Circe Bayer Matrix Texture Manager (Phase 6)
  *
  * Generates and caches tiny lookup textures (2x2, 4x4, 8x8) for ordered dithering.
  *

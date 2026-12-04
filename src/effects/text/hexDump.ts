@@ -1,5 +1,5 @@
 /**
- * Sentry Hex Dump Effect (Phase 5 - TEXT)
+ * Circe Hex Dump Effect (Phase 5 - TEXT)
  *
  * Renders two hexadecimal characters ("0123456789ABCDEF") per grid cell,
  * formatting image luminance as authentic hex byte values (e.g. 00, 3A, FF).

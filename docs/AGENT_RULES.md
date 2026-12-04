@@ -1,4 +1,4 @@
-# SENTRY — STANDING RULES FOR THE AGENT
+# CIRCE — STANDING RULES FOR THE AGENT
 
 These apply to every task. If a task prompt conflicts with a rule, stop and ask.
 

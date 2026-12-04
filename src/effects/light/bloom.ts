@@ -1,5 +1,5 @@
 /**
- * Sentry Multi-Scale Bloom Effect (Category: LIGHT)
+ * Circe Multi-Scale Bloom Effect (Category: LIGHT)
  *
  * Implements physical linear-light bloom with soft-knee luminance thresholding,
  * multi-scale downsample pyramid blur, and linear additive blend.

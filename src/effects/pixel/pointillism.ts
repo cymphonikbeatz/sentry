@@ -1,5 +1,5 @@
 /**
- * Sentry Pointillism Effect (Phase 6)
+ * Circe Pointillism Effect (Phase 6)
  *
  * Simulates Neo-Impressionist paint dabs (Seurat/Signac style) using color-preserving
  * circular brush marks with organic spatial jitter and dab size variation.

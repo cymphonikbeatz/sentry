@@ -1,5 +1,5 @@
 /**
- * Sentry Pixel & Quantization Mathematical Utilities (Phase 6)
+ * Circe Pixel & Quantization Mathematical Utilities (Phase 6)
  *
  * GL-independent reference functions and algorithms for:
  * - Bayer matrix generation (2x2, 4x4, 8x8)

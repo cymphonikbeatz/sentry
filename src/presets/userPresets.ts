@@ -2,7 +2,10 @@ import { StackPreset, PresetLayer } from './types';
 import { layerStore } from '../layers/store';
 import { generateId } from '../layers/ops';
 
-const STORAGE_KEY = 'sentry_user_presets';
+import { migrateStorageKey } from '../utils/storageMigration';
+
+const STORAGE_KEY = 'circe_user_presets';
+const LEGACY_STORAGE_KEY = 'sentry_user_presets';
 
 let cachedPresets: StackPreset[] | null = null;
 const listeners = new Set<() => void>();
@@ -22,6 +25,7 @@ export function getUserPresets(): StackPreset[] {
   }
 
   try {
+    migrateStorageKey(STORAGE_KEY, LEGACY_STORAGE_KEY);
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       cachedPresets = [];

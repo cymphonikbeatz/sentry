@@ -87,7 +87,7 @@ async function main() {
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const res = await evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const res = await evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (res) {
           ready = true;
           break;
@@ -110,13 +110,13 @@ async function main() {
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const blob = new Blob([bytes], { type: 'image/jpeg' });
-        await window.__SENTRY_DEV__.decodeAndUploadBlob(blob);
+        await window.__CIRCE_DEV__.decodeAndUploadBlob(blob);
       })()
     `);
     await delay(600);
 
     // Zoom fit base photo
-    await evaluate('window.__SENTRY_DEV__.zoomFit()');
+    await evaluate('window.__CIRCE_DEV__.zoomFit()');
     await delay(300);
 
     // Capture baseline photo
@@ -239,7 +239,7 @@ async function main() {
       // Reset layer stack to base layer only
       await evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const state = store.getState();
           for (let i = state.layers.length - 1; i >= 1; i--) {
             store.removeLayer(state.layers[i].id);
@@ -253,10 +253,10 @@ async function main() {
       // A: Zoomed-out full reconstruction view
       await evaluate(`
         (() => {
-          window.__SENTRY_DEV__.zoomFit();
-          const comp = window.__SENTRY_DEV__.compositor;
-          const store = window.__SENTRY_DEV__.layerStore;
-          const gl = window.__SENTRY_DEV__.gl;
+          window.__CIRCE_DEV__.zoomFit();
+          const comp = window.__CIRCE_DEV__.compositor;
+          const store = window.__CIRCE_DEV__.layerStore;
+          const gl = window.__CIRCE_DEV__.gl;
           const canvas = gl.canvas;
           comp.render(store.getState(), canvas.width, canvas.height, 1.0, { x: 0, y: 0 });
         })()
@@ -270,12 +270,12 @@ async function main() {
       // B: Zoomed-in glyph detail crop (3.5x zoom centered on subject face)
       await evaluate(`
         (() => {
-          window.__SENTRY_DEV__.applyZoom(3.5, false);
+          window.__CIRCE_DEV__.applyZoom(3.5, false);
           // Pan slightly towards face center
-          window.__SENTRY_DEV__.setPan(0, 40);
-          const comp = window.__SENTRY_DEV__.compositor;
-          const store = window.__SENTRY_DEV__.layerStore;
-          const gl = window.__SENTRY_DEV__.gl;
+          window.__CIRCE_DEV__.setPan(0, 40);
+          const comp = window.__CIRCE_DEV__.compositor;
+          const store = window.__CIRCE_DEV__.layerStore;
+          const gl = window.__CIRCE_DEV__.gl;
           const canvas = gl.canvas;
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
           comp.render(store.getState(), canvas.width, canvas.height, 3.5, { x: 0, y: 40 * dpr });
@@ -290,8 +290,8 @@ async function main() {
       // Read diagnostics
       const diag = await evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
-          const comp = window.__SENTRY_DEV__.compositor;
+          const store = window.__CIRCE_DEV__.layerStore;
+          const comp = window.__CIRCE_DEV__.compositor;
           const state = store.getState();
           const active = state.layers.find(l => l.id === state.activeLayerId);
           return {

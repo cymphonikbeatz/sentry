@@ -1,5 +1,5 @@
 /**
- * Sentry Typewriter Effect (Phase 5 - TEXT)
+ * Circe Typewriter Effect (Phase 5 - TEXT)
  *
  * Progressively reveals ASCII characters left-to-right, line-by-line across an animation timer.
  * Live layer with interactive progress scrubbing and static snapshot exportability.

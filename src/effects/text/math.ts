@@ -1,5 +1,5 @@
 /**
- * Sentry Character-Grid Mathematical Utilities (Phase 5)
+ * Circe Character-Grid Mathematical Utilities (Phase 5)
  *
  * Pure, GL-independent calculation and mapping functions for character-grid effects:
  * - Luminance-to-glyph mappings

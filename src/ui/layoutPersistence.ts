@@ -1,6 +1,9 @@
 import { tokens } from './design-tokens';
 
-export const LAYOUT_STORAGE_KEY = 'sentry_layout_v1';
+import { migrateStorageKey } from '../utils/storageMigration';
+
+export const LAYOUT_STORAGE_KEY = 'circe_layout_v1';
+export const LEGACY_LAYOUT_STORAGE_KEY = 'sentry_layout_v1';
 
 export interface LayoutState {
   sidebarWidth: number;
@@ -76,6 +79,7 @@ export function loadLayout(
 ): LayoutState {
   try {
     if (typeof localStorage === 'undefined') return { ...DEFAULT_LAYOUT };
+    migrateStorageKey(LAYOUT_STORAGE_KEY, LEGACY_LAYOUT_STORAGE_KEY);
     const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_LAYOUT };
 

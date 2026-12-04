@@ -1,5 +1,5 @@
 /**
- * Sentry Morse Code Effect (Phase 5 - TEXT)
+ * Circe Morse Code Effect (Phase 5 - TEXT)
  *
  * Maps pixel luminance to dot/dash Morse code signal bands.
  * Thin configuration over shared character-grid rendering subsystem.

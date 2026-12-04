@@ -1,5 +1,5 @@
 /**
- * Sentry Pixel Subsystem Renderer (Phase 6)
+ * Circe Pixel Subsystem Renderer (Phase 6)
  *
  * Core engine providing:
  * 1. Shared Quantize GLSL Library (perceptual luminance, posterization, Bayer sampling, ramps)

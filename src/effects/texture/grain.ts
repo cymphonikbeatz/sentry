@@ -1,5 +1,5 @@
 /**
- * Sentry Procedural Gaussian Grain Effect (Category: TEXTURE)
+ * Circe Procedural Gaussian Grain Effect (Category: TEXTURE)
  *
  * Generates Gaussian-distributed noise using a bit-identical PCG integer hash in image space,
  * ensuring identical grain scale across interactive preview and 2x export.

@@ -1,5 +1,5 @@
 /**
- * Sentry Pixelate Effect (Phase 6)
+ * Circe Pixelate Effect (Phase 6)
  *
  * Divides the image into a uniform grid of NxN cells and fills each cell
  * with its true average linear-light color.

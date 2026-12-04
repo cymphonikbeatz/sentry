@@ -1,5 +1,5 @@
 /**
- * Sentry Soft Focus Effect (Category: FOCUS)
+ * Circe Soft Focus Effect (Category: FOCUS)
  *
  * Implements ethereal glow/softening: out = mix(backdrop, gaussian(backdrop), mix).
  */

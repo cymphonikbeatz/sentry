@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { APP_NAME } from '../constants';
 import './TopBar.css';
 import './Modals.css';
 import {
@@ -128,8 +129,8 @@ export const TopBar: React.FC<TopBarProps> = ({
     <header className="topbar">
       <div className="topbar-left">
         <div className="brand">
-          <div className="brand-icon">S</div>
-          <span>Sentry</span>
+          <div className="brand-icon">C</div>
+          <span>{APP_NAME}</span>
           <span className="brand-tag">Phase 4</span>
         </div>
 

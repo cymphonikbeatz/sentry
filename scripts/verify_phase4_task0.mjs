@@ -180,7 +180,7 @@ async function main() {
     for (let i = 0; i < 40; i++) {
       try {
         const isReady = await client.evaluate(
-          'typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null'
+          'typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null'
         );
         if (isReady) {
           ready = true;
@@ -189,10 +189,10 @@ async function main() {
       } catch {}
       await delay(300);
     }
-    if (!ready) throw new Error('Sentry failed to mount window.__SENTRY_DEV__');
+    if (!ready) throw new Error('Sentry failed to mount window.__CIRCE_DEV__');
 
     console.log('Loading test image...');
-    await client.evaluate('window.__SENTRY_DEV__.loadSample()');
+    await client.evaluate('window.__CIRCE_DEV__.loadSample()');
     await delay(600);
 
     // =========================================================================
@@ -201,7 +201,7 @@ async function main() {
     console.log('\n--- Verifying Task 0a: Layer Rename Visibility & Double Click ---');
     await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         layerStore.newProject();
         layerStore.addEffectLayer('exposure');
       })()
@@ -210,7 +210,7 @@ async function main() {
 
     const renameCheck = await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         const state = layerStore.getState();
         const expLayer = state.layers.find(l => l.effectId === 'exposure');
         const bgLayer = state.layers[0];
@@ -233,7 +233,7 @@ async function main() {
     // Select and trigger double click rename via DOM
     await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         const expLayer = layerStore.getState().layers.find(l => l.effectId === 'exposure');
         const expNameEl = document.querySelector(\`[data-testid="layer-name-\${expLayer.id}"]\`);
         expNameEl.focus?.();
@@ -248,7 +248,7 @@ async function main() {
     // Commit rename
     const renameCommitted = await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         const expLayer = layerStore.getState().layers.find(l => l.effectId === 'exposure');
         let input = document.querySelector(\`[data-testid="layer-rename-input-\${expLayer.id}"]\`);
         if (input) {
@@ -266,7 +266,7 @@ async function main() {
 
     const renameFinal = await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         const expLayer = layerStore.getState().layers.find(l => l.effectId === 'exposure');
         const nameEl = document.querySelector(\`[data-testid="layer-name-\${expLayer.id}"]\`);
         return {
@@ -290,7 +290,7 @@ async function main() {
     // Set up stack: Background, Exposure (visible: true), Bloom (visible: false)
     await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         layerStore.newProject();
         layerStore.addEffectLayer('exposure');
         layerStore.addEffectLayer('bloom');
@@ -304,7 +304,7 @@ async function main() {
 
     const setupState = await client.evaluate(`
       (() => {
-        const layers = window.__SENTRY_DEV__.layerStore.getState().layers;
+        const layers = window.__CIRCE_DEV__.layerStore.getState().layers;
         return layers.map(l => ({ id: l.id, effectId: l.effectId, visible: l.visible }));
       })()
     `);
@@ -321,10 +321,10 @@ async function main() {
 
     const click1State = await client.evaluate(`
       (() => {
-        const layers = window.__SENTRY_DEV__.layerStore.getState().layers;
+        const layers = window.__CIRCE_DEV__.layerStore.getState().layers;
         const btn = document.querySelector('.global-compare-btn');
         return {
-          isComparing: window.__SENTRY_DEV__.layerStore.isComparingOriginal,
+          isComparing: window.__CIRCE_DEV__.layerStore.isComparingOriginal,
           btnActive: btn?.classList.contains('active'),
           layers: layers.map(l => ({ id: l.id, effectId: l.effectId, visible: l.visible }))
         };
@@ -344,10 +344,10 @@ async function main() {
 
     const click2State = await client.evaluate(`
       (() => {
-        const layers = window.__SENTRY_DEV__.layerStore.getState().layers;
+        const layers = window.__CIRCE_DEV__.layerStore.getState().layers;
         const btn = document.querySelector('.global-compare-btn');
         return {
-          isComparing: window.__SENTRY_DEV__.layerStore.isComparingOriginal,
+          isComparing: window.__CIRCE_DEV__.layerStore.isComparingOriginal,
           btnActive: btn?.classList.contains('active'),
           layers: layers.map(l => ({ id: l.id, effectId: l.effectId, visible: l.visible }))
         };
@@ -407,7 +407,7 @@ async function main() {
     // Test blend output difference between perceptual and linear
     const blendDiffCheck = await client.evaluate(`
       (async () => {
-        const { layerStore, gl, compositor } = window.__SENTRY_DEV__;
+        const { layerStore, gl, compositor } = window.__CIRCE_DEV__;
         layerStore.newProject();
         layerStore.addEffectLayer('solid_color');
         const state = layerStore.getState();
@@ -462,7 +462,7 @@ async function main() {
     // Add Light Streak layer and select it
     await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         layerStore.newProject();
         layerStore.addEffectLayer('light_streak');
         const streakLayer = layerStore.getState().layers.find(l => l.effectId === 'light_streak');
@@ -474,7 +474,7 @@ async function main() {
     // 1. Test at 100% zoom
     await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         const streakLayer = layerStore.getState().layers.find(l => l.effectId === 'light_streak');
         layerStore.updateParams(streakLayer.id, {
           ...streakLayer.params,
@@ -511,7 +511,7 @@ async function main() {
           zoomInBtn.click();
           zoomInBtn.click();
         }
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         const streakLayer = layerStore.getState().layers.find(l => l.effectId === 'light_streak');
         layerStore.updateParams(streakLayer.id, {
           ...streakLayer.params,
@@ -549,7 +549,7 @@ async function main() {
           zoomOutBtn.click();
           zoomOutBtn.click();
         }
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         const streakLayer = layerStore.getState().layers.find(l => l.effectId === 'light_streak');
         layerStore.updateParams(streakLayer.id, {
           ...streakLayer.params,

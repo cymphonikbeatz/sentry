@@ -1,5 +1,5 @@
 /**
- * Sentry Halftone Effect (Phase 6)
+ * Circe Halftone Effect (Phase 6)
  *
  * Implements classic newsprint halftone rendering with configurable screen patterns:
  * - Classic circular dots with variable radius

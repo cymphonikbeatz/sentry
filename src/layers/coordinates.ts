@@ -1,5 +1,5 @@
 /**
- * Sentry Viewport & Image Coordinate Transformation Engine (Phase 3)
+ * Circe Viewport & Image Coordinate Transformation Engine (Phase 3)
  *
  * Pure functions for mapping between normalized image coordinates [0, 1]
  * and screen/canvas display coordinates, accounting for aspect-fit letterboxing/pillarboxing.

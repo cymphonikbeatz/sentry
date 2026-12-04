@@ -1,3 +1,5 @@
+pub mod constants;
+
 #[tauri::command]
 fn read_image_bytes(path: String) -> Result<Vec<u8>, String> {
     std::fs::read(&path).map_err(|e| format!("Failed to read image at '{}': {}", path, e))
@@ -16,6 +18,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![read_image_bytes, log_telemetry])
         .run(tauri::generate_context!())
-        .expect("error while running sentry application");
+        .expect("error while running circe application");
 }
 

@@ -1,5 +1,5 @@
 /**
- * Sentry Dust & Scratches Procedural Texture Effect (Category: TEXTURE, Phase 4)
+ * Circe Dust & Scratches Procedural Texture Effect (Category: TEXTURE, Phase 4)
  *
  * Procedural, seed-varied like Grain.
  * - Scratches: thin, sparse, randomly angled tapered line segments (variable width/count/angle-jitter/seed).

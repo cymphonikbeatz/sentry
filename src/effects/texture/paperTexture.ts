@@ -1,5 +1,5 @@
 /**
- * Sentry Paper / Canvas Procedural Texture Effect (Category: TEXTURE, Phase 4)
+ * Circe Paper / Canvas Procedural Texture Effect (Category: TEXTURE, Phase 4)
  *
  * Procedural fine surface texture distinct from Grain:
  * - Directional fiber pattern using anisotropic multi-octave noise.

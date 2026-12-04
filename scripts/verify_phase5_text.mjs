@@ -142,7 +142,7 @@ async function main() {
     for (let i = 0; i < 40; i++) {
       try {
         const res = await client.send('Runtime.evaluate', {
-          expression: 'typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null',
+          expression: 'typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null',
           returnByValue: true,
         });
         if (res.result && res.result.value) {
@@ -159,13 +159,13 @@ async function main() {
 
     // 1. Run GPU Self-Test in WebGL context
     console.log('Running GPU Self-Test suite in WebGL context...');
-    const selfTestReport = await client.evaluate('window.__SENTRY_DEV__.runGpuSelfTest()');
+    const selfTestReport = await client.evaluate('window.__CIRCE_DEV__.runGpuSelfTest()');
     console.log('GPU Self-Test overall passed:', selfTestReport.passed);
     console.log('Text Atlas Result:', JSON.stringify(selfTestReport.textAtlasResult, null, 2));
 
     // 2. Load Sample Image
     console.log('Loading baseline sample image...');
-    await client.evaluate('window.__SENTRY_DEV__.loadSample()');
+    await client.evaluate('window.__CIRCE_DEV__.loadSample()');
     await delay(800);
 
     // Capture baseline photo screenshot
@@ -192,7 +192,7 @@ async function main() {
       // Reset stack to base image layer only
       await client.evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
+          const store = window.__CIRCE_DEV__.layerStore;
           const state = store.getState();
           for (let i = state.layers.length - 1; i >= 1; i--) {
             store.removeLayer(state.layers[i].id);
@@ -211,8 +211,8 @@ async function main() {
       // Read diagnostics
       const diag = await client.evaluate(`
         (() => {
-          const store = window.__SENTRY_DEV__.layerStore;
-          const comp = window.__SENTRY_DEV__.compositor;
+          const store = window.__CIRCE_DEV__.layerStore;
+          const comp = window.__CIRCE_DEV__.compositor;
           const state = store.getState();
           const activeLayer = state.layers.find((l) => l.id === state.activeLayerId);
           return {
@@ -241,7 +241,7 @@ async function main() {
     console.log('Testing idle zero-GL-calls on static layer (ASCII)...');
     await client.evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -252,11 +252,11 @@ async function main() {
     await delay(300);
 
     const asciiCallCountStart = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     await delay(500);
     const asciiCallCountEnd = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     const asciiIdleCalls = asciiCallCountEnd - asciiCallCountStart;
     console.log(`ASCII (Static layer) 500ms GL call diff: ${asciiIdleCalls} (Expected: 0)`);
@@ -265,7 +265,7 @@ async function main() {
     console.log('Testing continuous animation on live layer (Matrix Rain)...');
     await client.evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -276,11 +276,11 @@ async function main() {
     await delay(300);
 
     const matrixLiveCallsStart = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     await delay(500);
     const matrixLiveCallsEnd = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     const matrixLiveCalls = matrixLiveCallsEnd - matrixLiveCallsStart;
     console.log(`Matrix Rain (Visible live layer) 500ms GL call diff: ${matrixLiveCalls} (Expected: > 0, continuous)`);
@@ -289,7 +289,7 @@ async function main() {
     console.log('Testing idle return when Matrix Rain is toggled hidden...');
     await client.evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         const active = state.layers.find((l) => l.id === state.activeLayerId);
         if (active) store.setVisible(active.id, false);
@@ -298,11 +298,11 @@ async function main() {
     await delay(200);
 
     const matrixHiddenCallsStart = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     await delay(500);
     const matrixHiddenCallsEnd = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     const matrixHiddenCalls = matrixHiddenCallsEnd - matrixHiddenCallsStart;
     console.log(`Matrix Rain (Hidden) 500ms GL call diff: ${matrixHiddenCalls} (Expected: 0)`);
@@ -311,7 +311,7 @@ async function main() {
     console.log('Testing Typewriter live loop...');
     await client.evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         for (let i = state.layers.length - 1; i >= 1; i--) {
           store.removeLayer(state.layers[i].id);
@@ -322,18 +322,18 @@ async function main() {
     await delay(300);
 
     const typewriterCallsStart = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     await delay(500);
     const typewriterCallsEnd = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     const typewriterLiveCalls = typewriterCallsEnd - typewriterCallsStart;
     console.log(`Typewriter (Visible live layer) 500ms GL call diff: ${typewriterLiveCalls} (Expected: > 0, continuous)`);
 
     await client.evaluate(`
       (() => {
-        const store = window.__SENTRY_DEV__.layerStore;
+        const store = window.__CIRCE_DEV__.layerStore;
         const state = store.getState();
         const active = state.layers.find((l) => l.id === state.activeLayerId);
         if (active) store.setVisible(active.id, false);
@@ -342,18 +342,18 @@ async function main() {
     await delay(200);
 
     const typewriterHiddenCallsStart = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     await delay(500);
     const typewriterHiddenCallsEnd = await client.evaluate(
-      'window.__SENTRY_DEV__.compositor.diagnostics.glCallCount'
+      'window.__CIRCE_DEV__.compositor.diagnostics.glCallCount'
     );
     const typewriterHiddenCalls = typewriterHiddenCallsEnd - typewriterHiddenCallsStart;
     console.log(`Typewriter (Hidden) 500ms GL call diff: ${typewriterHiddenCalls} (Expected: 0)`);
 
     // 5. Test Font Atlas Cache Hits
     console.log('\n=== Testing Font Atlas Caching ===');
-    const atlasStats = await client.evaluate('window.__SENTRY_DEV__.fontAtlasManager.getStats()');
+    const atlasStats = await client.evaluate('window.__CIRCE_DEV__.fontAtlasManager.getStats()');
     console.log('Font Atlas Manager Stats:', JSON.stringify(atlasStats, null, 2));
 
     // Save final report JSON

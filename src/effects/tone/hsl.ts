@@ -1,5 +1,5 @@
 /**
- * Sentry HSL Tone Adjustment (Phase 4)
+ * Circe HSL Tone Adjustment (Phase 4)
  *
  * Hue (-180..180), Saturation (-100..100), Lightness (-100..100).
  * Perceptual HSL derived from the sRGB-encoded value.

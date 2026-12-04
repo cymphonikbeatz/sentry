@@ -86,7 +86,7 @@ jobs:
           # WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'Sentry ${{ github.ref_name }}'
+          releaseName: 'Circe ${{ github.ref_name }}'
           releaseBody: 'See changelog for release notes.'
           releaseDraft: true
           prerelease: false

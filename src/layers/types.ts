@@ -1,5 +1,5 @@
 /**
- * Sentry Layer Engine - Core Data Types (Phase 2 & Phase 3)
+ * Circe Layer Engine - Core Data Types (Phase 2 & Phase 3)
  *
  * Pure TypeScript definitions with strict types, discriminated unions for effect params,
  * and zero GL/React dependencies.

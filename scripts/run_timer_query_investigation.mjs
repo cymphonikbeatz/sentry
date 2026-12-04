@@ -109,7 +109,7 @@ async function main() {
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const isReady = await client.evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const isReady = await client.evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (isReady) { ready = true; break; }
       } catch {}
       await delay(300);
@@ -119,7 +119,7 @@ async function main() {
 
     // Load sample image
     console.log('Loading sample image...');
-    await client.evaluate(`window.__SENTRY_DEV__.loadSample()`);
+    await client.evaluate(`window.__CIRCE_DEV__.loadSample()`);
     await delay(600);
 
     console.log('Running 20-run Timer Query and Drag Cost Investigation...\n');
@@ -127,7 +127,7 @@ async function main() {
     const results = await client.evaluate(`
       (async () => {
         window.__PAUSE_CANVAS_RAF__ = true;
-        const { gl, compositor, layerStore, runGpuSelfTest } = window.__SENTRY_DEV__;
+        const { gl, compositor, layerStore, runGpuSelfTest } = window.__CIRCE_DEV__;
         const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
         const dbg = gl.getExtension('WEBGL_debug_renderer_info');
         const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);

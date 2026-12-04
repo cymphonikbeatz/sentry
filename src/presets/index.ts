@@ -1,5 +1,5 @@
 /**
- * Sentry Stack Presets (Phase 3)
+ * Circe Stack Presets (Phase 3)
  *
  * Direct port of the five built-in presets from reference/halation-prototype.html.
  * Applying any preset replaces all non-background layers in ONE undo step.

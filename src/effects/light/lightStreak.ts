@@ -1,5 +1,5 @@
 /**
- * Sentry Analytic Light Streak Effect (Category: LIGHT)
+ * Circe Analytic Light Streak Effect (Category: LIGHT)
  *
  * Implements an analytic line-segment glow with Gaussian cross-profile and tapered ends.
  * Computed entirely in an analytic single-pass shader with zero blur passes.

@@ -1,5 +1,5 @@
 /**
- * Sentry Threshold Effect (Phase 6)
+ * Circe Threshold Effect (Phase 6)
  *
  * Implements high-contrast binary splitting at a precise luminance threshold cutoff.
  * Evaluates perceptual luminance (percLum) to align with human eye sensitivity.

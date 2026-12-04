@@ -1,5 +1,5 @@
 /**
- * Sentry Separable Gaussian Blur & Multi-Scale Pyramid Engine (Phase 3)
+ * Circe Separable Gaussian Blur & Multi-Scale Pyramid Engine (Phase 3)
  *
  * Features:
  * - Separable 2-pass Gaussian blur (horizontal + vertical).

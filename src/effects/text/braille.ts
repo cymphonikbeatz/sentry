@@ -1,5 +1,5 @@
 /**
- * Sentry Braille Pattern Effect (Phase 5 - TEXT)
+ * Circe Braille Pattern Effect (Phase 5 - TEXT)
  *
  * Evaluates 2x4 sub-cell dot density per grid cell using GPU sub-sampling,
  * mapping precisely to one of 256 standard Unicode Braille patterns (U+2800..U+28FF).

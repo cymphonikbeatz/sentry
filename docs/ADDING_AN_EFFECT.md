@@ -1,12 +1,12 @@
-# Adding a New Effect to Sentry
+# Adding a New Effect to Circe
 
-This guide outlines the standard workflow for introducing a new effect into Sentry. By leveraging the schema-driven settings architecture, adding a new effect requires zero UI boilerplate unless a specialized interactive widget (like a 2D coordinate pad or tone curve spline) is specifically required.
+This guide outlines the standard workflow for introducing a new effect into Circe. By leveraging the schema-driven settings architecture, adding a new effect requires zero UI boilerplate unless a specialized interactive widget (like a 2D coordinate pad or tone curve spline) is specifically required.
 
 ---
 
 ## Architecture Overview
 
-Effects in Sentry are fully modular and declared through the effect registry:
+Effects in Circe are fully modular and declared through the effect registry:
 1. **Effect Implementation** (`src/effects/<category>/<effectName>.ts`): Implements `EffectDefinition<TParams>` with WebGL2 shader pipelines, default parameters, and a declarative `paramSchema`.
 2. **Registry Registration** (`src/effects/registry.ts`): Registers the effect into `EFFECT_REGISTRY` so it appears in layer menus, stores, and serialization pipelines.
 3. **Inspector UI Generation** (`src/ui/ControlRenderer.tsx`): Automatically constructs responsive inspector controls from the effect's `paramSchema` items without touching `SettingsPanel.tsx`.

@@ -1,5 +1,5 @@
 /**
- * Sentry ASCII Art Effect (Phase 5 - TEXT)
+ * Circe ASCII Art Effect (Phase 5 - TEXT)
  *
  * Maps pixel cells to a luminance-ordered ASCII glyph ramp (" .:-=+*#%@").
  * Thin configuration over shared character-grid rendering subsystem.

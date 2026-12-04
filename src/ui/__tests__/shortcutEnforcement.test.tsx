@@ -642,7 +642,7 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
       shortcutManager.init();
     });
 
-    it('migrates legacy key with 0 customizations: writes {} to sentry_shortcuts and leaves no leftover legacy key', () => {
+    it('migrates legacy key with 0 customizations: writes {} to sentry_shortcuts / circe_shortcuts and leaves no leftover legacy key', () => {
       const legacyPayload = generateOldPersistPayload({});
       localStorage.setItem(LEGACY_STORAGE_KEY, legacyPayload);
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -653,7 +653,7 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
       // Legacy key 'sentry_keyboard_shortcuts' must be completely cleaned up
       expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
 
-      // New key 'sentry_shortcuts' must hold {}
+      // Primary key (circe_shortcuts) must hold {}
       const stored = localStorage.getItem(STORAGE_KEY);
       expect(stored).not.toBeNull();
       const overrides = JSON.parse(stored!);
@@ -665,7 +665,7 @@ describe('Shortcut Enforcement & Hardened Governance', () => {
       }
     });
 
-    it('migrates legacy key with 1 customization: keeps override in sentry_shortcuts and leaves no leftover legacy key', () => {
+    it('migrates legacy key with 1 customization: keeps override in sentry_shortcuts / circe_shortcuts and leaves no leftover legacy key', () => {
       const customBinding: ShortcutBinding = {
         key: 'k',
         metaOrCtrl: true,

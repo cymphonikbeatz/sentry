@@ -56,13 +56,13 @@ describe('TransformOverlay Discrete Snapping Integration Tests', () => {
     fireEvent.click(toggleBtn);
     expect(toggleBtn.classList.contains('active')).toBe(true);
     expect(toggleBtn.title).toContain('Currently ON (Discrete)');
-    expect(localStorage.getItem('sentry_transform_snap_enabled')).toBe('true');
+    expect(localStorage.getItem('circe_transform_snap_enabled')).toBe('true');
 
     // Click again to turn off
     fireEvent.click(toggleBtn);
     expect(toggleBtn.classList.contains('active')).toBe(false);
     expect(toggleBtn.title).toContain('Currently OFF (Continuous)');
-    expect(localStorage.getItem('sentry_transform_snap_enabled')).toBe('false');
+    expect(localStorage.getItem('circe_transform_snap_enabled')).toBe('false');
   });
 
   it('toggles snap via keyboard shortcut (Cmd/Ctrl + Shift + T) and ignores when text input is focused', () => {
@@ -105,7 +105,7 @@ describe('TransformOverlay Discrete Snapping Integration Tests', () => {
     });
 
     expect(toggleBtn.classList.contains('active')).toBe(true);
-    expect(localStorage.getItem('sentry_transform_snap_enabled')).toBe('true');
+    expect(localStorage.getItem('circe_transform_snap_enabled')).toBe('true');
   });
 
   it('opens popover to configure rotation, grid, and scale increments, and reset defaults', () => {

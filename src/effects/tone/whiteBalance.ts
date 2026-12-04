@@ -1,5 +1,5 @@
 /**
- * Sentry White Balance Adjustment (Phase 4)
+ * Circe White Balance Adjustment (Phase 4)
  *
  * Temperature (Kelvin, 2000-12000) and Tint (-100..100).
  * Standard Planckian locus chromatic adaptation (Bradford CAT), computed in linear light.

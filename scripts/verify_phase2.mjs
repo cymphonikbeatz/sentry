@@ -191,12 +191,12 @@ async function main() {
 
     await client.send('Page.navigate', { url: 'http://localhost:1420/' });
 
-    // Wait for __SENTRY_DEV__ to be populated
+    // Wait for __CIRCE_DEV__ to be populated
     console.log('Waiting for Sentry app to initialize...');
     let ready = false;
     for (let i = 0; i < 40; i++) {
       try {
-        const isReady = await client.evaluate('typeof window.__SENTRY_DEV__ !== "undefined" && window.__SENTRY_DEV__.gl !== null');
+        const isReady = await client.evaluate('typeof window.__CIRCE_DEV__ !== "undefined" && window.__CIRCE_DEV__.gl !== null');
         if (isReady) {
           ready = true;
           break;
@@ -211,9 +211,9 @@ async function main() {
       const href = await client.evaluate('window.location.href').catch(() => 'unknown');
       const title = await client.evaluate('document.title').catch(() => 'unknown');
       const body = await client.evaluate('document.body.innerText').catch(() => 'unknown');
-      throw new Error(`Sentry app failed to initialize window.__SENTRY_DEV__. URL=${href}, title=${title}, body=${body.slice(0, 200)}`);
+      throw new Error(`Sentry app failed to initialize window.__CIRCE_DEV__. URL=${href}, title=${title}, body=${body.slice(0, 200)}`);
     }
-    console.log('Sentry app initialized successfully.\n');
+    console.log('Circe app initialized successfully.\n');
 
     // TASK 0: Probe GPU Capabilities
     console.log('=====================================================');
@@ -221,7 +221,7 @@ async function main() {
     console.log('=====================================================');
     const caps = await client.evaluate(`
       (() => {
-        const { probeGpuCapabilities } = window.__SENTRY_DEV__;
+        const { probeGpuCapabilities } = window.__CIRCE_DEV__;
         return probeGpuCapabilities();
       })()
     `);
@@ -233,7 +233,7 @@ async function main() {
     console.log('=====================================================');
     const selfTest = await client.evaluate(`
       (async () => {
-        const fn = window.__SENTRY_DEV__.runGpuSelfTest || window.__SENTRY_DEV__.runBlendSelfTest;
+        const fn = window.__CIRCE_DEV__.runGpuSelfTest || window.__CIRCE_DEV__.runBlendSelfTest;
         return await fn();
       })()
     `);
@@ -247,9 +247,9 @@ async function main() {
     console.log('=====================================================');
     const firstImageReadback = await client.evaluate(`
       (async () => {
-        const dev = window.__SENTRY_DEV__;
+        const dev = window.__CIRCE_DEV__;
         if (!dev || !dev.loadSample) {
-          return { passed: false, error: 'loadSample not found on __SENTRY_DEV__' };
+          return { passed: false, error: 'loadSample not found on __CIRCE_DEV__' };
         }
 
         const canvas = document.querySelector('canvas.gl-canvas');
@@ -410,7 +410,7 @@ async function main() {
     console.log('=====================================================');
     await client.evaluate(`
       (() => {
-        window.__SENTRY_DEV__.loadSample();
+        window.__CIRCE_DEV__.loadSample();
       })()
     `);
     await delay(500);
@@ -421,7 +421,7 @@ async function main() {
     console.log('=====================================================');
     const stackTelemetry = await client.evaluate(`
       (async () => {
-        const { layerStore, compositor } = window.__SENTRY_DEV__;
+        const { layerStore, compositor } = window.__CIRCE_DEV__;
         
         // Add 8 layers: alternating Exposure and Solid Color
         const blendModes = ['Normal', 'Multiply', 'Screen', 'Overlay', 'Lighten', 'Soft Light'];
@@ -482,7 +482,7 @@ async function main() {
     console.log('=====================================================');
     const idleCheck = await client.evaluate(`
       (async () => {
-        const { compositor } = window.__SENTRY_DEV__;
+        const { compositor } = window.__CIRCE_DEV__;
         const initialCalls = compositor.diagnostics.glCallCount;
         
         // Wait 300ms of idle time
@@ -505,7 +505,7 @@ async function main() {
     console.log('=====================================================');
     const leakCheck = await client.evaluate(`
       (async () => {
-        const { layerStore, compositor } = window.__SENTRY_DEV__;
+        const { layerStore, compositor } = window.__CIRCE_DEV__;
         
         // Render once to settle
         compositor.render(layerStore.getState(), 2048, 1152);
@@ -543,7 +543,7 @@ async function main() {
     console.log('=====================================================');
     const contextLossTest = await client.evaluate(`
       (async () => {
-        const { gl } = window.__SENTRY_DEV__;
+        const { gl } = window.__CIRCE_DEV__;
         const ext = gl.getExtension('WEBGL_lose_context');
         if (!ext) return { supported: false };
 
@@ -580,7 +580,7 @@ async function main() {
     console.log('=====================================================');
     const historyTest = await client.evaluate(`
       (() => {
-        const { layerStore } = window.__SENTRY_DEV__;
+        const { layerStore } = window.__CIRCE_DEV__;
         const initialCount = layerStore.getState().layers.length;
 
         // 1. Transaction test: multiple slider updates coalesced into 1 history step

@@ -1,5 +1,5 @@
 /**
- * Sentry Character-Grid Rendering Subsystem (Phase 5)
+ * Circe Character-Grid Rendering Subsystem (Phase 5)
  *
  * Unified GPU compute + render pipeline powering all TEXT category effects.
  *

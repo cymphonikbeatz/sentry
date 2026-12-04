@@ -1,5 +1,5 @@
 /**
- * Sentry Dithering Effect (Phase 6)
+ * Circe Dithering Effect (Phase 6)
  *
  * Implements stylistic ordered Bayer dithering at configurable matrix sizes (2x2, 4x4, 8x8)
  * and bit depths (1 to 8 bits).

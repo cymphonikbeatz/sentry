@@ -1,5 +1,5 @@
 /**
- * Sentry Split Tone Effect (Category: TONE)
+ * Circe Split Tone Effect (Category: TONE)
  *
  * Implements dusk-glow split toning with shadows/highlights tinting and lifted fades.
  * Deliberately computed in sRGB-encoded space for visual parity with the prototype spec.
